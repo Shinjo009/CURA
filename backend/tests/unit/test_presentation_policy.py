@@ -101,10 +101,8 @@ def test_general_prompt_includes_the_note():
 
 
 def test_personal_prompt_uses_the_same_plain_language_policy():
-    from app.pipeline.prompt_builder import PLAIN_LANGUAGE, SAFETY_INSTRUCTIONS
+    from app.pipeline.prompt_modules import HOUSE_CORE
 
-    assert "no medical background" in PLAIN_LANGUAGE
-    assert PLAIN_LANGUAGE in SAFETY_INSTRUCTIONS
-    assert "predicted risk is not a diagnosis" in SAFETY_INSTRUCTIONS
-    assert "Keep values, units" in SAFETY_INSTRUCTIONS
+    assert "simple words" in HOUSE_CORE
+    assert "predicted risks, not confirmed diagnoses" in HOUSE_CORE
     assert "everyday food names" in presentation_note("What should I eat for dinner?")

@@ -7,7 +7,7 @@ import json
 import pytest
 
 from app.llm.prompt_inspector import count_tokens
-from app.pipeline.prompt_builder import GENERAL_HEALTH_INSTRUCTIONS, PromptBuilder, _system_for_mode, SAFETY_INSTRUCTIONS
+from app.pipeline.prompt_builder import PromptBuilder
 from tests.unit.test_answer_quality import _context
 
 QUESTIONS = [

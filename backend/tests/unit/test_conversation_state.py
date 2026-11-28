@@ -304,10 +304,10 @@ def test_named_marker_does_not_inherit_the_previous_topic():
 
 
 def test_a_first_explanation_is_in_everyday_words():
-    from app.pipeline.prompt_builder import SAFETY_INSTRUCTIONS, _asked_task
+    from app.pipeline.prompt_builder import _asked_task
+    from app.pipeline.prompt_modules import HOUSE_CORE
 
-    assert "no medical background" in SAFETY_INSTRUCTIONS
-    assert "everyday analogies" in SAFETY_INSTRUCTIONS
+    assert "simple words" in HOUSE_CORE
     for question in (
         "What does my alkaline phosphatase mean?",
         "What does my HbA1c mean?",

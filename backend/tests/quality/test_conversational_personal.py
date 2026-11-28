@@ -9,7 +9,7 @@ import pytest
 from app.contracts.presentation import PresentedFinding, ResponseMode, StructuredResponse
 from app.core.config import settings
 from app.pipeline.presentation import flatten_structured_response
-from app.pipeline.prompt_builder import PromptBuilder, SAFETY_INSTRUCTIONS, question_scope
+from app.pipeline.prompt_builder import PromptBuilder, question_scope
 from app.pipeline.reasoning import _missing_score_note
 from tests.unit.test_answer_quality import _context
 

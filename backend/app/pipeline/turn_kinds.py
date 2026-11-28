@@ -2,10 +2,9 @@
 
 A turn is resolved to a kind once, from the explicit entry point a card sends or, for typed text,
 from the message. Everything that used to branch on the entry point, a message pattern or an
-"explainer" flag reads this registry instead: what data to load, which prompt module to add,
-whether the answer keeps its section layout, and which card the answer becomes.
+"explainer" flag reads this registry instead: what data to load, whether the answer keeps its section layout, and which card the answer becomes.
 
-Adding a kind is adding one row here, one prompt module and (for a card) one parser.
+Adding a kind is adding one row here and, for a card, one parser. The system prompt is always HOUSE_CORE.
 """
 
 from __future__ import annotations
@@ -28,8 +27,6 @@ class KindSpec:
     needs_questionnaire: bool = False
     # The model sees the whole panel and every risk; relevance is decided in the prompt, not in retrieval.
     whole_record: bool = False
-    # Name of the prompt add-on in prompt_modules (looked up by name there).
-    prompt_module: str | None = None
     # Headings and bullets stay as written so the answer can be read back by section.
     keep_layout: bool = False
     # Which card the answer is turned into ("risk_explanation", "nutrition_plan") or None.
@@ -42,13 +39,13 @@ REGISTRY: dict[TurnKind, KindSpec] = {
     TurnKind.general: KindSpec(),
     TurnKind.bio_ai_risk: KindSpec(
         needs_blood=True, needs_bio_ai=True, needs_questionnaire=True, whole_record=True,
-        prompt_module="RISK_EXPLAINER", keep_layout=True, card="risk_explanation", skip_coverage_notes=True,
+        keep_layout=True, card="risk_explanation", skip_coverage_notes=True,
     ),
     TurnKind.health_area: KindSpec(
         needs_blood=True, needs_bio_ai=True, needs_questionnaire=True, whole_record=True,
-        prompt_module="HEALTH_AREA", skip_coverage_notes=True,
+        skip_coverage_notes=True,
     ),
-    TurnKind.nutrition_overview: KindSpec(prompt_module="NUTRITION_OVERVIEW", keep_layout=True, card="nutrition_plan"),
+    TurnKind.nutrition_overview: KindSpec(keep_layout=True, card="nutrition_plan"),
 }
 
 # The entry points a card can send, and the kind each one means.

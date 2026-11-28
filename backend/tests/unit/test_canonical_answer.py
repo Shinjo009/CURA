@@ -6,7 +6,7 @@ from app.contracts.query import QueryPlan
 from app.llm.models import LLMStructuredOutput
 from app.pipeline.composer import ResponseComposer
 from app.pipeline.followup_generator import on_topic
-from app.pipeline.prompt_builder import SAFETY_INSTRUCTIONS
+from app.pipeline.prompt_modules import HOUSE_CORE
 from app.pipeline.query_planner import build_query_plan
 from app.pipeline.service import _topic_follow_ups
 from app.contracts.followup import FollowUpSuggestion
@@ -52,10 +52,8 @@ def test_crp_follow_ups_drop_hba1c_from_either_source():
 
 
 def test_personal_prompt_follow_up_rules_agree():
-    assert "up to 4" in SAFETY_INSTRUCTIONS
-    assert "2 or 3," not in SAFETY_INSTRUCTIONS
-    assert "Do not force a definition" in SAFETY_INSTRUCTIONS
-    assert "The whole answer is bullets" not in SAFETY_INSTRUCTIONS
+    assert "Generate four" in HOUSE_CORE
+    assert "The whole answer is bullets" not in HOUSE_CORE
 
 
 def test_internal_codes_are_removed_from_prose():

@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.llm.models import LLMStructuredOutput
 from app.llm.openai_compatible import OpenAICompatibleLLMClient
 from app.main import app
-from app.pipeline.prompt_builder import SAFETY_INSTRUCTIONS, _system_for_mode
+from app.pipeline.prompt_modules import HOUSE_CORE
 
 client = TestClient(app)
 USER = "eval-user-companion"
@@ -40,7 +40,7 @@ def test_model_is_not_asked_for_blocks_or_library_ids(monkeypatch):
     # The model is no longer asked to build blocks or pick library ids; the backend derives them.
     for mode in ("plain", "rich", "semantic"):
         monkeypatch.setattr(settings, "cura_response_mode", mode)
-        system = _system_for_mode(SAFETY_INSTRUCTIONS)
+        system = HOUSE_CORE
         assert "SEMANTIC RESPONSE" not in system and "LIBRARY_REFS" not in system
 
 

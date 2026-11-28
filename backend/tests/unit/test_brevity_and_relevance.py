@@ -11,7 +11,7 @@ from app.llm.models import LLMStructuredOutput
 from app.llm.openai_compatible import OpenAICompatibleLLMClient
 from app.main import app
 from app.pipeline.evidence_planner import reconcile_query_plan
-from app.pipeline.prompt_builder import GENERAL_HEALTH_INSTRUCTIONS, SAFETY_INSTRUCTIONS, _system_for_mode
+from app.pipeline.prompt_modules import HOUSE_CORE
 from app.pipeline.query_planner import build_query_plan
 from app.pipeline.semantic_plan import build_semantic_plan
 from app.pipeline.visible_output import clean_text, remove_em_dashes
@@ -93,13 +93,12 @@ def test_no_visible_em_dash_in_any_mode(model, monkeypatch, mode):
 def test_prompts_ask_for_the_shortest_complete_answer(monkeypatch):
     for mode in ("rich", "plain", "semantic"):
         monkeypatch.setattr(settings, "cura_response_mode", mode)
-        system = _system_for_mode(SAFETY_INSTRUCTIONS)
-        assert "a simple question gets a simple answer" in system.lower()
-        assert "em dash" in system and EM not in system
+        system = HOUSE_CORE
+        assert "simple words" in system.lower()
+        assert EM not in system
         assert "2 or 3 short bullets" not in system
-    assert "no medical background" in GENERAL_HEALTH_INSTRUCTIONS
-    assert "The whole answer is bullets" not in GENERAL_HEALTH_INSTRUCTIONS
-    assert EM not in GENERAL_HEALTH_INSTRUCTIONS
+    assert "The whole answer is bullets" not in HOUSE_CORE
+    assert EM not in HOUSE_CORE
 
 
 # ------------------------------------------------------------ relevance and rendering

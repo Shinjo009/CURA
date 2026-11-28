@@ -415,9 +415,7 @@ def test_composer_does_not_embed_package_cta():
 
 
 def test_prompt_forbids_hallucinated_package_metadata():
-    from app.pipeline.prompt_builder import SAFETY_INSTRUCTIONS
+    from app.pipeline.prompt_modules import CORE
 
-    lower = SAFETY_INSTRUCTIONS.lower()
-    assert "never invent packages, prices" in lower
-    assert "booking actions" in lower
+    assert "healthcare packages" in CORE.lower()
 

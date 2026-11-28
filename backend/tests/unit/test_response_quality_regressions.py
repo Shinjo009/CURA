@@ -9,7 +9,7 @@ from app.contracts.health_context import HealthContext
 from app.pipeline.answer_polish import polish_answer
 from app.pipeline.followup_generator import is_member_question
 from app.pipeline.presentation import _finding_from_marker
-from app.pipeline.prompt_builder import GENERAL_HEALTH_INSTRUCTIONS, SAFETY_INSTRUCTIONS, _system_for_mode
+from app.pipeline.prompt_modules import HOUSE_CORE
 from app.pipeline.report_explainer import explain_blood_report, related_blood_results
 from app.pipeline.safety import SafetyLayer, lab_preparation_question, match_safety_category
 from app.pipeline.safety_classifier import SafetyClassification
@@ -256,8 +256,5 @@ def test_lab_card_keeps_its_date():
 
 
 def test_personal_and_general_prompts_keep_the_same_json_contract():
-    personal = _system_for_mode(SAFETY_INSTRUCTIONS)
     for field in ("answer", "claims", "recommendation_candidates", "follow_up_questions", "safety_flags", "escalation"):
-        assert field in personal
-        assert field in GENERAL_HEALTH_INSTRUCTIONS
-    assert personal == _system_for_mode(SAFETY_INSTRUCTIONS)
+        assert field in HOUSE_CORE
