@@ -25,6 +25,7 @@ from app.pipeline.testing_option import is_explicit_catalog_lookup
 from app.pipeline.presentation import (
     build_structured_response,
     flatten_structured_response,
+    infer_response_mode,
     is_list_only,
     sanitize_internal_ids,
     strip_lookup_disclaimers,
@@ -319,14 +320,26 @@ class ResponseComposer:
             note = sanitize_internal_ids(context.premise.note)
             if note.lower() not in cleaned.lower():
                 cleaned = f"{note} {cleaned}".strip()
-        presentation = build_structured_response(
-            cleaned,
-            plan=plan,
-            context=context,
-            follow_up=follow_text,
-            llm_themes=list(llm_result.themes) if llm_result and llm_result.themes else None,
-            llm_overall=llm_result.overall_summary if llm_result else None,
-        )
+        model_wrote_answer = bool(llm_result and (llm_result.answer or "").strip())
+        wants_table = bool(re.search(
+            r"\b(?:view|show) all (?:my )?(?:results|values|markers)\b", plan.raw_message or "", re.I
+        ))
+        if model_wrote_answer and response_plan.kind != "report_overview" and not wants_table:
+            # The model answer is what gets shown. Do not build cards that chat then throws away.
+            presentation = StructuredResponse(
+                mode=infer_response_mode(plan, context, plan.raw_message),
+                summary=cleaned,
+                follow_up=follow_text,
+            )
+        else:
+            presentation = build_structured_response(
+                cleaned,
+                plan=plan,
+                context=context,
+                follow_up=follow_text,
+                llm_themes=list(llm_result.themes) if llm_result and llm_result.themes else None,
+                llm_overall=llm_result.overall_summary if llm_result else None,
+            )
         from app.pipeline.prompt_modules import is_lifestyle_topic_question
 
         if is_lifestyle_topic_question(plan.raw_message):
