@@ -63,7 +63,6 @@ from app.pipeline.semantic_blocks import build_semantic_response
 from app.pipeline.visible_output import finalize_response
 from app.pipeline.response_mode import apply_response_mode, plain_answer, plain_mode
 from app.pipeline.context_merger import ContextMerger, attach_medical_evidence
-from app.pipeline.personalized_followups import PersonalizedFollowUpEngine, build_inventory
 from app.pipeline.prompt_builder import PromptBuilder
 from app.pipeline.reasoning import ReasoningService
 from app.pipeline.validator import ResponseValidator
@@ -256,7 +255,6 @@ class ChatService:
         self.safety = SafetyLayer()
         self.grounding = GroundingChecker()
         self.recommendations = RecommendationEngine()
-        self.followups = PersonalizedFollowUpEngine()
         self.testing_options = TestingOptionService()
         self.experience_orchestrator = ExperienceOrchestrator()
         self.llm = get_llm_client()
@@ -2455,32 +2453,6 @@ class ChatService:
             answer += "\n\nThe measurements cannot be reliably compared until the missing unit or matching units are verified."
         else:
             answer += "\n\nThis numeric difference is not a clinical judgment about kidney function."
-        if False and settings.enable_llm:
-            try:
-                messages = self.prompts.build(
-                    context,
-                    self.memory.semantic_summary(conv),
-                    payload.message,
-                    response_lang,
-                )
-                llm_result, answer_client, _used_tier, model_fallback_used = self._complete_answer(
-                    messages, plan, budget=budget
-                )
-                llm_mode = settings.resolved_llm_provider()
-                cross_llm_called = True
-                # The comparator owns the numbers. The model call is kept for the trace,
-                # and its wording is not allowed to add an improvement the units do not prove.
-                answer = render_comparison(result)
-                if result.difference is None:
-                    answer += "\n\nThe measurements cannot be reliably compared until the missing unit or matching units are verified."
-                else:
-                    answer += "\n\nThis numeric difference is not a clinical judgment about kidney function."
-            except LLMUnavailableError as exc:
-                llm_mode = "deterministic_fallback"
-                text = str(exc).lower()
-                cross_fallback_reason = (
-                    "privacy" if "personal health" in text or "zdr" in text or "privacy" in text else "model_unavailable"
-                )
         if looks_like_structured_json(answer):
             answer = public_answer_text(answer)
         answer, flags = self.safety.review(answer, payload.message)
@@ -2537,10 +2509,7 @@ class ChatService:
             dump["marker"] = NAMES.get(topic or "", topic)
             evidence.append(EvidenceItem.model_validate(dump))
 
-        inventory = build_inventory(principal, self.registry, plan, conv, context)
-        inventory.uploaded_marker_keys = uploaded_keys
-        inventory.sources = {"supershyft", "user_uploaded"}
-        suggestions = self.followups.generate(plan, answer, context, inventory)
+        suggestions = []
         self.repo.add_message(conv, "user", payload.message, intent=plan.intent.value)
         self.repo.add_message(conv, "assistant", answer, intent=plan.intent.value)
         self.repo.update_follow_up(conv, plan.topic, plan.topic_name)
