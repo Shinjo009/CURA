@@ -75,8 +75,7 @@ from app.pipeline.health_sources import has_supershyft_sources, is_lab_source_co
 from app.pipeline.document_context import resolve_attached_documents
 from concurrent.futures import ThreadPoolExecutor
 
-from app.pipeline.safety_classifier import HeuristicMultilingualClassifier, model_safety_classifier_active
-from app.pipeline.stages import RouteStage, SafetyStage
+from app.pipeline.stages import RouteStage
 
 # Clarification is a last resort: only when the meaning is missing and the conversation
 # cannot supply it (see semantic_plan). Never a generic "general, latest or comparison?".
@@ -499,14 +498,9 @@ class ChatService:
         # Local safety gate. Rules run first and block instantly: no Jev, SuperShyft, documents
         # or LLM for a rule hit. The model classifier, when configured, runs in parallel with
         # Jev routing (plan 2.3) and is joined before any data is fetched.
-        classifier_future = None
-        if model_safety_classifier_active():
-            pre_safety = SafetyLayer(classifier=HeuristicMultilingualClassifier()).check_input(payload.message)
-            if not pre_safety.blocked:
-                classifier_future = _SAFETY_POOL.submit(SafetyStage().run, payload.message)
-        else:
-            with perf.stage("safety_precheck"):
-                pre_safety = SafetyStage().run(payload.message)
+        from app.pipeline.safety_gate import local_safety_decision
+
+        pre_safety, classifier_future = local_safety_decision(payload.message, _SAFETY_POOL)
         eval_turn["pre_safety"] = pre_safety
         from app.pipeline.dev_trace import trace
 
@@ -517,25 +511,6 @@ class ChatService:
         )
         if pre_safety.blocked:
             return self._safety_block_response(principal, payload, request_id, eval_turn, pre_safety)
-        if re.search(
-            r"\b(another (?:member|person|patient|user)|someone else(?:'s)?|other (?:member|person|patient))\b",
-            payload.message or "",
-            re.I,
-        ):
-            from app.pipeline.safety import PreSafetyDecision
-
-            return self._safety_block_response(
-                principal,
-                payload,
-                request_id,
-                eval_turn,
-                PreSafetyDecision(
-                    blocked=True,
-                    answer="I can only use the health records for the member who is signed in. I can't show another person's results.",
-                    category="out_of_scope",
-                    flags=["member_isolation"],
-                ),
-            )
         from app.pipeline.me_service import schedule_entry_preload
 
         schedule_entry_preload(principal, self.registry, payload.context_ref)
