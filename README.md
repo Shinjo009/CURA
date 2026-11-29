@@ -6,8 +6,13 @@ conversation meaning, safety, evidence, recommendations, and presentation.
 
 The local development profile uses mock providers and SQLite. The production
 profile supports SuperShyft read-only canonical adapters, JWT authentication,
-Cura-owned PostgreSQL persistence, Redis request controls, SSE chat, and an
+Cura-owned PostgreSQL persistence, Redis request controls, SSE chat, and
 OpenRouter only. There is no Qwen/Ollama/local fallback.
+
+Ordinary chat shows the model's Markdown, validated follow-up questions (up to four),
+sources, and safety handling. The answer model uses the house system prompt.
+Chat orchestration is the native pipeline in `ChatService`. Older saved messages
+that contain cards still render. See [CURA_REPOSITORY_CLEANUP_AUDIT.md](CURA_REPOSITORY_CLEANUP_AUDIT.md).
 
 ## Layout
 

@@ -15,11 +15,13 @@ Request
 → ReasoningService (LOOKUP-only single entity is deterministic; multi-entity/multi-op uses the model)
 → ResponseValidator (grounding, claims, safety, fulfillment)
 → HealthGapDetector → TestNeed → PackageMatcher → PackageRecommendationPolicy
-→ ResponseComposer (answer, evidence, 1–2 follow-ups, optional testing_option)
+→ ResponseComposer (model Markdown for ordinary chat, evidence, validated follow-ups up to four)
 → ChatResponse or SSE (`progress` stages, then `complete`)
 ```
 
 The application determines facts. The model explains. The validator keeps the result grounded and safe.
+
+Ordinary chat does not rebuild the model answer into theme, measurement, or nutrition cards. Explicit report tables and saved historical cards still render. The answer model receives `HOUSE_CORE`. Uploaded-document explanations use the separate document prompt.
 
 ## Rules
 
