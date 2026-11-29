@@ -39,13 +39,13 @@ REGISTRY: dict[TurnKind, KindSpec] = {
     TurnKind.general: KindSpec(),
     TurnKind.bio_ai_risk: KindSpec(
         needs_blood=True, needs_bio_ai=True, needs_questionnaire=True, whole_record=True,
-        keep_layout=True, card="risk_explanation", skip_coverage_notes=True,
+        keep_layout=True, card=None, skip_coverage_notes=True,
     ),
     TurnKind.health_area: KindSpec(
         needs_blood=True, needs_bio_ai=True, needs_questionnaire=True, whole_record=True,
         skip_coverage_notes=True,
     ),
-    TurnKind.nutrition_overview: KindSpec(keep_layout=True, card="nutrition_plan"),
+    TurnKind.nutrition_overview: KindSpec(keep_layout=True, card=None),
 }
 
 # The entry points a card can send, and the kind each one means.

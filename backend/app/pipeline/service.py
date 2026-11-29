@@ -1716,9 +1716,9 @@ class ChatService:
                 )
         eval_turn["diagnostics"] = diagnostics_trace
 
-        inventory = build_inventory(principal, self.registry, plan, conv, context)
         with perf.stage("recommendation"):
-            suggestions = _topic_follow_ups(self.followups.generate(plan, answer, context, inventory), payload.message, answer)
+            # Follow-ups are the model's questions after safety and topic checks. Nothing is added to fill the list.
+            suggestions = []
         experience = build_experience_plan(
             payload.message,
             plan,
@@ -1797,7 +1797,6 @@ class ChatService:
         self._progress.measure("compose")
         eval_turn.setdefault("answer_stages", {})["post_safety_answer"] = pre_compose_answer
         eval_turn["answer_stages"]["post_composer_answer"] = answer
-        from app.pipeline.turn_cards import attach_card
         from app.pipeline.turn_kinds import TurnKind, kind_of, spec_for
 
         turn_kind = kind_of(context, payload.message)
@@ -1809,10 +1808,6 @@ class ChatService:
             whole_report=plan.intent not in _NARROW_INTENTS or turn_kind == TurnKind.nutrition_overview,
             keep_layout=kind_spec.keep_layout,
         )
-        if presentation is not None:
-            answer, suggestions = attach_card(
-                kind_spec, answer=answer, context=context, plan=plan, presentation=presentation, suggestions=suggestions
-            )
         if looks_like_structured_json(answer):
             answer = public_answer_text(answer)
         safety_caution = getattr(pre_safety, "caution", None)

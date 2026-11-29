@@ -58,8 +58,8 @@ def test_each_kind_uses_the_same_house_prompt(kind):
 
 
 def test_card_kinds_keep_their_layout_and_the_rest_do_not():
-    assert spec_for(TurnKind.bio_ai_risk).keep_layout and spec_for(TurnKind.bio_ai_risk).card == "risk_explanation"
-    assert spec_for(TurnKind.nutrition_overview).card == "nutrition_plan"
+    assert spec_for(TurnKind.bio_ai_risk).keep_layout and spec_for(TurnKind.bio_ai_risk).card is None
+    assert spec_for(TurnKind.nutrition_overview).card is None
     assert not spec_for(TurnKind.general).keep_layout and spec_for(TurnKind.general).card is None
     assert kind_of(_ctx("health_area"), "x") == TurnKind.health_area
 
