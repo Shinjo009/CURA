@@ -11,7 +11,7 @@ from app.contracts.conversation_experience import ConversationExperiencePlan
 from app.contracts.followup import FollowUpSuggestion
 from app.contracts.health_context import HealthContext
 from app.contracts.diagnostics import TestingOption
-from app.contracts.presentation import PresentedFinding, ResponseMode, StructuredResponse
+from app.contracts.presentation import ResponseMode, StructuredResponse
 from app.contracts.query import QueryPlan
 from app.llm.models import LLMStructuredOutput
 from app.pipeline.conversation_experience import (
@@ -20,8 +20,6 @@ from app.pipeline.conversation_experience import (
     discipline_follow_ups,
     experience_blocks_from_answer,
 )
-from app.pipeline.lab_parameters import display_name_for
-from app.pipeline.narrative import finding_from_marker
 from app.pipeline.response_planner import build_response_plan
 from app.pipeline.testing_option import is_explicit_catalog_lookup
 from app.pipeline.presentation import (
@@ -528,26 +526,6 @@ class ResponseComposer:
             presentation.summary = canonical
             presentation.overall_summary = None
         return text, combined, presentation
-
-
-def _related_findings(context: HealthContext, experience: ConversationExperiencePlan) -> list[PresentedFinding]:
-    wanted = set(experience.relevant.supporting_keys)
-    rows: list[PresentedFinding] = []
-    for marker in context.markers or []:
-        if marker.key not in wanted:
-            continue
-        try:
-            rows.append(finding_from_marker(marker))
-        except Exception:
-            rows.append(
-                PresentedFinding(
-                    label=display_name_for(marker.key) or marker.name,
-                    value=None if marker.value is None else str(marker.value),
-                    unit=marker.unit,
-                    canonical_key=marker.key,
-                )
-            )
-    return rows
 
 
 def _change_summary(context) -> tuple[str, list[str]] | None:
