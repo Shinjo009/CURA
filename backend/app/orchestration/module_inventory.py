@@ -1,4 +1,4 @@
-"""Import map for the 125 pipeline modules at the native checkpoint.
+"""Import map for the pipeline modules.
 
 Status stays NOT_MIGRATED until a graph node is the only owner of that module's work.
 """
@@ -25,6 +25,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
         "response_planner.py", "source_routing.py", "questionnaire_intent.py", "questionnaire_relevance.py",
         "questionnaire_topics.py", "health_topics.py", "health_domains.py", "ontology.py", "lab_parameters.py",
         "turn_kinds.py", "task_contract.py", "topic_risk.py", "test_need.py", "package_matcher.py",
+        "turn_plan.py",
     ),
     "context": (
         "context_builder.py", "context_merger.py", "evidence_inventory.py", "answer_evidence.py",
@@ -95,14 +96,25 @@ def caller_map() -> dict[str, list[str]]:
     return {name: sorted(paths) for name, paths in callers.items()}
 
 
+SHARED = {
+    "safety_gate.py": "safety_gate.local_safety_decision",
+    "turn_plan.py": "turn_plan.build_turn_plan",
+}
+
+
 def inventory() -> list[dict]:
     callers = caller_map()
     rows = []
     for name in pipeline_modules():
+        shared = name in SHARED
         rows.append({
             "module": name,
             "bucket": bucket_of(name),
-            "status": "SHARED" if name == "safety_gate.py" else "NOT_MIGRATED",
+            "responsibility": bucket_of(name),
+            "status": "SHARED" if shared else "NOT_MIGRATED",
+            "owner": SHARED.get(name, name),
+            "parity": "verified" if shared else "native_only",
             "caller_count": len(callers.get(name) or []),
+            "callers": callers.get(name) or [],
         })
     return rows

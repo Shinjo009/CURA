@@ -12,3 +12,18 @@ class ConversationState(TypedDict, total=False):
     graph_status: str
     persisted: bool
     node_visits: list[str]
+    intent: str | None
+    needs_personal_data: bool
+    needs_blood: bool
+    needs_bio_ai: bool
+    needs_questionnaire: bool
+    needs_lifestyle: bool
+    needs_profile: bool
+    needs_general: bool
+    needs_user_uploaded: bool
+    time_scope: str | None
+    requested_metrics: list[str]
+    topic: str | None
+    answer_model_tier: str | None
+    clarification: bool
+    turn_type: str | None

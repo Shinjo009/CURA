@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.auth.models import AuthenticatedPrincipal
 from app.contracts.chat import ChatMeta, ChatRequest, ChatResponse, EvidenceItem
 from app.contracts.followup import FollowUpSuggestion
-from app.contracts.common import AnswerModelTier, IntentType, KnowledgeScope, LanguageCode
+from app.contracts.common import IntentType, KnowledgeScope, LanguageCode
 from app.contracts.health_context import CrossSourceFinding, CrossSourceValue, HealthContext
 from app.core.config import settings
 from app.core.copy import (
@@ -52,16 +52,14 @@ from app.llm.factory import get_llm_client
 from app.llm.registry import answer_timeout_for_tier, estimate_cost_usd, fallback_tiers, model_id_for_tier, safety_net_model, provider_for_model, uses_answer_llm
 from app.llm.structured import looks_like_structured_json, public_answer_text
 from app.memory.conversation import FollowUpMemory
-from app.pipeline.conversation_state import ConversationStateResolver, persistable_state, stated_measurement_keys
+from app.pipeline.conversation_state import persistable_state, stated_measurement_keys
 from app.contracts.conversation_state import ExpectedReplyType
 from app.pipeline.context_builder import ContextBuilder
 from app.core import perf
-from app.pipeline.evidence_planner import reconcile_query_plan
-from app.pipeline.semantic_plan import build_semantic_plan
 from app.pipeline.urgency_guard import strip_unsupported_urgency
 from app.pipeline.semantic_blocks import build_semantic_response
 from app.pipeline.visible_output import finalize_response
-from app.pipeline.response_mode import apply_response_mode, plain_answer, plain_mode
+from app.pipeline.response_mode import apply_response_mode, plain_answer
 from app.pipeline.context_merger import ContextMerger, attach_medical_evidence
 from app.pipeline.prompt_builder import PromptBuilder
 from app.pipeline.reasoning import ReasoningService
@@ -75,7 +73,6 @@ from app.pipeline.health_sources import has_supershyft_sources, is_lab_source_co
 from app.pipeline.document_context import resolve_attached_documents
 from concurrent.futures import ThreadPoolExecutor
 
-from app.pipeline.stages import RouteStage
 
 # Clarification is a last resort: only when the meaning is missing and the conversation
 # cannot supply it (see semantic_plan). Never a generic "general, latest or comparison?".
@@ -89,15 +86,6 @@ _MY_LAB_ACTION = re.compile(
 # Follow-up suggestions may look up the member's latest findings, within a short budget.
 _SUGGESTION_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="cura-suggest")
 _SUGGESTION_LOOKUP_SECONDS = 0.5
-
-_STYLE_REQUEST = re.compile(
-    r"^\s*(?:(?:can|could) you |please |just )?(?:give me |tell me |make it |keep it |say it |explain (?:it|that|this) )?"
-    r"(?:the |a )?(?:short(?:er)?|brief|quick|tl;?dr|simple|simpler|plain|summary|in short|in brief|"
-    r"in (?:more )?detail|more detail(?:ed)?|detailed|deeper|longer|step by step|like i'?m \d+|"
-    r"in simple (?:words|terms|language)|simply|again|differently)"
-    r"(?:\s+(?:version|answer|summary|explanation|form))?(?:,?\s+please)?\s*[.!?]*\s*$",
-    re.I,
-)
 
 # Follow-ups that fit any answer ("any new symptoms?") are noise; only conversation-specific ones are kept.
 _GENERIC_FOLLOW_UP = re.compile(
@@ -120,7 +108,6 @@ from app.pipeline.observability import ProgressEmitter
 from app.contracts.presentation import AnswerPreview
 from app.contracts.processing import ProcessingStage
 from app.pipeline.presentation import preview_findings
-from app.pipeline.indic_terms import canonicalize_biomarker_terms
 from app.pipeline.renderer import (
     DeterministicRenderer,
     render_bio_ai_ambiguity,
@@ -146,7 +133,7 @@ from app.pipeline.testing_option import TestingOptionService
 from app.pipeline.grounding import GroundingChecker
 from app.pipeline.recommendation_engine import RecommendationEngine
 from app.providers.registry import ProviderRegistry
-from app.routing.model_tier import assess_answer_complexity, promote_for_retrieved_complexity, select_answer_tier, tier_name
+from app.routing.model_tier import promote_for_retrieved_complexity, tier_name
 
 logger = logging.getLogger("cura.pipeline")
 
@@ -531,76 +518,40 @@ class ChatService:
             title = conversation_title(payload.message)
             conv = self.repo.create(principal.subject_id, title=title)
 
-        # Biomarker names written in an Indic script ("एलडीएल", "विटामिन डी") → the names routing matches.
-        # Only planning sees this; storage, language detection and safety keep the user's own text.
-        routing_message = canonicalize_biomarker_terms(payload.message)
-        from app.pipeline.conversation_state import _mentioned
-        from app.pipeline.tone_signals import detect_tone
-
-        tone = detect_tone(payload.message, mentions_topic=bool(_mentioned(payload.message)[0]))
-        style_request = bool(_STYLE_REQUEST.match(payload.message or "")) or (
-            tone.wants_rewrite and bool(self.memory.last_user_message(conv) if conv is not None else None)
-        )
-        if style_request:
-            # "Give me the short version" / "explain it in detail": the same question in a
-            # different style. Plan the previous question; the model sees the actual request.
-            previous_question = self.memory.last_user_message(conv) if conv is not None else None
-            if previous_question:
-                routing_message = canonicalize_biomarker_terms(previous_question)
-                eval_turn["style_request"] = True
-        prior_topic, prior_name = self.memory.resolve_topic(conv, routing_message)
-        conv_state = ConversationStateResolver().resolve(routing_message, conv)
-        if conv_state.turn_type.value == "CLARIFICATION" and conv_state.previous_user_question:
-            # "The advanced one" answers our "which report?" question: plan the original
-            # question with the choice attached, so report selection sees it.
-            routing_message = canonicalize_biomarker_terms(
-                f"{conv_state.previous_user_question} ({payload.message})"
-            )
-        eval_turn["conversation_state"] = conv_state
-        from app.pipeline.conversation_state import ambiguous_referent_question, discussed_entities
-
-        continuing = conv_state.turn_type.value not in {"NEW_QUESTION", "TOPIC_SWITCH"}
-        if not continuing:
-            prior_topic, prior_name = None, None
-        elif not prior_topic and conv_state.active_entities:
-            prior_topic = conv_state.active_entities[0]
-            prior_name = prior_name or prior_topic.replace("_", " ")
-        # A topic switch drops the old topic but stays in the member's own data:
-        # "and my ferritin?" after a personal question is still a personal lookup.
-        prior_personal = conv_state.turn_type.value != "NEW_QUESTION" and (
-            self.memory.prior_was_personal(conv)
-            or conv_state.prior_personal
-            or continuing
-        )
-        previous_user_message = self.memory.last_user_message(conv) if continuing else None
-        previous_intent = self.memory.last_user_intent(conv) if continuing else None
-        conversation_summary = self.memory.semantic_summary(conv)
         doc_svc = DocumentService(self.db)
         listed_docs = doc_svc.list_for_user(principal.subject_id)
         completed_docs = [
             d for d in listed_docs if d.extraction_status == "completed" or d.structured_facts_ready
         ]
         response_lang = LanguageCode.en
-        follow_up = continuing
-        self._progress.follow_up = follow_up
         self._progress.emit(ProcessingStage.planning)
         self._progress.mark("planning")
+        from app.pipeline.turn_plan import build_turn_plan
+
         with perf.stage("intent"):
-            routed = RouteStage().run(
-                routing_message,
-                conversation_summary=conversation_summary,
-                previous_user_message=previous_user_message,
-                previous_intent=previous_intent,
-                follow_up_topic=prior_topic,
-                follow_up_name=prior_name,
-                prior_personal=prior_personal,
+            prepared = build_turn_plan(
+                payload.message,
+                conv=conv,
+                memory=self.memory,
                 document_ids=payload.document_ids,
                 uploaded_document_count=len(completed_docs),
-                prior_source_mode=getattr(conv, "last_source_mode", None),
                 context_ref=payload.context_ref,
-                conversation_state=conv_state,
             )
-        plan, jev_trace = routed.plan, routed.jev_trace
+        plan = prepared.plan
+        jev_trace = prepared.jev_trace
+        semantic = prepared.semantic
+        semantic_changes = prepared.semantic_changes
+        conv_state = prepared.conv_state
+        routing_message = prepared.routing_message
+        tone = prepared.tone
+        continuing = prepared.continuing
+        follow_up = continuing
+        self._progress.follow_up = follow_up
+        if prepared.style_request:
+            eval_turn["style_request"] = True
+        eval_turn["conversation_state"] = conv_state
+        from app.pipeline.conversation_state import ambiguous_referent_question, discussed_entities
+
         safety_joined = classifier_future is None
 
         def _join_safety():
@@ -628,99 +579,13 @@ class ChatService:
                 return self._safety_block_response(principal, payload, request_id, eval_turn, pre_safety, conv=conv)
             return None
 
-        # Semantic plan: goal x topics x personalization x time need. Deterministic, built on
-        # the Jev answers when present (same routing call, no extra model call). It corrects
-        # needless clarification and personal questions routed as general, then retrieval
-        # follows the routed plan as before.
         semantic_started = time.perf_counter()
-        decision = jev_trace.decision if jev_trace and not jev_trace.fallback else None
-        reuse_fast_semantic = (
-            jev_trace is not None
-            and jev_trace.fallback_reason == "fast_path"
-            and jev_trace.semantic_plan is not None
-            and not continuing
-            and not payload.document_ids
-            and decision is None
-        )
-        semantic = (
-            jev_trace.semantic_plan
-            if reuse_fast_semantic
-            else build_semantic_plan(
-                routing_message,
-                conversation_entities=list(conv_state.active_entities or []) if continuing else None,
-                prior_personal=prior_personal,
-                has_documents=bool(payload.document_ids),
-                jev_goal=getattr(decision, "reasoning_goal", None),
-                jev_personalization=getattr(decision, "personalization", None),
-                jev_temporal=getattr(decision, "temporal_requirement", None),
-            )
-        )
-        plan, semantic_changes = reconcile_query_plan(plan, semantic)
-        if continuing and conv_state.active_entities:
-            from app.pipeline.intent import BIO_KEYS
-
-            bio_entities = [item for item in conv_state.active_entities if item in BIO_KEYS]
-            if bio_entities and re.search(r"\b(my|it|that|this|risk|mean)\b", routing_message or "", re.I):
-                plan.needs_bio_ai = True
-                plan.knowledge_scope = KnowledgeScope.personal
-                plan.needs_general = False
-                if not plan.topic or plan.topic not in BIO_KEYS:
-                    plan.topic = bio_entities[0]
-        conversational_lookup = (
-            plain_mode()
-            and settings.enable_llm
-            and settings.plain_lookups_use_model
-            and semantic.primary_goal.value == "LOOKUP"
-            and bool(semantic.markers or semantic.bio_ai)
-            and plan.intent.value in {"latest_result", "bio_ai_score"}
-        )
-        if (
-            (
-                (semantic.primary_goal.value not in {"LOOKUP", "GENERAL_EDUCATION"} and semantic.goal_from_cue)
-                or conversational_lookup
-                or eval_turn.get("style_request")
-            )
-            and plan.needs_personal_data
-            and plan.answer_model_tier in {None, AnswerModelTier.deterministic}
-        ):
-            # A question that asks for reasoning ("is that because of my sugar?") is answered by
-            # the model, even when the routed intent began life as a value lookup.
-            plan = plan.model_copy(update={
-                "answer_model_tier": AnswerModelTier.standard_medical,
-                "model_tier": AnswerModelTier.standard_medical,
-                "operations": list(dict.fromkeys([*(plan.operations or []), "INTERPRET"])),
-                "reasoning_required": True,
-            })
-            if conversational_lookup and semantic.markers:
-                # Read the whole latest report so the answer can say whether this value is a
-                # major or a minor part of the picture; the asked value stays the only card.
-                plan = plan.model_copy(update={
-                    "display_entities": list(plan.display_entities or semantic.markers),
-                    "requested_metrics": [],
-                    "topic": None,
-                    "selectors": list(dict.fromkeys([*(plan.selectors or []), "ALL"])),
-                })
-            semantic_changes.append("tier_to_model")
-        if semantic.clarification_needed and plan.intent.value == "general_health_question" and not continuing:
-            plan = plan.model_copy(update={"intent": IntentType.ambiguous_clarification})
-        # Carry earlier markers only when the new turn reasons about them ("but my fasting
-        # glucose is normal?"), never into a plain lookup ("what about my creatinine?").
-        refers_back = bool(re.search(r"\b(?:that|it|this|those|these|same)\b", payload.message or "", re.I))
-        carrying = (continuing or refers_back or bool(_CONTRAST_OPENER.match(payload.message or ""))) and (
-            semantic.goal_from_cue and semantic.primary_goal.value not in {"LOOKUP", "GENERAL_EDUCATION"}
-        )
-        plan = _carry_conversation_markers(plan, conv_state, carrying, _previous_entities(conv))
-        plan, related_codes = _add_related_markers(plan, semantic)
-        # One answer-tier decision per turn, from reasoning requirements (FAST / STANDARD /
-        # DEEP), recomputed every turn; deterministic answers stay deterministic.
-        tier_assessment = assess_answer_complexity(
-            routing_message,
-            semantic,
-            plan,
-            conversation_markers=list(plan.conversation_entities or []),
-            continuing=bool(continuing),
-        )
-        plan = select_answer_tier(plan, tier_assessment)
+        tier_assessment = prepared.tier_assessment
+        carrying = prepared.carrying
+        related_codes = prepared.related_codes
+        conversation_summary = prepared.conversation_summary
+        previous_user_message = prepared.previous_user_message
+        prior_topic = prepared.prior_topic
         eval_turn["tier_assessment"] = tier_assessment
         eval_turn["semantic_plan"] = semantic
         eval_turn["semantic_changes"] = semantic_changes
