@@ -197,9 +197,19 @@ _EXPLANATION_INTENTS = {
 }
 
 
+def _explain_separate_reports(plan: QueryPlan, context: HealthContext) -> bool:
+    """Two listed assessments can be explained apart. Do not block on a choice the question did not ask for."""
+    if context.status != "ambiguous" or len(context.bio_ai_risks or []) < 2:
+        return False
+    text = plan.raw_message or ""
+    return not bool(re.search(r"\bwhich (?:report|assessment|one)\b", text, re.I))
+
+
 def _eligible_for_model_wording(plan: QueryPlan, context: HealthContext) -> bool:
     """Ordinary questions with verified facts can be worded by the approved model."""
-    if not settings.enable_llm or context.status == "ambiguous":
+    if not settings.enable_llm:
+        return False
+    if context.status == "ambiguous" and not _explain_separate_reports(plan, context):
         return False
     if not (context.markers or context.bio_ai_risks):
         return False
@@ -362,6 +372,7 @@ class ReasoningService:
             and plan.topic
             and context.bio_ai_risks
             and not plan.needs_user_uploaded
+            and not _explain_separate_reports(plan, context)
         ):
             answer = render_bio_ai_ambiguity(context)
             if re.search(r"\b(diagnos\w*|do i have|have heart disease|mean i have)\b", message or "", re.I):
@@ -376,6 +387,7 @@ class ReasoningService:
             and context.status == "ambiguous"
             and not plan.topic
             and not plan.needs_user_uploaded
+            and not _explain_separate_reports(plan, context)
         ):
             from app.pipeline.answer_consistency import blood_half_for_ambiguity
 

@@ -73,7 +73,7 @@ def test_personalized_single_marker_answer_uses_report_range_and_explains(monkey
     payload = evidence.payload()
     _assert_purpose_not_template(payload["how_to_answer"])
     system = prompt[0]["content"]
-    assert "Answer the actual question directly" in system
+    assert "Answer the actual question first" in system
     assert "unnecessary headings" in system.lower()
 
 

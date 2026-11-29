@@ -52,7 +52,7 @@ def test_crp_follow_ups_drop_hba1c_from_either_source():
 
 
 def test_personal_prompt_follow_up_rules_agree():
-    assert "Generate four" in HOUSE_CORE
+    assert "Generate up to four" in HOUSE_CORE
     assert "The whole answer is bullets" not in HOUSE_CORE
 
 
@@ -62,6 +62,62 @@ def test_internal_codes_are_removed_from_prose():
     text = "Oxidative stress is a higher group (bioai.oxidative_stress) on this report."
     assert "bioai." not in sanitize_internal_ids(text)
     assert "Oxidative stress" in sanitize_internal_ids(text)
+
+
+def test_bracketed_evidence_ids_leave_the_values():
+    from app.pipeline.presentation import sanitize_internal_ids
+
+    text = (
+        "Your HbA1c is 5.1% on 21 Aug 2026 [blood:hba1c:21 Aug 2026:5.1] "
+        "and the diabetes assessment is [bio_ai:type_2_diabetes]. "
+        "Activity is recorded [questionnaire:physical_activity_frequency] [curated_knowledge]."
+    )
+    cleaned = sanitize_internal_ids(text)
+    assert "5.1%" in cleaned
+    assert "21 Aug 2026" in cleaned
+    assert "[blood:" not in cleaned
+    assert "[bio_ai:" not in cleaned
+    assert "questionnaire:" not in cleaned
+    assert "curated_knowledge" not in cleaned
+
+
+def test_split_evidence_ids_are_removed_when_stream_chunks_are_joined():
+    from app.api.routes.chat import _StreamText
+
+    chunks = ["Your HbA1c is 5.1% ", "[bio_ai:type_2", "_diabetes] today."]
+    stream = _StreamText()
+    joined = "".join(stream.push(chunk) for chunk in chunks) + stream.push("")
+    assert "5.1%" in joined
+    assert "bio_ai" not in joined
+    assert "[" not in joined
+
+
+def test_broad_health_follow_ups_may_name_findings_from_the_answer():
+    from app.pipeline.followup_generator import on_topic
+
+    message = "What am I already doing right for my health?"
+    answer = "Your HbA1c is 5.5% and your LDL is high."
+    kept = on_topic(
+        ["What foods can support my Vitamin D?", "What simple habits could help my LDL?"],
+        message,
+        answer,
+    )
+    assert any("LDL" in item or "ldl" in item.lower() for item in kept)
+
+
+def test_healthy_habit_question_loads_lifestyle():
+    from app.pipeline.query_planner import build_query_plan
+
+    plan = build_query_plan("What am I already doing right for my health?")
+    assert plan.needs_lifestyle is True
+
+
+def test_risk_versus_labs_retrieves_both_sources():
+    from app.pipeline.query_planner import build_query_plan
+
+    plan = build_query_plan("How can my Fatty Liver risk be healthy if my blood results are outside range?")
+    assert plan.needs_blood is True
+    assert plan.needs_bio_ai is True
 
 
 def test_general_question_gets_topic_follow_ups():

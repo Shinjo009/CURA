@@ -70,7 +70,7 @@ class PromptBuilder:
                 f"{_scope_line(context, user_message)}"
                 f"{_presentation_line(context, user_message)}"
                 f"{_adaptive_response_brief(context)}"
-                f"{_asked_task(user_message, context)}{_nutrition_opening(user_message)}{_metabolic_age_opening(user_message)}{_lifestyle_opening(user_message)}{_bio_ai_opening(user_message)}User question: {user_message}\n"
+                f"{_asked_task(user_message, context)}{_reading_note(context, user_message)}{_nutrition_opening(user_message)}{_metabolic_age_opening(user_message)}{_lifestyle_opening(user_message, context)}{_bio_ai_opening(user_message)}User question: {user_message}\n"
             )
         elif personal and uses_answer_evidence(context):
             # Answer director: the model sees the few facts that answer this question, the
@@ -105,7 +105,7 @@ class PromptBuilder:
                 f"{_bio_explain_note(context, user_message)}"
                 f"{_scope_line(context, user_message)}"
                 f"{_presentation_line(context, user_message)}"
-                f"{_asked_task(user_message, context)}User question: {user_message}\n"
+                f"{_asked_task(user_message, context)}{_reading_note(context, user_message)}User question: {user_message}\n"
             )
         elif personal:
             compact = _use_compact_context(context)
@@ -141,7 +141,7 @@ class PromptBuilder:
                 f"{_bio_explain_note(context, user_message)}"
                 f"{_scope_line(context, user_message)}"
                 f"{_presentation_line(context, user_message)}"
-                f"{_asked_task(user_message, context)}User question: {user_message}\n"
+                f"{_asked_task(user_message, context)}{_reading_note(context, user_message)}User question: {user_message}\n"
             )
         else:
             topic = context.resolved_topic_name or "the asked topic"
@@ -679,8 +679,62 @@ def _metabolic_age_opening(message: str) -> str:
     )
 
 
-def _lifestyle_opening(message: str) -> str:
-    return ""
+def _reading_note(context: HealthContext, message: str) -> str:
+    """A short task note. It does not add a new classifier or a second prompt."""
+    lines: list[str] = []
+    risks = list(getattr(context, "bio_ai_risks", None) or [])
+    if getattr(context, "status", None) == "ambiguous" and len(risks) >= 2:
+        lines.append(
+            "More than one assessment is listed. Explain each score and status separately. Do not average them or invent a combined score."
+        )
+    if re.search(r"\b(?:improv\w*|raise|lower|fix|better)\b", message or "", re.I):
+        lines.append(
+            "If the relevant result is inside its report range, say that this is encouraging and talk about keeping it there. Do not treat it as a problem to correct. A small change that stays inside the range is not a meaningful clinical change."
+        )
+    if re.search(r"\b(?:high|elevated|raised)\b", message or "", re.I) and risks:
+        lines.append("If the question assumes a risk is high, say the actual status first.")
+    if re.search(r"\bwhy\b", message or "", re.I) and not re.search(
+        r"\b(in detail|mechanism|anaemia|anemia|intrinsic|pernicious|homocysteine|methylmalonic)\b", message or "", re.I
+    ):
+        lines.append(
+            "Give the everyday explanation first. Leave uncommon conditions and extra tests for a later question, unless a symptom means the person should see a doctor."
+        )
+    if not lines:
+        return ""
+    return " ".join(lines) + "\n"
+
+
+def _lifestyle_notes(context: HealthContext | None) -> list[str]:
+    notes: list[str] = []
+    lifestyle = getattr(context, "lifestyle", None) if context is not None else None
+    if lifestyle is not None and getattr(lifestyle, "notes", None):
+        notes.extend(str(item) for item in lifestyle.notes if item)
+    if not notes and context is not None:
+        notes.extend(str(item) for item in (context.notes or []) if item)
+    return notes[:4]
+
+
+def _lifestyle_opening(message: str, context: HealthContext | None = None) -> str:
+    habits = bool(re.search(r"\b(already doing|doing right|doing well|healthy habits|what am i doing)\b", message or "", re.I))
+    food = bool(re.search(r"\b(eat|food|foods|meal|meals|diet)\b", message or "", re.I))
+    if not habits and not food:
+        return ""
+    notes = _lifestyle_notes(context)
+    if habits:
+        if not notes:
+            return "This question is about habits. Use verified lifestyle notes and questionnaire answers when they are present. Do not infer habits from normal blood results.\n"
+        return (
+            "This question is about habits. Start with these verified lifestyle notes: "
+            + "; ".join(notes)
+            + ". Mention in-range results only after that. Do not infer extra habits from normal blood results, and do not claim a habit caused a measurement.\n"
+        )
+    if not notes:
+        return ""
+    return (
+        "Shape food advice around these verified lifestyle notes: "
+        + "; ".join(notes)
+        + ". Do not claim a habit caused a measurement.\n"
+    )
 
 
 def _bio_ai_opening(message: str) -> str:
@@ -810,6 +864,8 @@ def _minimal_context_payload(context: HealthContext, *, compact: bool = True) ->
     for risk in risks:
         row = risk.model_dump(mode="json", exclude_none=True)
         row.pop("report_id", None)
+        row.pop("lifestyle_contribution", None)
+        row.pop("percentile", None)
         risk_payload.append(row)
     # A measured fact or a blood evidence row that restates a listed marker adds no information;
     # its date moves onto the marker so nothing clinically relevant is lost.
@@ -905,6 +961,11 @@ def _minimal_context_payload(context: HealthContext, *, compact: bool = True) ->
             }
             for item in context.uploaded_documents[:2]
         ]
+    if context.lifestyle:
+        life = context.lifestyle.model_dump(mode="json", exclude_none=True)
+        life.pop("subject_id", None)
+        if life:
+            payload["lifestyle"] = life
     if context.questionnaire:
         payload["questionnaire"] = [
             row.model_dump(mode="json", exclude_none=True)
@@ -924,10 +985,6 @@ def _minimal_context_payload(context: HealthContext, *, compact: bool = True) ->
         payload["source_conflicts"] = [
             row.model_dump(mode="json", exclude_none=True) for row in (context.source_conflicts or [])[:6]
         ]
-        if context.lifestyle:
-            life = context.lifestyle.model_dump(mode="json", exclude_none=True)
-            life.pop("subject_id", None)
-            payload["lifestyle"] = life
     from app.pipeline.dev_trace import trace
 
     cleaned = to_model_safe_payload(payload)

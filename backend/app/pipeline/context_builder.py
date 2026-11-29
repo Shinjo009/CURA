@@ -166,6 +166,34 @@ _FOOD_RELEVANT_MARKERS = frozenset({
 })
 
 
+# Blood tests that bear on a named assessment. Other out-of-range results stay out of that answer.
+_RISK_RELATED_LABS = {
+    "nafld": {"alt", "ast", "ggt", "ldl", "triglycerides", "fasting_blood_glucose", "glucose", "hba1c"},
+    "type_2_diabetes": {"hba1c", "fasting_blood_glucose", "glucose", "postprandial_glucose"},
+    "dyslipidemia": {"ldl", "hdl", "triglycerides", "total_cholesterol", "vldl"},
+    "cardiac_health": {"ldl", "hdl", "triglycerides", "total_cholesterol"},
+    "obesity": {"fasting_blood_glucose", "hba1c", "triglycerides"},
+    "hypertension": set(),
+    "oxidative_stress": set(),
+    "thyroid": {"tsh", "t3", "t4"},
+}
+
+
+def _markers_relevant_to_risk(message: str, markers: list) -> list:
+    from app.pipeline.intent import BIO_ALIASES
+
+    text = message or ""
+    codes = {code for alias, code in BIO_ALIASES.items() if re.search(rf"\b{re.escape(alias)}\b", text, re.I)}
+    if not codes or not any(code in _RISK_RELATED_LABS for code in codes):
+        return list(markers)
+    allowed: set[str] = set()
+    for code in codes:
+        allowed |= _RISK_RELATED_LABS.get(code, set())
+    if not allowed:
+        return []
+    return [marker for marker in markers if getattr(marker, "key", None) in allowed]
+
+
 class ContextBuilder:
     def __init__(self, registry: ProviderRegistry):
         self.registry = registry
@@ -764,7 +792,7 @@ class ContextBuilder:
                     m for m in latest.markers
                     if m.flag in {MarkerFlag.low, MarkerFlag.high, MarkerFlag.critical} and m.value is not None
                 ]
-                ctx.markers = flagged[:8]
+                ctx.markers = _markers_relevant_to_risk(plan.raw_message or "", flagged)[:8]
                 for marker in ctx.markers:
                     evidence.append(self._ev(latest.report_id, "blood_report", latest.report_date, marker.name, None, marker))
                 return
@@ -784,6 +812,18 @@ class ContextBuilder:
         selected = selected + companion_abnormal_markers(reports, selected, plan.raw_message or "")
         ctx.markers = selected
         latest = latest_report(reports)
+        if latest is not None and plan.intent in {
+            IntentType.bio_ai_explanation,
+            IntentType.bio_ai_score,
+            IntentType.bio_ai_comparison,
+        }:
+            flagged = [
+                marker for marker in latest.markers
+                if marker.flag in {MarkerFlag.low, MarkerFlag.high, MarkerFlag.critical} and marker.value is not None
+            ]
+            relevant = _markers_relevant_to_risk(plan.raw_message or "", flagged)
+            if relevant:
+                ctx.markers = relevant
         for key in missing:
             if key in skip_missing:
                 continue

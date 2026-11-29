@@ -222,6 +222,9 @@ def _finalize_personal_scope(plan: QueryPlan, message: str) -> QueryPlan:
         return plan
     general_only = bool(_GENERAL_ONLY.search(message or ""))
     non_personal_example = bool(_HYPOTHETICAL_OR_POPULATION.search(message or ""))
+    if non_personal_example and re.search(r"\b(?:why|how come|how is|how can)\b.+\bif my\b", message or "", re.I):
+        # "How can my risk be healthy if my results are outside range?" is this person's data.
+        non_personal_example = False
     if general_only or non_personal_example:
         return plan.model_copy(
             update={

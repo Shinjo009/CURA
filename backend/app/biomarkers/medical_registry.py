@@ -183,10 +183,31 @@ def canonical_key(key: str | None) -> str | None:
         return key
 
 
-def _factor_lines(row: dict, limit: int = 4) -> list[str]:
+def _factor_lines(row: dict, limit: int = 4, *, everyday: bool = False) -> list[str]:
     """Factors with how each one acts, when the library explains them; names alone otherwise."""
     explained = [f"{x.get('factor')}: {x.get('how_it_acts')}" for x in row.get("factor_explanations") or [] if x.get("factor") and x.get("how_it_acts")]
-    return explained[:limit] or _clean_lines(row.get("possible_influencing_factors") or row.get("influencing_factors"))
+
+    def _rank(line: str) -> int:
+        low = line.lower()
+        if any(word in low for word in ("falsely", "too high", "too low", "false")):
+            return 0
+        if any(word in low for word in (
+            "food", "diet", "meal", "activity", "exercise", "sleep", "weight", "alcohol",
+            "medicine", "tablet", "metformin", "sunlight", "sun ", "period", "bleeding", "blood loss",
+        )):
+            return 1
+        return 2
+
+    explained.sort(key=_rank)
+    if everyday:
+        explained = [
+            line for line in explained
+            if _rank(line) <= 1 or any(word in line.lower() for word in ("trait", "inherited"))
+        ]
+    chosen = explained[:limit]
+    if chosen or everyday:
+        return chosen
+    return _clean_lines(row.get("possible_influencing_factors") or row.get("influencing_factors"))
 
 
 # Token budget for curated knowledge, by question type. A definition needs little; a personal explanation
@@ -280,6 +301,8 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
 
     text = (message or "").lower()
     mode = question_mode(text)
+    detailed = bool(re.search(r"\b(in detail|mechanism|anaemia|anemia|intrinsic|pernicious|homocysteine|methylmalonic)\b", text))
+    everyday_cause = mode == "possible_causes" and not detailed
     broad = bool(_BROAD.search(text))
     side = "low" if re.search(r"\blow(er)?\b|\bbelow\b|\bdeficien", text) else "high" if re.search(r"\bhigh(er)?\b|\babove\b|\braised\b|\belevated\b", text) else ""
     sides = sides or {}
@@ -325,6 +348,12 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
         state = (side if primary else "") or actual or ""
         is_risk = risk is not None and row is risk
 
+        if primary and actual == "normal" and mode in {"improvement", "nutrition"} and re.search(
+            r"\b(?:improv\w*|raise|lower|fix|better)\b", text
+        ):
+            add(100, f"{name}, premise check", [
+                "The latest result is inside the range on the report. This is encouraging. Focus on keeping it there rather than correcting it.",
+            ])
         if primary and side and actual and actual != side and mode in {"possible_causes", "interpretation", "nutrition", "improvement"}:
             note = (f"The latest result is inside the range on the report, so an explanation for a {side} result does not describe it"
                     if actual == "normal" else f"The latest result is {actual} on the report, not {side}")
@@ -357,14 +386,14 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
                     add(87 * weight, f"{name}, related blood tests, not a direct measurement", linked[:4])
             if key == "metabolic_age":
                 add(80, "MetSights inputs, not a formula", _clean_lines(row.get("product_inputs")))
-        if state and mode != "definition":
+        if state and mode != "definition" and not everyday_cause:
             label = "an in-range" if state == "normal" else f"a {state}"
             add(92 * weight, f"{name}, what {label} result may reflect", _clean_lines(explanations.get(state)))
 
         if mode in {"possible_causes", "nutrition"}:
-            add(85 * weight, f"{name}, how influencing factors act", _factor_lines(row))
+            add(85 * weight, f"{name}, how influencing factors act", _factor_lines(row, 4, everyday=everyday_cause))
         elif mode in {"interpretation", "improvement"}:
-            add(55 * weight, f"{name}, how influencing factors act", _factor_lines(row, 3))
+            add(55 * weight, f"{name}, how influencing factors act", _factor_lines(row, 4))
 
         if mode in {"nutrition", "improvement", "possible_causes"} or (mode == "interpretation" and state):
             boost = 1.0 if mode in {"nutrition", "improvement"} else 0.75
@@ -378,8 +407,9 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
             note = row.get("reference_range_note")
             if note and claim_verified(key if is_risk else row.get("content_key"), "reference_range_note", note):
                 add(78 * weight, f"{name}, lab range and clinical thresholds", [note])
-            add(50 * weight, f"{name}, a common misunderstanding", _clean_lines(row.get("common_misconceptions"))[:1])
-            add(58 * weight, f"{name}, limits", limits[:1])
+            if not everyday_cause:
+                add(50 * weight, f"{name}, a common misunderstanding", _clean_lines(row.get("common_misconceptions"))[:1])
+                add(58 * weight, f"{name}, limits", limits[:1])
             if state in {"high", "low"}:
                 add(48 * weight, f"{name}, when to see a doctor", _clean_lines(row.get("when_to_seek_medical_advice"))[:1])
 

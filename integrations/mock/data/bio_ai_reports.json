@@ -48,6 +48,28 @@
     ]
   },
   {
+    "subject_id": "eval-user-contrast",
+    "report_id": "contrast-bio-earlier",
+    "report_date": "2026-03-01",
+    "source_line": "bio_ai",
+    "metabolic_age": 33,
+    "metabolic_score": 60,
+    "risks": [
+      {"code": "nafld", "name": "Fatty liver", "score": 40, "status": "moderate", "percentile": 55, "lifestyle_contribution": 20}
+    ]
+  },
+  {
+    "subject_id": "eval-user-contrast",
+    "report_id": "contrast-bio-latest",
+    "report_date": "2026-09-01",
+    "source_line": "bio_ai",
+    "metabolic_age": 31,
+    "metabolic_score": 70,
+    "risks": [
+      {"code": "nafld", "name": "Fatty liver", "score": 8, "status": "low", "percentile": 10, "lifestyle_contribution": 12}
+    ]
+  },
+  {
     "subject_id": "demo-user-q1",
     "report_id": "bioai-q1",
     "report_date": "2026-09-15",

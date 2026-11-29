@@ -197,13 +197,9 @@ def _risk_row(risk) -> dict:
         "source": "bio_ai",
         "status": "AVAILABLE" if getattr(risk, "score", None) is not None else "NOT_PRESENT",
     }
-    if getattr(risk, "lifestyle_contribution", None) is not None:
-        row["lifestyle_contribution"] = risk.lifestyle_contribution
     factors = list(getattr(risk, "contributing_factors", None) or [])
     if factors:
         row["contributing_factors"] = factors
-    if getattr(risk, "percentile", None) is not None:
-        row["percentile"] = risk.percentile
     return row
 
 

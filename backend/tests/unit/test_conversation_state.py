@@ -307,7 +307,7 @@ def test_a_first_explanation_is_in_everyday_words():
     from app.pipeline.prompt_builder import _asked_task
     from app.pipeline.prompt_modules import HOUSE_CORE
 
-    assert "simple words" in HOUSE_CORE
+    assert "everyday words" in HOUSE_CORE
     for question in (
         "What does my alkaline phosphatase mean?",
         "What does my HbA1c mean?",

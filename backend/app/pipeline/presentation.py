@@ -71,7 +71,10 @@ _MEANING = re.compile(
 _INTERNAL_ID = re.compile(
     r"\b(?:eval-blood-\d+|blood-j-\d+|blood-\d+|bioai-[a-z0-9]+|bio-9|doc-[a-z0-9]+)\b"
     r"|\s*\((?:bioai|blood)\.[a-z0-9_]+(?:\.[a-z0-9_]+)?\)"
-    r"|\b(?:bioai|blood)\.[a-z0-9_]+(?:\.[a-z0-9_]+)?\b",
+    r"|\b(?:bioai|blood)\.[a-z0-9_]+(?:\.[a-z0-9_]+)?\b"
+    r"|\s*[\[(]\s*(?:bio[_ ]?ai|blood|questionnaire|lifestyle|curated_knowledge|fact_id|evidence)"
+    r"(?:\s*:[^)\]]*)?\s*[\])]"
+    r"|\bfact_id\s*[:=]\s*\S+",
     re.I,
 )
 _REPORT_PAREN = re.compile(
@@ -1104,7 +1107,7 @@ def _plain_field_names(text: str) -> str:
     return re.sub(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b", swap, text)
 
 
-def sanitize_internal_ids(text: str) -> str:
+def sanitize_internal_ids(text: str, *, preserve_edges: bool = False) -> str:
     out = _REPORT_PAREN.sub("", text or "")
     out = re.sub(r"(?i)^\s*general information:\s*", "", out)
     out = _REPORT_CLAUSE.sub("the retrieved report", out)
@@ -1119,4 +1122,4 @@ def sanitize_internal_ids(text: str) -> str:
     out = re.sub(r"[ \t]{2,}", " ", out)
     out = re.sub(r"[ \t]+([,.])", r"\1", out)
     out = re.sub(r"\bfrom[ \t]+·", "·", out)
-    return out.strip()
+    return out if preserve_edges else out.strip()

@@ -77,7 +77,7 @@ def test_prompt_teaches_first_and_carries_only_small_verified_context():
         ],
     )
     system, user = [item["content"] for item in PromptBuilder().build(ctx, "", "What is heart health?")]
-    assert "Answer the actual question directly" in system
+    assert "Answer the actual question first" in system
     assert "VERIFIED RELEVANT PERSONAL CONTEXT" in user
     assert '"name":"LDL"' in user and '"score":72.0' in user
     assert "model-estimated prediction, not a diagnosis" in user

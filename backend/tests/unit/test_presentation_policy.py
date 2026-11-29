@@ -95,7 +95,7 @@ def test_general_prompt_includes_the_note():
     assert "PRESENTATION:" not in messages[1]["content"]
     assert "NARRATIVE LENGTH:" not in messages[1]["content"]
     assert "The whole answer is bullets" not in messages[0]["content"]
-    assert "simple words" in messages[0]["content"]
+    assert "everyday words" in messages[0]["content"]
     assert "Never invent personal information" in messages[0]["content"]
     assert "without bold labels" not in messages[1]["content"]
 
@@ -103,6 +103,6 @@ def test_general_prompt_includes_the_note():
 def test_personal_prompt_uses_the_same_plain_language_policy():
     from app.pipeline.prompt_modules import HOUSE_CORE
 
-    assert "simple words" in HOUSE_CORE
+    assert "everyday words" in HOUSE_CORE
     assert "predicted risks, not confirmed diagnoses" in HOUSE_CORE
     assert "everyday food names" in presentation_note("What should I eat for dinner?")

@@ -41,5 +41,6 @@
   },
   {"subject_id": "eval-user-metabolic", "first_name": "Sam", "last_name": null, "display_name": "Sam", "age_band": "36-45", "sex": "male"},
   {"subject_id": "eval-user-companion", "first_name": "Alex", "last_name": null, "display_name": "Alex", "age_band": "46-55", "sex": "male"},
-  {"subject_id": "eval-user-alp", "first_name": "Riley", "last_name": null, "display_name": "Riley", "age_band": "36-45", "sex": "female"}
+  {"subject_id": "eval-user-alp", "first_name": "Riley", "last_name": null, "display_name": "Riley", "age_band": "36-45", "sex": "female"},
+  {"subject_id": "eval-user-contrast", "first_name": "Noor", "last_name": null, "display_name": "Noor", "age_band": "26-35", "sex": "female"}
 ]

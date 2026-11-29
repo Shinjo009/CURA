@@ -240,6 +240,10 @@ def build_task_contract(message: str | None) -> TaskContract:
         ops.append(ReasoningOperation.investigate_symptom)
         sources.append("blood_report")
         response = "SYMPTOM_CONTEXT"
+    elif re.search(r"\b(?:risk|score)\b", text, re.I) and (_OUTSIDE.search(text) or _BLOOD_REPORT.search(text)):
+        ops.append(ReasoningOperation.explain_discrepancy)
+        sources.extend(["blood_report", "bio_ai"])
+        response = "PERSONAL_RISK_EXPLANATION"
     elif _OUTSIDE.search(text) or (_BLOOD_REPORT.search(text) and re.search(r"\b(?:outside|abnormal|high or low)\b", text, re.I)):
         ops.append(ReasoningOperation.lookup)
         sources.append("blood_report")

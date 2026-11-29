@@ -265,7 +265,8 @@ def finalize_response(response, message: str, plan=None, context=None):
     ]
     for follow in follow_ups:
         if getattr(follow, "text", None):
-            follow.text = remove_em_dashes(follow.text)
+            follow.text = sanitize_internal_ids(remove_em_dashes(follow.text))
+    follow_ups = [follow for follow in follow_ups if (getattr(follow, "text", None) or "").strip()]
     response.follow_ups = follow_ups[:4]
     if semantic is not None:
         semantic.follow_ups = [follow.text for follow in response.follow_ups if getattr(follow, "text", None)]

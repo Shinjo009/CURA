@@ -60,7 +60,7 @@ def test_house_core_has_no_dashes_and_one_json_contract():
 def test_house_prompt_carries_the_voice_and_no_brevity_caps(house, message):
     system, user = _build(message)
     assert system.startswith("# CURA, your personal health companion")
-    for phrase in ("Answer the actual question directly", "medical knowledge library", "Indian"):
+    for phrase in ("Answer the actual question first", "medical knowledge library", "Indian"):
         assert phrase in system
     assert "WHOLE REPORT LAYOUTS" not in system
     for hint in HIDDEN_HINTS:
@@ -70,8 +70,8 @@ def test_house_prompt_carries_the_voice_and_no_brevity_caps(house, message):
 
 def test_house_follow_up_instruction_is_natural_and_capped_at_four(house):
     system, _user = _build("What does my HbA1c mean?")
-    assert "Generate four" in system
-    assert "user's perspective" in system
+    assert "Generate up to four" in system
+    assert "First-person, neutral" in system
 
 
 def test_house_variant_raises_the_structured_answer_temperature(house):
@@ -113,8 +113,9 @@ def test_house_prompt_carries_the_safety_and_bio_ai_rules():
 
 
 def test_house_follow_ups_stay_relevant_and_personal():
-    assert "Generate four" in HOUSE_CORE
-    assert "user's perspective" in HOUSE_CORE
+    assert "Generate up to four" in HOUSE_CORE
+    assert "First-person, neutral" in HOUSE_CORE
+    assert "evidence IDs" in HOUSE_CORE
 
 
 def test_nutrition_guidance_answers_the_food_question_first_without_prescriptions():

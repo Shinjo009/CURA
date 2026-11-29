@@ -27,7 +27,7 @@ def test_narrow_questions_skip_report_layouts():
     wide = SimpleNamespace(intent=IntentType.broad_health_summary)
     assert core_for(narrow, "What is urea?") == core_for(wide, "Explain my report")
     assert "SHAPE 1A" not in core_for(narrow, "What is urea?")
-    assert "Answer the actual question directly" in core_for(narrow, "What is urea?")
+    assert "Answer the actual question first" in core_for(narrow, "What is urea?")
 
 
 def test_negated_diagnosis_wording_gets_no_boilerplate():

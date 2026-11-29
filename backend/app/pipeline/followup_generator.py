@@ -54,10 +54,17 @@ _GENERIC = re.compile(
 )
 # A chip is the member asking Cura. Questions Cura would ask the member ("Would you like a
 # plan I can tailor?", "How many minutes can you walk?") belong in the answer, not in chips.
+# Questions CURA would ask the member. "Can you…?" and "What are…?" are the member asking CURA.
+# "I can stick to this" is also the member, so those words are not enough to reject a question.
 _CURA_VOICE = re.compile(
-    r"\b(would you like|do you\b|have you|"
-    r"are you|did you|were you|will you|can you realistically|how (?:much|many|often|long)\b.{0,30}\byou\b|"
-    r"you can|I can|I'll|I will|let me|shall I|should I make)\b",
+    r"\b(would you like|do you (?:have|take|want|prefer|drink|smoke|feel|notice|get|eat|need)|have you|"
+    r"are you|did you|were you|will you|can you realistically|"
+    r"how (?:much|many|often|long)\b.{0,40}\b(?:can|do|did|would) you\b|"
+    r"I'll|I will|let me|shall I|should I make)\b",
+    re.I,
+)
+_HABIT_FOLLOW_UP = re.compile(
+    r"\b(foods?|snacks?|meals?|eat|eating|diet|walks?|walking|exercise|activity|sleep|carbs?|sugary|sugar|breakfast|lunch|dinner)\b",
     re.I,
 )
 _WORD = re.compile(r"[a-z0-9]+")
@@ -367,18 +374,22 @@ def on_topic(questions: list[str], message: str, answer: str = "") -> list[str]:
     asked = list(dict.fromkeys([*match_lab_keys(message), *panel_keys_for_text(message)]))
     broad = bool(re.search(r"\b(report|my health|overall|diet|meal plan|foods?|eat|eating)\b", message or "", re.I))
     allowed = set(asked) | set(related_keys(asked, message or "", intent="interpretation", ignore_conditions=True))
-    if broad or not asked:
-        allowed |= set(match_lab_keys(answer or ""))
+    allowed |= set(match_lab_keys(answer or ""))
     kept: list[str] = []
     for text in questions:
         cleaned = re.sub(r"\s+", " ", (text or "").strip())
         if not cleaned:
             continue
         named = set(match_lab_keys(cleaned))
-        if named and allowed and not named <= allowed:
-            continue
-        if named and not allowed:
-            continue
+        if not broad:
+            habit = bool(_HABIT_FOLLOW_UP.search(cleaned) and _HABIT_FOLLOW_UP.search(f"{message}\n{answer}"))
+            if not habit:
+                glucose = {"glucose", "fasting_blood_glucose", "postprandial_glucose"}
+                uncovered = set(named) - set(allowed)
+                if uncovered & glucose and allowed & glucose:
+                    uncovered -= glucose
+                if uncovered:
+                    continue
         if len(_tokens(message)) > 2 and _similar(cleaned, message):
             continue
         plain = re.sub(r"[^a-z0-9 ]+", "", cleaned.lower())
@@ -417,12 +428,55 @@ def stays_on_asked_topic(question: str, message: str) -> bool:
     return True
 
 
+_USER_QUERY = re.compile(
+    r"\?$|\b(?:can you|could you|what|which|how|why|when|where|who|should i|is my|are my|does|do i|can i)\b",
+    re.I,
+)
+
+
 def is_member_question(text: str) -> bool:
     """A clickable chip must be something the member would ask Cura, not a question Cura asks them."""
     q = (text or "").strip()
-    if not q:
+    if not q or not _USER_QUERY.search(q):
         return False
     return not (_CURA_VOICE.search(q) or _GENERIC.search(q))
+
+
+def accepted_follow_ups(questions: list[str], message: str, answer: str) -> tuple[list[str], list[str]]:
+    """The same checks the chat pipeline uses. Returns kept questions and rejection reasons."""
+    from app.pipeline.service import _GENERIC_FOLLOW_UP
+
+    kept: list[str] = []
+    reasons: list[str] = []
+    for item in questions or []:
+        text = (item or "").strip()
+        if not text:
+            continue
+        if not is_member_question(text):
+            reasons.append(f"not a member question: {text}")
+            continue
+        if text not in on_topic([text], message, answer):
+            reasons.append(f"off topic: {text}")
+            continue
+        if not stays_on_asked_topic(text, message):
+            reasons.append(f"leaves asked topic: {text}")
+            continue
+        if _GENERIC_FOLLOW_UP.search(text):
+            reasons.append(f"generic: {text}")
+            continue
+        if is_cross_source(text):
+            reasons.append(f"cross-source chip blocked: {text}")
+            continue
+        if _UNSAFE.search(text):
+            reasons.append(f"unsafe: {text}")
+            continue
+        if any(_similar(text, seen) or _near_duplicate(text, seen) for seen in kept):
+            reasons.append(f"duplicate: {text}")
+            continue
+        kept.append(text)
+        if len(kept) >= 4:
+            break
+    return kept, reasons
 
 
 CROSS_SOURCE = re.compile(

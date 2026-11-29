@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import re
 
 from fastapi import APIRouter, Depends, Header, Request
 from fastapi.concurrency import run_in_threadpool
@@ -22,6 +23,32 @@ from app.providers.registry import get_registry
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+
+_OPEN_REF = re.compile(r"[\[(][^\])]*$")
+
+
+def _visible_token(text: str) -> str:
+    """Drop a complete internal evidence reference if one arrives inside a streamed chunk."""
+    from app.pipeline.presentation import sanitize_internal_ids
+
+    return sanitize_internal_ids(text or "", preserve_edges=True)
+
+
+class _StreamText:
+    """Hold an evidence reference that is split across streamed chunks until it closes."""
+
+    def __init__(self) -> None:
+        self.held = ""
+
+    def push(self, text: str) -> str:
+        self.held += text or ""
+        match = _OPEN_REF.search(self.held)
+        if match and len(self.held) - match.start() < 160:
+            ready, self.held = self.held[: match.start()], self.held[match.start() :]
+        else:
+            ready, self.held = self.held, ""
+        return _visible_token(ready)
 
 
 @router.post("/chat", response_model=ChatResponse)
@@ -104,11 +131,12 @@ async def chat_stream(
     def worker() -> None:
         session = SessionLocal()
         try:
+            stream_text = _StreamText()
             emitter = ProgressEmitter(
                 callback=lambda event: put("progress", event.model_dump(mode="json")),
                 preview_callback=lambda preview: put("preview", preview.model_dump(mode="json")),
                 experience_callback=lambda block: put("experience_block", block.model_dump(mode="json")),
-                token_callback=lambda text: put("token", {"text": text}),
+                token_callback=lambda text: put("token", {"text": stream_text.push(text)}),
             )
             response = ChatService(session, get_registry()).chat(
                 principal, payload, request_id, progress=emitter

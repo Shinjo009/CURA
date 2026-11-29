@@ -39,7 +39,11 @@ _ANSWER_SCHEMA = {
                 "blocks": {"type": "array", "items": {"type": "object"}},
                 "claims": {"type": "array", "items": {"type": "object"}},
                 "recommendation_candidates": {"type": "array"},
-                "follow_up_questions": {"type": "array", "items": {"type": "string"}},
+                "follow_up_questions": {
+                    "type": "array",
+                    "description": "Up to four next messages the member would send. Not questions for the member to answer.",
+                    "items": {"type": "string"},
+                },
                 "safety_flags": {"type": "array", "items": {"type": "string"}},
                 "escalation": {"type": ["string", "null"]},
             },

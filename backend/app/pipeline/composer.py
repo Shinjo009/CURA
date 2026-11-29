@@ -165,7 +165,8 @@ def _journey_follow_ups(
     )
     # When the grounded questions run out, offer fewer rather than stock questions that do not fit the topic.
     # The member's own next questions first; Cura's clinical-context question last.
-    return [*to_suggestions(questions), *kept]
+    chosen = [*to_suggestions(questions), *kept]
+    return chosen or None
 
 
 def _diet_on_record(context) -> str | None:
@@ -255,9 +256,7 @@ class ResponseComposer:
             experience,
             answer_turn=answer_turn,
             extra_chips=[] if explain_only else extra_chips,
-            allow_default_question=bool(context.markers)
-            and context.knowledge_scope == KnowledgeScope.personal
-            and not explain_only,
+            allow_default_question=False,
         )
         combined = [*question, *chips]
         if is_list_only(plan.raw_message) or experience.depth.value == "SHORT":
@@ -280,16 +279,9 @@ class ResponseComposer:
         response_plan = build_response_plan(plan.raw_message or "", plan, context)
         if explain_only and not answer_turn:
             question = []
-            chips = []
-            symptom = next(
-                (item for item in seeded if "symptom" in (item.text or "").lower()),
-                None,
-            )
-            if symptom and plan.knowledge_scope == KnowledgeScope.personal:
-                combined = [symptom]
-            else:
-                combined = extras[:1]
-            # No chip is better than a generic "what does this topic mean" chip.
+            model_items = [item for item in seeded if getattr(item, "handling_path", None) == "model"]
+            chips = model_items[:4]
+            combined = chips
         elif response_plan.kind == "report_overview":
             question = []
             combined = [
@@ -505,7 +497,7 @@ class ResponseComposer:
             combined = list(staged)
             presentation.suggestion_chips = [item.text for item in staged]
             presentation.follow_up = None
-        elif journey is not None:
+        elif journey is not None and not any(getattr(item, "handling_path", None) == "model" for item in combined):
             combined = journey
             presentation.suggestion_chips = [item.text for item in journey]
             presentation.follow_up = None

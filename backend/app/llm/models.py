@@ -18,7 +18,10 @@ class LLMStructuredOutput(BaseModel):
     answer: str
     claims: list[LLMClaim] = Field(default_factory=list)
     recommendation_candidates: list[RecommendationCandidate] = Field(default_factory=list)
-    follow_up_questions: list[str] = Field(default_factory=list)
+    follow_up_questions: list[str] = Field(
+        default_factory=list,
+        description="Up to four next messages the member would send. Not questions for the member to answer.",
+    )
     safety_flags: list[str] = Field(default_factory=list)
     escalation: str | None = None
     parse_error: str | None = None

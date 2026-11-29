@@ -247,6 +247,15 @@ def test_bio_score_is_not_rewritten_into_a_disease_probability():
     assert not is_member_question("Do you have any new symptoms or medication or supplement changes?")
     assert is_member_question("Could new symptoms or a medicine change affect this result?")
     assert is_member_question("Why is my HbA1c high?")
+    assert is_member_question("Can you help make a simple weekly meal and activity plan I can stick to?")
+    assert is_member_question("What are quick low-sugar snack ideas I can use instead of sweets?")
+    assert is_member_question("What are three easy ways I can make my current walks more aerobic?")
+    assert is_member_question("How can I cut down on sugar and refined carbs at meals while still feeling full?")
+    assert is_member_question("Which foods contain Vitamin B12?")
+    assert is_member_question("Can you suggest a healthy breakfast?")
+    assert not is_member_question("Would you like a one-week sample menu?")
+    assert not is_member_question("Do you have any symptoms like unusual tiredness?")
+    assert is_member_question("Do you think my periods could be causing this low iron and what should I tell my doctor?")
 
 
 def test_lab_card_keeps_its_date():

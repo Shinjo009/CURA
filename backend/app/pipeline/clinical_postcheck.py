@@ -22,7 +22,10 @@ _CURRENT_AS_NOW = re.compile(
 )
 _HAS_DATE = re.compile(r"\b(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}|\d{4}-\d{2}-\d{2})\b")
 _INTERNAL_ID = re.compile(
-    r"\b(blood-\d+|bioai-|assessment_instance|report_id|user_id=|subject_id=)\b",
+    r"\b(blood-\d+|bioai-|assessment_instance|report_id|user_id=|subject_id=)\b"
+    r"|\s*[\[(]\s*(?:bio[_ ]?ai|blood|questionnaire|lifestyle|curated_knowledge|fact_id|evidence)"
+    r"(?:\s*:[^)\]]*)?\s*[\])]"
+    r"|\bfact_id\s*[:=]\s*\S+",
     re.I,
 )
 _PII = re.compile(r"\b(eyJ[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9]{8,}|Bearer\s+\S+|\S+@\S+\.\S+)\b")

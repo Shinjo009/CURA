@@ -1724,11 +1724,13 @@ class ChatService:
             conv_state,
         )
         llm_follow = []
+        raw_model_follow = []
         if llm_result and llm_result.follow_up_questions:
             for question in llm_result.follow_up_questions:
                 text = question.strip()
                 if not text:
                     continue
+                raw_model_follow.append(text)
                 llm_follow.append(text)
         from app.pipeline.followup_generator import is_member_question, on_topic
 
@@ -1778,11 +1780,23 @@ class ChatService:
                     shown_follow_ups=list(getattr(conv_state, "suggested_follow_ups", None) or []),
                     member_findings=self._member_findings(principal, plan, context),
                 )
-        suggestions = _topic_follow_ups(suggestions, payload.message, pre_compose_answer)
-        suggestions = [item for item in suggestions if not _GENERIC_FOLLOW_UP.search(getattr(item, "text", "") or "")]
-        from app.pipeline.followup_generator import is_cross_source
+        from app.pipeline.followup_generator import accepted_follow_ups
 
-        suggestions = [item for item in suggestions if not is_cross_source(getattr(item, "text", "") or "")]
+        if raw_model_follow:
+            kept, _follow_reasons = accepted_follow_ups(raw_model_follow, payload.message, answer)
+            by_text = {getattr(item, "text", ""): item for item in suggestions}
+            suggestions = [
+                by_text.get(text) or FollowUpSuggestion(
+                    text=text,
+                    category="conversation",
+                    intent=plan.intent.value,
+                    requires_personal_context=plan.knowledge_scope != KnowledgeScope.general,
+                    source="conversation",
+                    knowledge_scope="general" if plan.knowledge_scope == KnowledgeScope.general else "personal",
+                    handling_path="model",
+                )
+                for text in kept
+            ]
         from app.pipeline.tone_signals import trim_follow_ups
 
         suggestions = trim_follow_ups(suggestions, tone.tone, bool(rewrite_angle))

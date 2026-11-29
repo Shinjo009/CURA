@@ -41,8 +41,8 @@ def test_every_question_builds_a_valid_prompt_with_the_json_contract(message):
 
 def test_personal_prompt_asks_for_friendly_explanation_in_the_bodys_terms():
     _ctx, system, _user = _build("What does my HbA1c mean?")
-    assert "simple words" in system
-    assert "Answer the actual question directly" in system
+    assert "everyday words" in system
+    assert "Answer the actual question first" in system
 
 
 def test_bio_ai_prompt_explains_the_assessment_before_the_score():

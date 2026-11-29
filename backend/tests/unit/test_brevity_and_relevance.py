@@ -94,7 +94,7 @@ def test_prompts_ask_for_the_shortest_complete_answer(monkeypatch):
     for mode in ("rich", "plain", "semantic"):
         monkeypatch.setattr(settings, "cura_response_mode", mode)
         system = HOUSE_CORE
-        assert "simple words" in system.lower()
+        assert "everyday words" in system.lower()
         assert EM not in system
         assert "2 or 3 short bullets" not in system
     assert "The whole answer is bullets" not in HOUSE_CORE

@@ -342,19 +342,16 @@ def discipline_follow_ups(
     question: list[FollowUpSuggestion] = []
     chips: list[FollowUpSuggestion] = []
     if experience.ask_follow_up:
+        model_items = [
+            item for item in usable
+            if getattr(item, "handling_path", None) == "model" or getattr(item, "source", None) == "conversation"
+        ]
+        if model_items:
+            return [], model_items[:4]
         for item in usable:
             if item.expected_reply_type:
                 question = [item]
                 break
-        if not question and allow_default_question:
-            question = [
-                FollowUpSuggestion(
-                    text="Could new symptoms or a medicine change affect this result?",
-                    category="clinical_context",
-                    handling_path="CONTINUE_INTERPRETATION",
-                    expected_reply_type="CLINICAL_CONTEXT",
-                )
-            ]
         extra: list[FollowUpSuggestion] = []
         existing = {item.text.lower() for item in question}
         for prompt in extra_chips or []:

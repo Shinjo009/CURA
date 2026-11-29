@@ -34,6 +34,15 @@
     ]
   },
   {
+    "subject_id": "eval-user-contrast",
+    "activity_level": "high",
+    "sleep_quality": "good",
+    "notes": [
+      "Walks five days a week",
+      "Mostly home-cooked vegetarian meals"
+    ]
+  },
+  {
     "subject_id": "eval-user-companion",
     "activity_level": "low",
     "sleep_quality": "fair",

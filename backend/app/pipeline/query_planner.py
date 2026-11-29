@@ -127,6 +127,14 @@ def build_query_plan(
         IntentType.nutrition_guidance,
     } or metabolic_story
     needs_goals = personal and intent == IntentType.health_goal_progress
+    if personal and re.search(
+        r"\b(?:already doing|doing right|doing well|healthy habits|what am i doing)\b",
+        message or "",
+        re.I,
+    ):
+        needs_lifestyle = True
+        needs_profile = True
+        wants_questionnaire = True
     history = intent in {
         IntentType.previous_result,
         IntentType.trend,
@@ -211,6 +219,13 @@ def build_query_plan(
         needs_lifestyle = True
         needs_profile = True
         wants_questionnaire = True
+    contrasts_risk_with_labs = personal and bool(re.search(r"\b(?:risk|score)\b", message or "", re.I)) and bool(
+        re.search(r"\b(?:blood|lab|labs|results?|markers?|outside range|out of range)\b", message or "", re.I)
+    )
+    if contrasts_risk_with_labs:
+        # A predicted risk compared with measured results needs both sources, not the whole record.
+        needs_blood = True
+        needs_bio_ai = True
     source = QuerySource.general if not personal else QuerySource.none
     if personal:
         if wants_questionnaire and not needs_blood and not needs_bio_ai:
