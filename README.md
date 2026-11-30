@@ -11,8 +11,7 @@ OpenRouter only. There is no Qwen/Ollama/local fallback.
 
 Ordinary chat shows the model's Markdown, validated follow-up questions (up to four),
 sources, and safety handling. The answer model uses the house system prompt.
-Chat orchestration is the native pipeline in `ChatService`. Older saved messages
-that contain cards still render. See [CURA_REPOSITORY_CLEANUP_AUDIT.md](CURA_REPOSITORY_CLEANUP_AUDIT.md).
+Chat orchestration is `ChatService`. Non-document turns can use LangGraph when `LANGGRAPH_NON_DOCUMENT` is set. Production leaves that flag off. See [CURA_ARCHITECTURE.md](CURA_ARCHITECTURE.md).
 
 ## Layout
 
@@ -21,7 +20,7 @@ that contain cards still render. See [CURA_REPOSITORY_CLEANUP_AUDIT.md](CURA_REP
 - `integrations/mock/` — fictional demo health data and providers
 - `integrations/supershyft/` — temporary read-only bridge to canonical DTOs
 - `contracts/` — OpenAPI for the Cura HTTP API
-- `docs/` — architecture and handover
+- `docs/` — safety, testing, operations, and clinical governance
 
 ## Backend
 
@@ -157,7 +156,7 @@ Composer: 📎 PDF attach (upload is separate from sending a chat message), then
 - Run Cura-owned PostgreSQL migrations with `alembic -c alembic.ini upgrade head`
   from `backend/`. Never use the SuperShyft database URL as `DATABASE_URL`.
 
-See [docs/production.md](docs/production.md), [docs/architecture.md](docs/architecture.md), and [docs/diagnostics.md](docs/diagnostics.md).
+See [docs/production.md](docs/production.md), [CURA_ARCHITECTURE.md](CURA_ARCHITECTURE.md), and [docs/operations.md](docs/operations.md).
 
 ## SuperShyft read-only database
 

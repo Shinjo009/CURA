@@ -15,7 +15,7 @@ Rewrote every entry to the educational standard in place: factor explanations, m
 misconceptions, lab range versus clinical threshold notes, individual allergen content, Bio-AI band meaning
 without invented methodology, category organ education, relationship readings and lifestyle explanations.
 Claim-level evidence map added (93 of 6,392 claims supported by a page read; the rest candidate only).
-All rows remain pending clinical review. See docs/cura_v2/MEDICAL_LIBRARY_2_4_EDUCATION_UPGRADE.md.
+All rows remain pending clinical review. Governance is in docs/cura_v2/MEDICAL_CONTENT_GOVERNANCE.md.
 
 ## 2.4 update (27 Nov 2026)
 Chat uses the library under one rule in every environment (any row not rejected); the approval-based chat

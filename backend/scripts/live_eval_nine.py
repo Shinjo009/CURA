@@ -8,7 +8,7 @@ Usage (from backend/, with your own credentials in the environment, never in a f
 
 The key is read by the app settings and is never printed, logged or written. The report holds the question,
 the answer, the visible follow-ups, wall time and, when the provider reports it, token use. It does not
-claim quality: read the answers yourself against docs/cura_v2/UNIFIED_MEDICAL_EDUCATION_AND_PERSONALISATION.md.
+claim quality: read the answers yourself against the Medical Knowledge Library and docs/cura_v2/MEDICAL_CONTENT_GOVERNANCE.md.
 """
 
 from __future__ import annotations

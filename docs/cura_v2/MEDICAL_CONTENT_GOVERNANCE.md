@@ -54,7 +54,7 @@ Removing approval did not remove these safeguards:
 `evidence/claim_evidence_map.json` holds one row per reader-facing claim. A claim is marked
 `page_read_supports_claim` only when a source page was opened, read and states it. Candidate sources are
 never marked verified without that check. MetSights product information is marked separately and is not
-treated as medical evidence. Coverage is reported in `MEDICAL_LIBRARY_2_4_EDUCATION_UPGRADE.md`.
+treated as medical evidence. Coverage is reported by the library validator.
 
 ## Retrieval
 
