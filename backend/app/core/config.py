@@ -73,6 +73,8 @@ class Settings(BaseSettings):
     llm_reasoning_effort: str = "low"
     llm_reasoning_output_cap: int = 2000
     enable_llm: bool = False
+    # Non-document turns can use the graph for one answer. Off until golden personal answers match.
+    langgraph_non_document: bool = False
     # Explanations of an uploaded document only. Does not turn on chat, routing, or fact extraction.
     document_explanation_enabled: bool = False
     allow_mock_auth_with_real_health: bool = False

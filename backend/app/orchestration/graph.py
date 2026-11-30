@@ -631,7 +631,7 @@ def build_chat_graph():
     return graph.compile(checkpointer=None, store=None)
 
 
-def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None, persist: bool = False, document_ids=None, conversation_id=None) -> ConversationState:
+def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None, persist: bool = False, document_ids=None, conversation_id=None, progress=None) -> ConversationState:
     if GRAPH_ACTIVE:
         raise RuntimeError("The chat graph is not approved for production yet.")
     _silence_tracing()
@@ -648,6 +648,7 @@ def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None, pe
             "runtime_persist": persist,
             "runtime_document_ids": list(document_ids or []),
             "runtime_conversation_id": conversation_id,
+            "runtime_progress": progress,
         },
             config={"callbacks": [], "recursion_limit": 16},
     )

@@ -22,7 +22,7 @@ def record_evaluation(response, eval_turn, *, progress, repo):
     plan = turn.get("routing_plan") or turn.get("plan")
     principal = turn.get("principal")
     payload = turn.get("payload")
-    if conv is None or plan is None or principal is None or payload is None:
+    if conv is None or plan is None or principal is None or payload is None or turn.get("skip_evaluation"):
         timing = progress.finish(llm_calls=0)
         response.meta.timing = timing.model_dump(exclude_none=True)
         progress.emit(ProcessingStage.complete)

@@ -640,6 +640,51 @@ class ChatService:
             completed_docs=completed_docs,
         )
         plan = choice.plan
+        if (
+            settings.langgraph_non_document
+            and choice.path in {"ordinary", "casual", "clarification"}
+        ):
+            from app.orchestration.graph import invoke_chat_graph
+
+            result = invoke_chat_graph(
+                payload.message,
+                principal=principal,
+                builder=self.builder,
+                db=self.db,
+                persist=True,
+                document_ids=list(payload.document_ids or []),
+                conversation_id=conv.id,
+                progress=self._progress,
+            )
+            answer = result.get("answer") or ""
+            if answer:
+                eval_turn["skip_evaluation"] = True
+                eval_turn["routing_plan"] = plan
+                eval_turn["plan"] = plan
+                eval_turn["conv"] = conv
+                produced = result.get("chat_response")
+                if produced is not None:
+                    produced.conversation_id = conv.id
+                    produced.answer = answer
+                    produced.meta = _meta(
+                        status=getattr(produced.meta, "status", None) or "ok",
+                        llm_mode=getattr(produced.meta, "llm_mode", None) or "none",
+                        llm_called=bool(getattr(produced.meta, "llm_called", False)),
+                        safety_flags=list(getattr(produced.meta, "safety_flags", None) or []),
+                        grounding_flags=list(getattr(produced.meta, "grounding_flags", None) or []),
+                    )
+                    return produced
+                return ChatResponse(
+                    conversation_id=conv.id,
+                    answer=answer,
+                    evidence=list(result.get("evidence") or []),
+                    follow_ups=list(result.get("follow_ups") or []),
+                    meta=_meta(
+                        status="ok" if choice.path != "clarification" else "clarification_required",
+                        llm_mode=result.get("llm_mode") or "none",
+                        llm_called=bool(result.get("llm_called")),
+                    ),
+                )
         if choice.path == "casual":
             from app.pipeline.specialised_turns import early_reply
             from app.pipeline.turn_persistence import save_exchange

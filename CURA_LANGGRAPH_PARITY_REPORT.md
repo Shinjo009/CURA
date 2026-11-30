@@ -1,5 +1,21 @@
 # CURA LangGraph parity
 
+`langgraph_non_document` exists and defaults to off. When it is on, ordinary, casual, and clarification turns are answered once by the graph and persisted once. Uploaded-document explanation and uploaded-document comparison stay on the native path either way.
+
+It was turned on against the full suite. Golden personal, Bio-AI, nutrition, and safety cases diverged (117 failures), including missing evidence and follow-up metadata. The flag was returned to off so native answers stay in production. Public routes still enter through `ChatService`. `GRAPH_ACTIVE` stays false.
+
+## Verified with the flag off
+
+- Scripted native-versus-graph answers match for Vitamin B12, diabetes risk, fatty liver versus ALT, clarification, and a topic switch, with the model disabled.
+- Document upload and explicit document answers still use the native document path.
+- The token callback gate matches native chat.
+
+## Deferred
+
+- PDF retrieval parity is out of this milestone and is not why the flag is off.
+- The flag stays off because non-document golden answers do not match when the graph replaces native execution.
+- SSE bytes, live model calls, and deleting native modules are not done. The graph still calls those native functions.
+
 Commit under test: the commit that adds this report.
 Baseline tag: `cura-2.0-pre-langgraph`. `GRAPH_ACTIVE` remains false. Public chat and SSE routes still call `ChatService`.
 
@@ -26,7 +42,7 @@ Evaluation recording runs once for every persisted graph turn that has an answer
 
 ## Suite
 
-- Backend: 2292 passed, 4 skipped.
+- Backend, with `langgraph_non_document` off: 2292 passed, 4 skipped. With the flag on, the same suite had 117 failures.
 - Frontend: typecheck clean, 155 passed, production build succeeded, API contract check clean.
 - Library structural validation passed (330 entries). Readiness blockers are unchanged.
 - Pipeline: 137 modules, 35,457 lines. ChatService: 1,426 lines.
