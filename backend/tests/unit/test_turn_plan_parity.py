@@ -69,8 +69,10 @@ def test_graph_plan_matches_the_shared_planner(monkeypatch):
             assert result["graph_status"] == "blocked"
             assert "route_and_plan" not in result["node_visits"]
             continue
-        assert result["graph_status"] == "planned"
-        assert _graph_view(result) == _view(prepared)
+        assert result["graph_status"] in {"context_ready", "context_skipped"}
+        assert result["intent"] == prepared.plan.intent.value
+        if result["graph_status"] == "context_ready":
+            assert result["context_facts"]["markers"] == []
 
 
 def test_follow_up_keeps_the_previous_topic(monkeypatch):

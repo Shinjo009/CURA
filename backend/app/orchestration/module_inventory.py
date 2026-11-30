@@ -25,7 +25,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
         "response_planner.py", "source_routing.py", "questionnaire_intent.py", "questionnaire_relevance.py",
         "questionnaire_topics.py", "health_topics.py", "health_domains.py", "ontology.py", "lab_parameters.py",
         "turn_kinds.py", "task_contract.py", "topic_risk.py", "test_need.py", "package_matcher.py",
-        "turn_plan.py",
+        "turn_plan.py", "turn_context.py",
     ),
     "context": (
         "context_builder.py", "context_merger.py", "evidence_inventory.py", "answer_evidence.py",
@@ -99,6 +99,7 @@ def caller_map() -> dict[str, list[str]]:
 SHARED = {
     "safety_gate.py": "safety_gate.local_safety_decision",
     "turn_plan.py": "turn_plan.build_turn_plan",
+    "turn_context.py": "turn_context.build_turn_context",
 }
 
 

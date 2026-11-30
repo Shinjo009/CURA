@@ -60,7 +60,6 @@ from app.pipeline.urgency_guard import strip_unsupported_urgency
 from app.pipeline.semantic_blocks import build_semantic_response
 from app.pipeline.visible_output import finalize_response
 from app.pipeline.response_mode import apply_response_mode, plain_answer
-from app.pipeline.context_merger import ContextMerger, attach_medical_evidence
 from app.pipeline.prompt_builder import PromptBuilder
 from app.pipeline.reasoning import ReasoningService
 from app.pipeline.validator import ResponseValidator
@@ -78,11 +77,6 @@ from concurrent.futures import ThreadPoolExecutor
 # cannot supply it (see semantic_plan). Never a generic "general, latest or comparison?".
 _EXPLICIT_UPLOAD = re.compile(r"\b(upload(?:ed)?|pdf|document|attachment|attached|file)\b", re.I)
 
-_MY_LAB_ACTION = re.compile(
-    r"\b(?:how (?:can|do|should) i|what (?:can|should) i do to|ways? to|tips? to)\b.*\b(?:lower|reduce|raise|"
-    r"increase|improve|boost|fix|bring down|get down|get up)\b.*\bmy\b",
-    re.I,
-)
 # Follow-up suggestions may look up the member's latest findings, within a short budget.
 _SUGGESTION_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="cura-suggest")
 _SUGGESTION_LOOKUP_SECONDS = 0.5
@@ -103,7 +97,6 @@ _SEMANTIC_CLARIFICATIONS = {
     "unresolved_reference": "Which result or topic do you mean? You can name it, for example HbA1c, sleep or your Bio-AI report.",
 }
 
-_SAFETY_POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="cura-safety")
 from app.pipeline.observability import ProgressEmitter
 from app.contracts.presentation import AnswerPreview
 from app.contracts.processing import ProcessingStage
@@ -118,7 +111,6 @@ from app.pipeline.renderer import (
 )
 from app.core.log_ids import subject_ref
 from app.pipeline.claim_check import supporting_passages
-from app.pipeline.questionnaire_relevance import should_enrich_with_questionnaire
 from app.retrieval.hybrid import HybridMedicalKnowledgeProvider
 from app.retrieval.medical import BIO_AI_EXPLAINER, passage_label
 from app.pipeline.translation import sticky_target_language, target_language, translate_answer
@@ -485,9 +477,9 @@ class ChatService:
         # Local safety gate. Rules run first and block instantly: no Jev, SuperShyft, documents
         # or LLM for a rule hit. The model classifier, when configured, runs in parallel with
         # Jev routing (plan 2.3) and is joined before any data is fetched.
-        from app.pipeline.safety_gate import local_safety_decision
+        from app.pipeline.safety_gate import SAFETY_POOL, join_model_classifier, local_safety_decision
 
-        pre_safety, classifier_future = local_safety_decision(payload.message, _SAFETY_POOL)
+        pre_safety, classifier_future = local_safety_decision(payload.message, SAFETY_POOL)
         eval_turn["pre_safety"] = pre_safety
         from app.pipeline.dev_trace import trace
 
@@ -562,18 +554,7 @@ class ChatService:
             if safety_joined:
                 return None
             safety_joined = True
-            try:
-                pre_safety = classifier_future.result(timeout=float(settings.safety_classifier_timeout_seconds) + 2)
-            except Exception:  # noqa: BLE001 - keep the rule decision and flag the outage
-                from app.pipeline.safety import SYMPTOM_HINT, educational_symptom_question
-                from app.pipeline.safety_messages import see_doctor_soon_message
-
-                flags = [*(pre_safety.flags or []), "safety_classifier_unavailable"]
-                if SYMPTOM_HINT.search(payload.message or "") and not educational_symptom_question(payload.message or ""):
-                    flags.append("symptom_caution")
-                    if not pre_safety.caution:
-                        pre_safety.caution = see_doctor_soon_message(getattr(pre_safety, "reply_language", None))
-                pre_safety.flags = flags
+            pre_safety = join_model_classifier(pre_safety, classifier_future, payload.message)
             eval_turn["pre_safety"] = pre_safety
             if pre_safety.blocked:
                 return self._safety_block_response(principal, payload, request_id, eval_turn, pre_safety, conv=conv)
@@ -1087,32 +1068,11 @@ class ChatService:
                 meta=_meta(status=status, llm_mode="none"),
             )
 
-        # Jev/semantic plan repair may run after the deterministic planner. Re-apply an
-        # explicit general-only/privacy request before any personal provider is called.
-        from app.pipeline.general_personalization import enforce_general_only_request
+        from app.pipeline.turn_context import build_turn_context, prepare_retrieval_plan
 
-        plan = enforce_general_only_request(plan, payload.message)
-        if (
-            plan.intent == IntentType.general_health_question
-            and plan.needs_personal_data
-            and _MY_LAB_ACTION.search(payload.message or "")
-            and any(is_lab_key(key) for key in plan.requested_metrics or [])
-        ):
-            # "How can I lower my LDL?" is about the member's own LDL: answer from their result.
-            plan = plan.model_copy(update={
-                "intent": IntentType.blood_marker_explanation,
-                "knowledge_scope": KnowledgeScope.personal,
-                "needs_blood": True,
-            })
-        if plan.needs_personal_data and plan.requested_metrics:
-            from app.pipeline.context_builder import _with_pattern_keys
-
-            # Retrieval fetches only requested tests, so a pattern question ("Am I iron
-            # deficient?") must ask for the whole group before anything is fetched.
-            widened = _with_pattern_keys(plan.raw_message or payload.message, list(plan.requested_metrics))
-            if widened != list(plan.requested_metrics):
-                # Fetched as context only: a related test the report lacks is not announced as missing.
-                plan = plan.model_copy(update={"requested_metrics": widened})
+        plan, questionnaire_enriched = prepare_retrieval_plan(plan, payload.message)
+        if questionnaire_enriched:
+            eval_turn["questionnaire_enriched"] = True
         spec = plan.task_contract or {}
         logger.info(
             "answer_spec request_id=%s intent=%s focus=%s goal=%s personal_context=%s "
@@ -1138,34 +1098,6 @@ class ChatService:
                 "length_band": spec.get("length_band"),
             }
 
-        # Relevance-driven questionnaire enrichment: fetch lifestyle answers only when they can
-        # change this answer (advice, "why", priorities, reviews), never for a plain lookup.
-        if plan.knowledge_scope == KnowledgeScope.personal and should_enrich_with_questionnaire(
-            payload.message,
-            personal=True,
-            entities=list(dict.fromkeys([*(plan.requested_metrics or []), *([plan.topic] if plan.topic else [])])),
-            domains=list(plan.domains or []),
-            overall=plan.intent in {IntentType.health_scenario, IntentType.broad_health_summary}
-            or "overall_health" in (plan.domains or []),
-        ):
-            # The same relevance decision brings both the recorded lifestyle fields and the questionnaire
-            # answers, so the personal context projection has them for every personal question.
-            plan = plan.model_copy(update={"needs_questionnaire": True, "needs_lifestyle": True})
-            eval_turn["questionnaire_enriched"] = True
-
-        general_only = (
-            plan.knowledge_scope == KnowledgeScope.general
-            and not plan.needs_personal_data
-            and not plan.needs_supershyft
-            and not plan.needs_user_uploaded
-            and not plan.needs_cross_source
-        )
-        general_answer = (
-            plan.knowledge_scope == KnowledgeScope.general
-            and not plan.needs_user_uploaded
-            and not plan.needs_cross_source
-        )
-
         if plan.intent == IntentType.casual_conversation:
             answer = casual_reply(response_lang)
             self.repo.add_message(conv, "user", payload.message, intent=plan.intent.value)
@@ -1186,209 +1118,60 @@ class ChatService:
                 ),
             )
 
-        if general_only:
-            self._progress.emit(ProcessingStage.checking_medical_evidence, plan=plan)
-            context = HealthContext(
-                intent=plan.intent,
-                answer_depth=plan.answer_depth,
-                knowledge_scope=KnowledgeScope.general,
-                data_source="general",
-                resolved_topic=plan.topic,
-                resolved_topic_name=plan.topic_name,
+        built = build_turn_context(
+            builder=self.builder,
+            principal=principal,
+            plan=plan,
+            message=payload.message,
+            db=self.db,
+            document_ids=(
+                plan.document_ids or attached.document_ids or payload.document_ids
+                if plan.needs_user_uploaded
+                else []
+            ),
+            conversation_report_id=getattr(conv, "current_report_id", None),
+            conversation_state=conv_state,
+            conv=conv,
+            memory=self.memory,
+            semantic=semantic,
+            tone=tone,
+            carrying=carrying,
+            related_codes=related_codes,
+            progress=self._progress,
+            request_id=request_id,
+            started=started,
+        )
+        plan = built.plan
+        context = built.context
+        general_answer = built.general_answer
+        medical_hits = built.medical_hits
+        rewrite_angle = built.rewrite_angle
+        if built.optional_personal_unavailable:
+            eval_turn["optional_personal_context_unavailable"] = True
+        if built.provider_unavailable_reason:
+            answer = personal_data_unavailable(response_lang)
+            self.repo.add_message(conv, "user", payload.message, intent=plan.intent.value)
+            self.repo.add_message(conv, "assistant", answer, intent=plan.intent.value)
+            return ChatResponse(
+                conversation_id=conv.id,
+                answer=answer,
+                evidence=[],
+                follow_ups=[],
+                meta=_meta(
+                    status="provider_unavailable",
+                    llm_mode="none",
+                    knowledge_scope=plan.knowledge_scope.value,
+                    supershyft_called=True,
+                    llm_called=False,
+                    db_status=built.provider_unavailable_reason,
+                    supershyft_record_count=0,
+                    retrieval_status="provider_unavailable",
+                    retrieval_used=True,
+                    ihr_queried=True,
+                ),
             )
-        elif plan.needs_personal_data:
-            try:
-                self._progress.mark("retrieval")
-                self._progress.mark("context")
-                with perf.stage("context_build"):
-                    context = self.builder.build(
-                        principal,
-                        plan,
-                        db=self.db,
-                        document_ids=(
-                            plan.document_ids or attached.document_ids or payload.document_ids
-                            if plan.needs_user_uploaded
-                            else []
-                        ),
-                        conversation_report_id=getattr(conv, "current_report_id", None),
-                        message=payload.message,
-                        conversation_state=conv_state,
-                    )
-                self._progress.measure("retrieval")
-                self._progress.measure("context")
-                if context.personalization or context.health_story:
-                    self._progress.emit(ProcessingStage.personalizing, plan=plan)
-            except ProviderUnavailableError as exc:
-                latency_ms = int((time.perf_counter() - started) * 1000)
-                reason = getattr(exc, "reason", None) or DB_PROVIDER_NOT_CALLED
-                logger.warning(
-                    "supershyft_db operation=health_context status=unavailable "
-                    "request_id=%s intent=%s latency_ms=%s error=%s reason=%s invoked=true",
-                    request_id,
-                    plan.intent.value,
-                    latency_ms,
-                    "provider_unavailable",
-                    reason,
-                )
-                if plan.general_personalization:
-                    # Personal context is optional for education. A provider outage must
-                    # not prevent the user from receiving the general explanation.
-                    context = HealthContext(
-                        intent=plan.intent,
-                        answer_depth=plan.answer_depth,
-                        knowledge_scope=KnowledgeScope.general,
-                        data_source="general",
-                        resolved_topic=plan.topic,
-                        resolved_topic_name=plan.topic_name,
-                    )
-                    eval_turn["optional_personal_context_unavailable"] = True
-                else:
-                    answer = personal_data_unavailable(response_lang)
-                    self.repo.add_message(conv, "user", payload.message, intent=plan.intent.value)
-                    self.repo.add_message(conv, "assistant", answer, intent=plan.intent.value)
-                    return ChatResponse(
-                        conversation_id=conv.id,
-                        answer=answer,
-                        evidence=[],
-                        follow_ups=[],
-                        meta=_meta(
-                            status="provider_unavailable",
-                            llm_mode="none",
-                            knowledge_scope=plan.knowledge_scope.value,
-                            supershyft_called=True,
-                            llm_called=False,
-                            db_status=reason,
-                            supershyft_record_count=0,
-                            retrieval_status="provider_unavailable",
-                            retrieval_used=True,
-                            ihr_queried=True,
-                        ),
-                    )
-        else:
-            self._progress.mark("context")
-            with perf.stage("context_build"):
-                from app.pipeline.intent import BIO_KEYS
-
-                if plan.topic in BIO_KEYS:
-                    plan.needs_bio_ai = True
-                    plan.needs_personal_data = True
-                context = self.builder.build(
-                    principal,
-                    plan,
-                    db=self.db,
-                    document_ids=(
-                        plan.document_ids or attached.document_ids or payload.document_ids
-                        if plan.needs_user_uploaded
-                        else []
-                    ),
-                    conversation_report_id=getattr(conv, "current_report_id", None),
-                    message=payload.message,
-                    conversation_state=conv_state,
-                )
-            self._progress.measure("context")
-
-        medical_hits = []
-        # Report answers rest on the person's own results only. The knowledge base is for general questions.
-        report_question = bool(
-            (getattr(plan, "needs_blood", False) or getattr(plan, "needs_bio_ai", False))
-            and getattr(plan, "needs_personal_data", False)
-        )
-        use_knowledge = (
-            getattr(plan, "medical_evidence_required", False) or general_answer
-        ) and (settings.report_use_knowledge_base or not report_question)
-        # The Medical Knowledge Library V2.3 is the curated source for the markers and Bio-AI risks being
-        # discussed, so a personal question gets those passages too (never the whole library).
-        library_scope = bool(report_question and not use_knowledge and getattr(plan, "needs_personal_data", False))
-        if library_scope:
-            use_knowledge = True
-        # A personal Bio-AI question still needs the Bio-AI guide (score is not a probability, what a
-        # percentile is). Only that guide is allowed here; the person's own values stay authoritative.
-        explainer_only = bool(
-            not use_knowledge and report_question and getattr(plan, "needs_bio_ai", False)
-        )
-        if explainer_only:
-            use_knowledge = True
-        if use_knowledge:
-            with perf.stage("knowledge_lookup"):
-                from app.biomarkers.medical_registry import canonical_key, chat_passages, related_ids
-                from app.pipeline.evidence_inventory import requested_marker_keys
-
-                keys = list(requested_marker_keys(payload.message))
-                organ_function = bool(re.search(
-                    r"\b(?:what|how) (?:does|do)\b.{0,80}\b(?:do|work|works|function|functions)\b|\binside (?:my|the|your) body\b",
-                    payload.message or "",
-                    re.I,
-                )) and not re.search(
-                    r"\b(?:result|results|report|reports|score|scores|level|levels|value|values|reading|readings)\b",
-                    payload.message or "",
-                    re.I,
-                )
-                from app.pipeline.lab_parameters import FAMILY_QUERY_KEYS
-
-                named_markers = [key for key in keys if key not in FAMILY_QUERY_KEYS]
-                organ_only = organ_function and not named_markers
-                if organ_only:
-                    # "What does my liver do?" is organ education. Do not pull ALT because the liver family lists it first.
-                    keys = []
-                else:
-                    if organ_function:
-                        keys = named_markers
-                    topic_key = getattr(plan, "topic", None)
-                    if topic_key and topic_key not in keys and not (organ_function and topic_key not in named_markers):
-                        keys.insert(0, topic_key)
-                if not organ_only and re.search(r"\bmetabolic age\b", payload.message or "", re.I) and "metabolic_age" not in keys:
-                    keys.insert(0, "metabolic_age")
-                if not organ_only:
-                    keys += [getattr(r, "code", None) for r in (context.bio_ai_risks or []) if getattr(r, "code", None) and not keys][:2]
-                if not keys and not organ_only:
-                    keys = [k for k in [*(context.requested_entity_codes or []), *(context.display_entity_codes or [])] if k][:3]
-                if not keys and not organ_only:
-                    # Food advice: the passages for the results outside their range that food can influence.
-                    keys = [
-                        m.key for m in (context.markers or [])
-                        if getattr(m, "flag", None) is not None and str(getattr(m.flag, "value", m.flag)) in {"low", "high"} and m.value is not None
-                    ][:3]
-                food_question = bool(re.search(r"\b(eat|diet|food|foods|nutrition|meal|meals)\b", (payload.message or "").lower()))
-                for key in ([] if food_question or organ_only else list(keys)):
-                    for other in related_ids(key)[:4]:
-                        if other not in keys:
-                            keys.append(other)
-                sides = {}
-                for m in context.markers or []:
-                    flag = str(getattr(m.flag, "value", m.flag))
-                    if flag in {"low", "high", "normal"} and m.value is not None:
-                        sides[canonical_key(m.key) or m.key] = flag
-                context.medical_passages = chat_passages(payload.message, keys[:8], sides)
-            medical_hits = []
-            ContextMerger().merge_into(context, plan, principal.subject_id)
-        # Recent user statements ("I now work out 5 days a week") supersede older questionnaire answers.
-        context.recent_user_messages = [
-            m.content for m in sorted(getattr(conv, "messages", None) or [], key=lambda m: (m.created_at or m.id, m.id))
-            if m.role == "user"
-        ][-4:]
         eval_turn["medical"] = medical_hits
         eval_turn["context"] = context
-        context.conversation_turn = conv_state.turn_type.value if conv_state else None
-        context.user_tone = tone.tone
-        rewrite_angle = None
-        if tone.wants_rewrite:
-            from app.pipeline.tone_signals import pick_angle
-
-            previous_answer = self.memory.last_assistant_message(conv)
-            if previous_answer:
-                context.rewrite_previous_answer = re.sub(r"\s+", " ", previous_answer.replace('"', "'")).strip()[:1400]
-                rewrite_angle = pick_angle(conv_state.explanations_tried)
-                context.rewrite_angle = rewrite_angle
-        context.semantic_plan = semantic.model_dump(mode="json") | {
-            "markers": semantic.markers,
-            "bio_ai": semantic.bio_ai,
-            "concepts": semantic.concepts,
-            "domains": semantic.domains,
-            "conversation_markers": [
-                k for k in (plan.conversation_entities or []) if k not in set(plan.display_entities or [])
-            ] if carrying else [],
-            "related_markers": related_codes,
-        }
 
         routing_note = None
         if jev_trace.decision:
@@ -1893,7 +1676,7 @@ class ChatService:
             requested.append("supershyft")
         if plan.needs_user_uploaded:
             requested.append("user_uploaded")
-        if general_only:
+        if general_answer and not plan.needs_personal_data and not plan.needs_supershyft:
             db_status = DB_PROVIDER_NOT_CALLED
         elif (settings.health_provider or "").lower() != "supershyft":
             db_status = DB_PROVIDER_NOT_CALLED

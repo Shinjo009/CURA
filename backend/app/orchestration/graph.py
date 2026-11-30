@@ -12,7 +12,7 @@ import os
 from langgraph.graph import END, StateGraph
 
 from app.orchestration.state import ConversationState
-from app.pipeline.safety_gate import local_safety_decision
+from app.pipeline.safety_gate import SAFETY_POOL, join_model_classifier, local_safety_decision
 
 GRAPH_ACTIVE = False
 
@@ -48,13 +48,13 @@ def _plan_view(prepared) -> dict:
 
 
 def local_safety(state: ConversationState) -> dict:
-    decision, future = local_safety_decision(state.get("message") or "")
-    if future is not None:
-        future.cancel()
+    decision, future = local_safety_decision(state.get("message") or "", SAFETY_POOL)
     visits = [*(state.get("node_visits") or []), "local_safety"]
     return {
         "safety_blocked": bool(decision.blocked),
         "safety_category": getattr(decision, "category", None),
+        "safety_decision": decision,
+        "safety_future": future,
         "persisted": False,
         "node_visits": visits,
     }
@@ -65,13 +65,87 @@ def blocked(state: ConversationState) -> dict:
 
 
 def route_and_plan(state: ConversationState) -> dict:
-    """Same planner as native chat. Stops before retrieval, generation, and persistence."""
+    """Same planner as native chat. Routing overlaps the model classifier when one is running."""
     from app.pipeline.turn_plan import build_turn_plan
 
     prepared = build_turn_plan(state.get("message") or "")
     return {
         **_plan_view(prepared),
+        "prepared": prepared,
         "node_visits": [*(state.get("node_visits") or []), "route_and_plan"],
+    }
+
+
+def join_classifier(state: ConversationState) -> dict:
+    """Finish the model classifier before any protected read."""
+    decision, future = state.get("safety_decision"), state.get("safety_future")
+    if decision is None:
+        return {"node_visits": [*(state.get("node_visits") or []), "join_classifier"]}
+    decision = join_model_classifier(decision, future, state.get("message") or "")
+    return {
+        "safety_blocked": bool(decision.blocked),
+        "safety_category": getattr(decision, "category", None),
+        "persisted": False,
+        "node_visits": [*(state.get("node_visits") or []), "join_classifier"],
+    }
+
+
+def retrieve_context(state: ConversationState) -> dict:
+    """Same context build as native chat. Stops before an answer or a write."""
+    from app.pipeline.turn_context import build_turn_context, context_fingerprint, prepare_retrieval_plan
+
+    prepared = state.get("prepared")
+    runtime = {
+        "principal": state.get("runtime_principal"),
+        "builder": state.get("runtime_builder"),
+        "db": state.get("runtime_db"),
+    }
+    plan, _enriched = prepare_retrieval_plan(prepared.plan, state.get("message") or "")
+    general_only = (
+        plan.knowledge_scope.value == "general"
+        and not plan.needs_personal_data
+        and not plan.needs_supershyft
+        and not plan.needs_user_uploaded
+        and not plan.needs_cross_source
+    )
+    if runtime.get("builder") is None and not general_only:
+        return {
+            "graph_status": "context_skipped",
+            "retrieval_status": "no_principal",
+            "persisted": False,
+            "node_visits": [*(state.get("node_visits") or []), "retrieve_context"],
+        }
+    built = build_turn_context(
+        builder=runtime.get("builder"),
+        principal=runtime.get("principal"),
+        plan=plan,
+        message=state.get("message") or "",
+        db=runtime.get("db"),
+        document_ids=list(plan.document_ids or []),
+        semantic=prepared.semantic,
+        tone=prepared.tone,
+        carrying=prepared.carrying,
+        related_codes=prepared.related_codes,
+    )
+    if built.provider_unavailable_reason:
+        return {
+            "graph_status": "context_ready",
+            "retrieval_status": "provider_unavailable",
+            "persisted": False,
+            "context_facts": {"missing": True},
+            "node_visits": [*(state.get("node_visits") or []), "retrieve_context"],
+        }
+    return {
+        "graph_status": "context_ready",
+        "retrieval_status": "ready",
+        "needs_personal_data": bool(plan.needs_personal_data),
+        "needs_blood": bool(plan.needs_blood),
+        "needs_bio_ai": bool(plan.needs_bio_ai),
+        "needs_questionnaire": bool(plan.needs_questionnaire),
+        "needs_lifestyle": bool(plan.needs_lifestyle),
+        "persisted": False,
+        "context_facts": context_fingerprint(built.context),
+        "node_visits": [*(state.get("node_visits") or []), "retrieve_context"],
     }
 
 
@@ -79,23 +153,40 @@ def _after_safety(state: ConversationState) -> str:
     return "blocked" if state.get("safety_blocked") else "route_and_plan"
 
 
+def _after_join(state: ConversationState) -> str:
+    return "blocked" if state.get("safety_blocked") else "retrieve_context"
+
+
 def build_chat_graph():
     graph = StateGraph(ConversationState)
     graph.add_node("local_safety", local_safety)
     graph.add_node("blocked", blocked)
     graph.add_node("route_and_plan", route_and_plan)
+    graph.add_node("join_classifier", join_classifier)
+    graph.add_node("retrieve_context", retrieve_context)
     graph.set_entry_point("local_safety")
     graph.add_conditional_edges("local_safety", _after_safety, {"blocked": "blocked", "route_and_plan": "route_and_plan"})
+    graph.add_edge("route_and_plan", "join_classifier")
+    graph.add_conditional_edges("join_classifier", _after_join, {"blocked": "blocked", "retrieve_context": "retrieve_context"})
     graph.add_edge("blocked", END)
-    graph.add_edge("route_and_plan", END)
+    graph.add_edge("retrieve_context", END)
     return graph.compile(checkpointer=None, store=None)
 
 
-def invoke_chat_graph(message: str) -> ConversationState:
+def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None) -> ConversationState:
     if GRAPH_ACTIVE:
         raise RuntimeError("The chat graph is not approved for production yet.")
     _silence_tracing()
     return build_chat_graph().invoke(
-        {"message": message, "safety_blocked": False, "persisted": False, "graph_status": "", "node_visits": []},
-        config={"callbacks": [], "recursion_limit": 8},
+        {
+            "message": message,
+            "safety_blocked": False,
+            "persisted": False,
+            "graph_status": "",
+            "node_visits": [],
+            "runtime_principal": principal,
+            "runtime_builder": builder,
+            "runtime_db": db,
+        },
+        config={"callbacks": [], "recursion_limit": 12},
     )

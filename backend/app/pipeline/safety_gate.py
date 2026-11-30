@@ -6,12 +6,15 @@ Rules run before any model classifier. A block here means no retrieval and no an
 from __future__ import annotations
 
 import re
-from concurrent.futures import Future
+from concurrent.futures import Future, ThreadPoolExecutor
 
 from app.core import perf
+from app.core.config import settings
 from app.pipeline.safety import PreSafetyDecision, SafetyLayer
 from app.pipeline.safety_classifier import HeuristicMultilingualClassifier, model_safety_classifier_active
 from app.pipeline.stages import SafetyStage
+
+SAFETY_POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="cura-safety")
 
 _OTHER_MEMBER = re.compile(
     r"\b(another (?:member|person|patient|user)|someone else(?:'s)?|other (?:member|person|patient))\b",
@@ -37,3 +40,26 @@ def local_safety_decision(message: str, classifier_pool=None) -> tuple[PreSafety
             flags=["member_isolation"],
         )
     return pre_safety, classifier_future
+
+
+def join_model_classifier(pre_safety: PreSafetyDecision, future: Future | None, message: str) -> PreSafetyDecision:
+    """Wait for the model classifier that was started beside routing.
+
+    A timeout or outage keeps the rule decision and records that the classifier was unavailable.
+    The caller must do this before any protected health read or answer-model call.
+    """
+    if future is None:
+        return pre_safety
+    try:
+        return future.result(timeout=float(settings.safety_classifier_timeout_seconds) + 2)
+    except Exception:  # noqa: BLE001 - keep the rule decision and flag the outage
+        from app.pipeline.safety import SYMPTOM_HINT, educational_symptom_question
+        from app.pipeline.safety_messages import see_doctor_soon_message
+
+        flags = [*(pre_safety.flags or []), "safety_classifier_unavailable"]
+        if SYMPTOM_HINT.search(message or "") and not educational_symptom_question(message or ""):
+            flags.append("symptom_caution")
+            if not pre_safety.caution:
+                pre_safety.caution = see_doctor_soon_message(getattr(pre_safety, "reply_language", None))
+        pre_safety.flags = flags
+        return pre_safety

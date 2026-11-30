@@ -27,3 +27,11 @@ class ConversationState(TypedDict, total=False):
     answer_model_tier: str | None
     clarification: bool
     turn_type: str | None
+    retrieval_status: str | None
+    context_facts: dict
+    prepared: object
+    runtime_principal: object
+    runtime_builder: object
+    runtime_db: object
+    safety_decision: object
+    safety_future: object

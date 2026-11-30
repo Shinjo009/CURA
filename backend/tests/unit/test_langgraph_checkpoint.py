@@ -12,7 +12,7 @@ def test_pipeline_inventory_covers_every_module():
     assert names == pipeline_modules()
     assert len(names) >= 125
     assert all(row["bucket"] != "unassigned" for row in rows)
-    shared = {"safety_gate.py", "turn_plan.py"}
+    shared = {"safety_gate.py", "turn_plan.py", "turn_context.py"}
     assert all(row["status"] == "NOT_MIGRATED" for row in rows if row["module"] not in shared)
     assert all(row["status"] == "SHARED" for row in rows if row["module"] in shared)
     assert next(row for row in rows if row["module"] == "service.py")["caller_count"] > 0
@@ -41,8 +41,9 @@ def test_emergency_exits_before_the_unmigrated_node(monkeypatch):
 def test_ordinary_question_stops_after_the_plan():
     result = invoke_chat_graph("What does HbA1c measure?")
     assert result["safety_blocked"] is False
-    assert result["graph_status"] == "planned"
+    assert result["graph_status"] == "context_ready"
     assert result["persisted"] is False
-    assert result["node_visits"] == ["local_safety", "route_and_plan"]
+    assert result["node_visits"] == ["local_safety", "route_and_plan", "join_classifier", "retrieve_context"]
     assert result["intent"]
     assert result["needs_personal_data"] is False
+    assert result["context_facts"]["markers"] == []
