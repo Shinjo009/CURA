@@ -35,3 +35,8 @@ class ConversationState(TypedDict, total=False):
     runtime_db: object
     safety_decision: object
     safety_future: object
+    health_context: object
+    active_plan: object
+    answer: str | None
+    llm_called: bool
+    llm_mode: str | None

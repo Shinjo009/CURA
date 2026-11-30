@@ -767,58 +767,9 @@ class ReasoningService:
         return True
 
     def _complete_answer(self, messages, plan, budget=None):
-        from app.llm.openrouter_policy import openrouter_policy
-        from app.pipeline.dlp import SecurityBlockedError
+        from app.pipeline.answer_generation import complete_structured_answer
 
-        openrouter_policy().assert_privacy_for_health(personal_health=bool(plan.needs_personal_data))
-        last_error = None
-        remaining = budget.remaining() if budget is not None else float(settings.llm_timeout_seconds)
-        tried: set[str] = set()
-        tier = None
-        for index, tier in enumerate(fallback_tiers(plan.answer_model_tier, plan.complexity_score)):
-            tried.add(model_id_for_tier(tier))
-            timeout = min(float(settings.llm_timeout_seconds), remaining, answer_timeout_for_tier(tier))
-            if budget is not None:
-                timeout = budget.timeout_for(timeout)
-            if timeout < 0.5:
-                break
-            client = get_llm_client(
-                model_tier=tier.value,
-                timeout=timeout,
-                personal_health=bool(plan.needs_personal_data),
-            )
-            started = time.perf_counter()
-            try:
-                result = client.complete_structured(messages)
-                logger.info(
-                    "answer_llm tier=%s model=%s fallback=%s latency_ms=%s",
-                    tier.value,
-                    client.model,
-                    index > 0,
-                    int((time.perf_counter() - started) * 1000),
-                )
-                return result, client, tier, index > 0
-            except SecurityBlockedError as exc:
-                raise LLMUnavailableError("LLM request blocked by privacy policy") from exc
-            except LLMUnavailableError as exc:
-                last_error = exc
-                remaining = budget.remaining() if budget is not None else remaining
-        model = safety_net_model(tried)
-        if model is not None and tier is not None and last_error is not None:
-            timeout = min(float(settings.llm_timeout_seconds), remaining, answer_timeout_for_tier(tier))
-            if budget is not None:
-                timeout = budget.timeout_for(timeout)
-            if timeout >= 2.0:
-                try:
-                    client = get_llm_client(model=model, timeout=timeout, personal_health=bool(plan.needs_personal_data))
-                    result = client.complete_structured(messages)
-                    logger.warning("answer_llm_safety_net_used model=%s", model)
-                    return result, client, tier, True
-                except SecurityBlockedError as exc:
-                    raise LLMUnavailableError("LLM request blocked by privacy policy") from exc
-                except LLMUnavailableError as exc:
-                    logger.warning("answer_llm_safety_net_failed model=%s reason=%s", model, str(exc))
-        raise last_error or LLMUnavailableError("LLM request failed")
+        return complete_structured_answer(messages, plan, budget, stream_callback=None)
 
 
 

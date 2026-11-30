@@ -47,7 +47,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
         "composer.py", "presentation.py", "presentation_policy.py", "semantic_blocks.py", "visible_output.py",
         "markdown_tidy.py", "answer_polish.py", "response_mode.py", "experience_orchestrator.py",
         "followup_generator.py", "gap_words.py", "provenance.py", "supporting_content.py", "renderer.py",
-        "recommendation_engine.py", "testing_option.py",
+        "recommendation_engine.py", "testing_option.py", "answer_generation.py",
     ),
     "domain": (
         "baselines.py", "cross_source.py", "derived.py", "diagnostic_catalog.py", "goal_progress.py",
@@ -100,6 +100,7 @@ SHARED = {
     "safety_gate.py": "safety_gate.local_safety_decision",
     "turn_plan.py": "turn_plan.build_turn_plan",
     "turn_context.py": "turn_context.build_turn_context",
+    "answer_generation.py": "answer_generation.complete_structured_answer",
 }
 
 

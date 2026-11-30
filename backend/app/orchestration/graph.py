@@ -145,7 +145,45 @@ def retrieve_context(state: ConversationState) -> dict:
         "needs_lifestyle": bool(plan.needs_lifestyle),
         "persisted": False,
         "context_facts": context_fingerprint(built.context),
+        "health_context": built.context,
+        "active_plan": plan,
         "node_visits": [*(state.get("node_visits") or []), "retrieve_context"],
+    }
+
+
+def generate_answer(state: ConversationState) -> dict:
+    """Same reasoner as native chat. The result stays inside the graph and is not persisted."""
+    from langchain_core.runnables import RunnableLambda
+
+    from app.pipeline.answer_generation import complete_structured_answer
+    from app.pipeline.reasoning import ReasoningService
+
+    context = state.get("health_context")
+    plan = state.get("active_plan")
+    if context is None or plan is None:
+        return {
+            "graph_status": "generation_skipped",
+            "persisted": False,
+            "node_visits": [*(state.get("node_visits") or []), "generate"],
+        }
+
+    def _run(_payload: dict):
+        return ReasoningService().run(
+            message=state.get("message") or "",
+            plan=plan,
+            context=context,
+            complete_answer=lambda messages, plan, budget=None: complete_structured_answer(messages, plan, budget),
+            general_only=getattr(plan.knowledge_scope, "value", None) == "general",
+        )
+
+    reasoned = RunnableLambda(_run).invoke({})
+    return {
+        "graph_status": "generated",
+        "persisted": False,
+        "llm_called": bool(reasoned.llm_called),
+        "llm_mode": reasoned.llm_mode,
+        "answer": reasoned.answer,
+        "node_visits": [*(state.get("node_visits") or []), "generate"],
     }
 
 
@@ -157,6 +195,10 @@ def _after_join(state: ConversationState) -> str:
     return "blocked" if state.get("safety_blocked") else "retrieve_context"
 
 
+def _after_retrieve(state: ConversationState) -> str:
+    return "generate" if state.get("graph_status") == "context_ready" and state.get("health_context") is not None else "end"
+
+
 def build_chat_graph():
     graph = StateGraph(ConversationState)
     graph.add_node("local_safety", local_safety)
@@ -164,12 +206,14 @@ def build_chat_graph():
     graph.add_node("route_and_plan", route_and_plan)
     graph.add_node("join_classifier", join_classifier)
     graph.add_node("retrieve_context", retrieve_context)
+    graph.add_node("generate", generate_answer)
     graph.set_entry_point("local_safety")
     graph.add_conditional_edges("local_safety", _after_safety, {"blocked": "blocked", "route_and_plan": "route_and_plan"})
     graph.add_edge("route_and_plan", "join_classifier")
     graph.add_conditional_edges("join_classifier", _after_join, {"blocked": "blocked", "retrieve_context": "retrieve_context"})
+    graph.add_conditional_edges("retrieve_context", _after_retrieve, {"generate": "generate", "end": END})
     graph.add_edge("blocked", END)
-    graph.add_edge("retrieve_context", END)
+    graph.add_edge("generate", END)
     return graph.compile(checkpointer=None, store=None)
 
 
