@@ -328,13 +328,20 @@ def generate_answer(state: ConversationState) -> dict:
             "node_visits": [*(state.get("node_visits") or []), "generate"],
         }
 
+    from app.pipeline.progress_events import stream_token_callback
+
+    token_cb = stream_token_callback(state.get("runtime_progress"), state.get("message") or "")
+
     def _run(_payload: dict):
         return ReasoningService().run(
             message=state.get("message") or "",
             plan=plan,
             context=context,
-            complete_answer=lambda messages, plan, budget=None: complete_structured_answer(messages, plan, budget),
+            complete_answer=lambda messages, plan, budget=None: complete_structured_answer(
+                messages, plan, budget, stream_callback=token_cb
+            ),
             general_only=getattr(plan.knowledge_scope, "value", None) == "general",
+            on_token=token_cb,
         )
 
     reasoned = RunnableLambda(_run).invoke({})
@@ -526,6 +533,28 @@ def persist_conversation(state: ConversationState) -> dict:
             rewrite_angle=None,
             reply_language=bundle["reply_language"] or "en",
             memory=FollowUpMemory(),
+        )
+    bundle = state.get("turn_bundle") or {}
+    if state.get("chat_response") is not None and bundle.get("plan") is not None:
+        from types import SimpleNamespace
+
+        from app.pipeline.evaluation_record import record_evaluation
+        from app.pipeline.observability import ProgressEmitter
+
+        record_evaluation(
+            state["chat_response"],
+            {
+                "conv": conversation,
+                "plan": (state.get("turn_bundle") or {}).get("plan"),
+                "routing_plan": (state.get("turn_bundle") or {}).get("plan"),
+                "principal": principal,
+                "payload": SimpleNamespace(message=state.get("message") or "", language_mode="auto"),
+                "context": (state.get("turn_bundle") or {}).get("context"),
+                "user_message_id": None,
+                "assistant_message_id": None,
+            },
+            progress=state.get("runtime_progress") or ProgressEmitter(),
+            repo=repo,
         )
     db.commit()
     return {

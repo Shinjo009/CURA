@@ -43,6 +43,8 @@ class ConversationState(TypedDict, total=False):
     llm_called: bool
     llm_mode: str | None
     turn_bundle: dict
+    chat_response: object
+    runtime_progress: object
     runtime_conversation_id: str | None
     runtime_document_ids: list
     source_mode: str | None

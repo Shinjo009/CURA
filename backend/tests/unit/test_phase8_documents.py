@@ -183,6 +183,42 @@ def test_selected_document_is_returned_when_question_shares_no_words(client):
         db.close()
 
 
+def test_graph_explains_the_uploaded_report_without_a_supplied_id(client, monkeypatch):
+    from app.auth.models import AuthenticatedPrincipal
+    from app.db.session import SessionLocal
+    from app.orchestration.graph import invoke_chat_graph
+    from app.pipeline.context_builder import ContextBuilder
+    from app.providers.registry import build_registry
+
+    monkeypatch.setattr(settings, "jev_enabled", False)
+    monkeypatch.setattr(settings, "enable_llm", False)
+    import uuid
+
+    subject = f"doc-parity-{uuid.uuid4().hex[:8]}"
+    did = _upload(client, subject).json()["document_id"]
+    db = SessionLocal()
+    try:
+        message = "What does my uploaded report say about my cholesterol?"
+        result = invoke_chat_graph(
+            message,
+            principal=AuthenticatedPrincipal(subject_id=subject),
+            builder=ContextBuilder(build_registry()),
+            db=db,
+            persist=True,
+        )
+        native = client.post(
+            "/api/v1/chat",
+            headers={"X-Cura-User-Id": subject},
+            json={"message": message},
+        ).json()
+        assert result.get("document_id") == did
+        assert "Which uploaded report" not in (result.get("answer") or "")
+        if str(native["meta"]["status"]).startswith("document"):
+            assert result.get("answer") == native["answer"]
+    finally:
+        db.close()
+
+
 def test_chat_document_question_retrieves_without_supershyft(client):
     did = _upload(client, "user-a").json()["document_id"]
     with patch("app.llm.factory.get_llm_client") as llm:

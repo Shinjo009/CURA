@@ -16,6 +16,7 @@ def test_pipeline_inventory_covers_every_module():
         "safety_gate.py", "turn_plan.py", "turn_context.py", "answer_generation.py",
         "response_preparation.py", "turn_persistence.py", "specialised_turns.py",
         "document_execution.py", "cross_source_execution.py", "execution_path.py", "progress_events.py",
+        "evaluation_record.py",
     }
     assert all(row["status"] == "NOT_MIGRATED" for row in rows if row["module"] not in shared)
     assert all(row["status"] == "SHARED" for row in rows if row["module"] in shared)

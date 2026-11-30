@@ -5,6 +5,24 @@ from __future__ import annotations
 from app.contracts.processing import ProcessingStage
 
 
+def stream_token_callback(progress, message: str):
+    """The same token callback native chat attaches before the answer model runs.
+
+    High-risk topics and a disabled model do not stream a draft. The checked
+    final answer is still the response the client keeps.
+    """
+    from app.core.config import settings
+
+    if progress is None or settings.chat_streaming_mode != "tokens_answer" or not settings.enable_llm:
+        return None
+    from app.pipeline.topic_risk import is_high_risk_topic
+
+    callback = getattr(progress, "token_callback", None)
+    if callback is None or is_high_risk_topic(message):
+        return None
+    return callback
+
+
 def emit_plan_stages(progress, plan, *, follow_up: bool) -> None:
     """Same stage order ChatService used before retrieval."""
     if progress is None or plan is None:

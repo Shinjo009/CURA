@@ -27,6 +27,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
         "turn_kinds.py", "task_contract.py", "topic_risk.py", "test_need.py", "package_matcher.py",
         "turn_plan.py", "turn_context.py", "turn_persistence.py", "specialised_turns.py",
         "document_execution.py", "cross_source_execution.py", "execution_path.py", "progress_events.py",
+        "evaluation_record.py",
     ),
     "context": (
         "context_builder.py", "context_merger.py", "evidence_inventory.py", "answer_evidence.py",
@@ -109,6 +110,7 @@ SHARED = {
     "cross_source_execution.py": "cross_source_execution.run_cross_source",
     "execution_path.py": "execution_path.choose_execution",
     "progress_events.py": "progress_events.emit_plan_stages",
+    "evaluation_record.py": "evaluation_record.record_evaluation",
 }
 
 
