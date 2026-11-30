@@ -307,31 +307,9 @@ class ChatService:
         return response
 
     def _emit_plan_stages(self, plan, *, follow_up: bool) -> None:
-        if follow_up:
-            self._progress.emit(ProcessingStage.fetching_personal_data, plan=plan)
-            return
-        if plan.needs_cross_source:
-            self._progress.emit(ProcessingStage.fetching_personal_data, plan=plan)
-            return
-        if plan.needs_user_uploaded and not (plan.needs_blood or plan.needs_bio_ai or plan.needs_supershyft):
-            self._progress.emit(ProcessingStage.reading_document, plan=plan)
-            return
-        if plan.needs_general and not plan.needs_personal_data:
-            self._progress.emit(ProcessingStage.checking_medical_evidence, plan=plan)
-            return
-        if plan.history:
-            self._progress.emit(ProcessingStage.fetching_history, plan=plan)
-            return
-        if plan.needs_blood:
-            self._progress.emit(ProcessingStage.fetching_blood_data, plan=plan)
-        elif plan.needs_bio_ai:
-            self._progress.emit(ProcessingStage.fetching_bioai_data, plan=plan)
-        elif plan.needs_questionnaire:
-            self._progress.emit(ProcessingStage.fetching_questionnaire, plan=plan)
-        elif plan.general_personalization:
-            self._progress.emit(ProcessingStage.fetching_personal_data, plan=plan)
-        elif plan.needs_personal_data:
-            self._progress.emit(ProcessingStage.fetching_personal_data, plan=plan)
+        from app.pipeline.progress_events import emit_plan_stages
+
+        emit_plan_stages(self._progress, plan, follow_up=follow_up)
 
     def _safety_block_response(self, principal, payload, request_id, eval_turn, pre_safety, conv=None) -> ChatResponse:
         if conv is None:
@@ -651,12 +629,39 @@ class ChatService:
                 }
             return ChatMeta(**base)
 
-        if plan.intent.value == "ambiguous_clarification":
-            metrics = (jev_trace.decision.requested_metrics if jev_trace.decision else None) or [
-                "fasting glucose",
-                "post-prandial glucose",
-                "HbA1c",
-            ]
+        from app.pipeline.execution_path import choose_execution
+
+        choice = choose_execution(
+            plan=plan,
+            message=payload.message,
+            explicit_document_ids=list(payload.document_ids or []),
+            context_ref=payload.context_ref,
+            last_document_id=getattr(conv, "last_document_id", None),
+            completed_docs=completed_docs,
+        )
+        plan = choice.plan
+        if choice.path == "casual":
+            from app.pipeline.specialised_turns import early_reply
+            from app.pipeline.turn_persistence import save_exchange
+
+            answer = early_reply(kind="casual", language=getattr(response_lang, "value", response_lang) or "en")
+            save_exchange(self.repo, conv, payload.message, answer, plan.intent.value)
+            return ChatResponse(
+                conversation_id=conv.id,
+                answer=answer,
+                evidence=[],
+                follow_ups=[],
+                meta=_meta(
+                    status="ok",
+                    llm_mode="casual",
+                    knowledge_scope=plan.knowledge_scope.value,
+                    supershyft_called=False,
+                    llm_called=False,
+                    retrieval_status="not_required",
+                    retrieval_used=False,
+                ),
+            )
+        if choice.path == "clarification":
             from app.pipeline.specialised_turns import early_reply
             from app.pipeline.turn_persistence import save_exchange
 
@@ -676,8 +681,7 @@ class ChatService:
                     db_status=DB_PROVIDER_NOT_CALLED,
                 ),
             )
-
-        if is_lab_source_compare(plan):
+        if choice.path == "cross_source":
             blocked = _join_safety()
             if blocked is not None:
                 return blocked
@@ -694,97 +698,27 @@ class ChatService:
                 response_lang,
                 budget=eval_turn.get("budget"),
             )
+        if choice.path == "early_reply":
+            from app.pipeline.specialised_turns import early_reply
+            from app.pipeline.turn_persistence import save_exchange
 
-        attached = resolve_attached_documents(
-            explicit_ids=payload.document_ids,
-            context_ref=payload.context_ref,
-            last_document_id=getattr(conv, "last_document_id", None),
-            completed_docs=completed_docs,
-        )
-        if plan.needs_user_uploaded:
-            if attached.status == "ambiguous":
-                from app.pipeline.specialised_turns import early_reply
-
-                answer = early_reply(kind="document_choice", plan=plan)
-                status = "cross_source_ambiguous" if plan.needs_cross_source else "document_ambiguous"
-                self.repo.add_message(conv, "user", payload.message, intent=plan.intent.value)
-                self.repo.add_message(conv, "assistant", answer, intent=plan.intent.value)
-                return ChatResponse(
-                    conversation_id=conv.id,
-                    answer=answer,
-                    evidence=[],
-                    follow_ups=[],
-                    meta=_meta(
-                        status=status,
-                        llm_mode="none",
-                        sources_used=["user_uploaded"] if not plan.needs_cross_source else [],
-                        document_retrieval_called=False,
-                        knowledge_scope="user_uploaded" if not plan.needs_cross_source else None,
-                    ),
-                )
-            if attached.status == "missing" and not plan.needs_cross_source and not _EXPLICIT_UPLOAD.search(payload.message or ""):
-                # No uploaded file, and the member did not name one: answer from their
-                # structured SuperShyft data instead of "I don't have an uploaded report".
-                plan = plan.model_copy(
-                    update={
-                        "needs_user_uploaded": False,
-                        "needs_supershyft": True,
-                        "needs_blood": True,
-                        "needs_bio_ai": True,
-                        "knowledge_scope": KnowledgeScope.personal,
-                        "intent": plan.intent if plan.intent != IntentType.general_health_question else IntentType.health_scenario,
-                        "history": True,
-                    }
-                )
-                import dataclasses
-
-                attached = dataclasses.replace(attached, status="not_needed")
-            if attached.status == "missing":
-                from app.pipeline.specialised_turns import early_reply as _early_reply
-
-                answer = _early_reply(kind="document_missing", plan=plan)
-                status = "cross_source_missing_document" if plan.needs_cross_source else "document_missing"
-                self.repo.add_message(conv, "user", payload.message, intent=plan.intent.value)
-                self.repo.add_message(conv, "assistant", answer, intent=plan.intent.value)
-                return ChatResponse(
-                    conversation_id=conv.id,
-                    answer=answer,
-                    evidence=[],
-                    follow_ups=[],
-                    meta=_meta(status=status, llm_mode="none"),
-                )
-            plan = plan.model_copy(
-                update={
-                    "document_ids": attached.document_ids,
-                    "active_document_id": attached.active_document_id,
-                }
+            answer = early_reply(kind=choice.reply_kind, plan=plan)
+            save_exchange(self.repo, conv, payload.message, answer, plan.intent.value)
+            return ChatResponse(
+                conversation_id=conv.id,
+                answer=answer,
+                evidence=[],
+                follow_ups=[],
+                meta=_meta(
+                    status=choice.status,
+                    llm_mode="none",
+                    sources_used=["user_uploaded"] if choice.status == "document_ambiguous" else [],
+                    document_retrieval_called=False,
+                    knowledge_scope="user_uploaded" if choice.status == "document_ambiguous" else None,
+                ),
             )
-            if plan.document_ids:
-                doc_svc.assert_owned(principal.subject_id, plan.document_ids)
-
-        explicit_document = bool(
-            payload.document_ids
-            and plan.needs_user_uploaded
-            and not plan.needs_cross_source
-            and not (plan.needs_bio_ai or plan.needs_questionnaire or plan.needs_lifestyle)
-        )
-        asked_for_upload = bool(
-            re.search(r"\b(uploaded|upload|pdf)\b", payload.message or "", re.I)
-        )
-        use_docs = bool(
-            plan.needs_user_uploaded
-            and attached.document_ids
-            and (explicit_document or asked_for_upload or not has_supershyft_sources(plan))
-        )
-        if (
-            payload.document_ids
-            and not plan.needs_cross_source
-            and re.search(r"\bpage\s+\d+\b", payload.message or "", re.I)
-        ):
-            # A page-specific question uses the attached document even if the planner called it general.
-            use_docs = bool(attached.document_ids or payload.document_ids)
-        elif plan.needs_general and not plan.needs_cross_source and not plan.needs_user_uploaded:
-            use_docs = False
+        use_docs = choice.path == "document"
+        attached_ids = list(choice.document_ids)
 
         if use_docs:
             blocked = _join_safety()
@@ -793,7 +727,7 @@ class ChatService:
             from app.pipeline.document_execution import explain_uploaded_documents
             from app.pipeline.turn_persistence import save_exchange
 
-            resolved = list(plan.document_ids or attached.document_ids or payload.document_ids or [])
+            resolved = list(attached_ids or plan.document_ids or payload.document_ids or [])
             outcome = explain_uploaded_documents(
                 self.db,
                 subject_id=principal.subject_id,
@@ -858,28 +792,6 @@ class ChatService:
                 "recommendations_requested": spec.get("recommendations_requested"),
                 "length_band": spec.get("length_band"),
             }
-
-        if plan.intent == IntentType.casual_conversation:
-            from app.pipeline.specialised_turns import early_reply
-            from app.pipeline.turn_persistence import save_exchange
-
-            answer = early_reply(kind="casual", language=getattr(response_lang, "value", response_lang) or "en")
-            save_exchange(self.repo, conv, payload.message, answer, plan.intent.value)
-            return ChatResponse(
-                conversation_id=conv.id,
-                answer=answer,
-                evidence=[],
-                follow_ups=[],
-                meta=_meta(
-                    status="ok",
-                    llm_mode="casual",
-                    knowledge_scope=plan.knowledge_scope.value,
-                    supershyft_called=False,
-                    llm_called=False,
-                    retrieval_status="not_required",
-                    retrieval_used=False,
-                ),
-            )
 
         built = build_turn_context(
             builder=self.builder,

@@ -126,14 +126,51 @@ def join_classifier(state: ConversationState) -> dict:
 
 def source_execution(state: ConversationState) -> dict:
     """Uploaded-document answers and numeric cross-source comparisons. No catch-all chat call."""
-    from app.pipeline.health_sources import is_lab_source_compare
+    from app.documents.service import DocumentService
+    from app.pipeline.execution_path import choose_execution
+    from app.pipeline.specialised_turns import early_reply
 
     prepared = state.get("prepared")
     plan = getattr(prepared, "plan", None)
     visits = [*(state.get("node_visits") or []), "source_execution"]
     if plan is None:
         return {"graph_status": "context_skipped", "node_visits": visits}
-    if is_lab_source_compare(plan):
+    db = state.get("runtime_db")
+    principal = state.get("runtime_principal")
+    doc_svc = DocumentService(db)
+    completed = [
+        d for d in doc_svc.list_for_user(principal.subject_id)
+        if d.extraction_status == "completed" or getattr(d, "structured_facts_ready", False)
+    ]
+    last_document_id = None
+    if state.get("runtime_conversation_id"):
+        from app.db.repositories import ConversationRepository
+
+        try:
+            conv = ConversationRepository(db).get_for_subject(state["runtime_conversation_id"], principal.subject_id)
+            last_document_id = getattr(conv, "last_document_id", None)
+        except Exception:
+            last_document_id = None
+    choice = choose_execution(
+        plan=plan,
+        message=state.get("message") or "",
+        explicit_document_ids=list(state.get("runtime_document_ids") or []),
+        last_document_id=last_document_id,
+        completed_docs=completed,
+    )
+    if prepared is not None:
+        prepared.plan = choice.plan
+    if choice.path in {"ordinary", "casual", "clarification"}:
+        return {"graph_status": "context_skipped", "active_plan": choice.plan, "prepared": prepared, "node_visits": visits}
+    if choice.path == "early_reply":
+        return {
+            "answer": early_reply(kind=choice.reply_kind, plan=choice.plan),
+            "graph_status": "specialised",
+            "llm_called": False,
+            "node_visits": visits,
+        }
+    plan = choice.plan
+    if choice.path == "cross_source":
         from types import SimpleNamespace
 
         from app.documents.service import DocumentService
@@ -178,7 +215,7 @@ def source_execution(state: ConversationState) -> dict:
         }
     from app.pipeline.document_execution import explain_uploaded_documents
 
-    ids = list(getattr(plan, "document_ids", None) or state.get("runtime_document_ids") or [])
+    ids = list(choice.document_ids or [])
     if not ids:
         return {"graph_status": "context_skipped", "active_plan": plan, "node_visits": visits}
     outcome = explain_uploaded_documents(
@@ -221,6 +258,10 @@ def retrieve_context(state: ConversationState) -> dict:
         "db": state.get("runtime_db"),
     }
     plan, _enriched = prepare_retrieval_plan(prepared.plan, state.get("message") or "")
+    from app.pipeline.observability import ProgressEmitter
+    from app.pipeline.progress_events import emit_plan_stages
+
+    emit_plan_stages(state.get("runtime_progress") or ProgressEmitter(), plan, follow_up=False)
     general_only = (
         plan.knowledge_scope.value == "general"
         and not plan.needs_personal_data
