@@ -33,6 +33,8 @@ class ConversationState(TypedDict, total=False):
     runtime_principal: object
     runtime_builder: object
     runtime_db: object
+    runtime_persist: bool
+    conversation_id: str | None
     safety_decision: object
     safety_future: object
     health_context: object

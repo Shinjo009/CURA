@@ -258,6 +258,40 @@ def _after_retrieve(state: ConversationState) -> str:
     return "generate" if state.get("graph_status") == "context_ready" and state.get("health_context") is not None else "end"
 
 
+def persist_conversation(state: ConversationState) -> dict:
+    """Write the validated turn once. Generation is not repeated if this fails."""
+    from app.db.repositories import ConversationRepository
+    from app.pipeline.conversation_title import conversation_title
+    from app.pipeline.turn_persistence import save_ordinary_turn
+
+    db = state.get("runtime_db")
+    principal = state.get("runtime_principal")
+    if db is None or principal is None or not state.get("answer"):
+        return {"persisted": False, "node_visits": [*(state.get("node_visits") or []), "persist"]}
+    repo = ConversationRepository(db)
+    conversation = repo.create(principal.subject_id, title=conversation_title(state.get("message") or ""))
+    save_ordinary_turn(
+        repo,
+        conversation,
+        user_content=state.get("message") or "",
+        assistant_content=state.get("answer") or "",
+        intent=state.get("intent"),
+        topic=state.get("topic"),
+        topic_name=None,
+    )
+    db.commit()
+    return {
+        "persisted": True,
+        "conversation_id": conversation.id,
+        "graph_status": "persisted",
+        "node_visits": [*(state.get("node_visits") or []), "persist"],
+    }
+
+
+def _after_generate(state: ConversationState) -> str:
+    return "persist" if state.get("runtime_persist") and state.get("graph_status") == "validated" else "end"
+
+
 def build_chat_graph():
     graph = StateGraph(ConversationState)
     graph.add_node("local_safety", local_safety)
@@ -266,17 +300,19 @@ def build_chat_graph():
     graph.add_node("join_classifier", join_classifier)
     graph.add_node("retrieve_context", retrieve_context)
     graph.add_node("generate", generate_answer)
+    graph.add_node("persist", persist_conversation)
     graph.set_entry_point("local_safety")
     graph.add_conditional_edges("local_safety", _after_safety, {"blocked": "blocked", "route_and_plan": "route_and_plan"})
     graph.add_edge("route_and_plan", "join_classifier")
     graph.add_conditional_edges("join_classifier", _after_join, {"blocked": "blocked", "retrieve_context": "retrieve_context"})
     graph.add_conditional_edges("retrieve_context", _after_retrieve, {"generate": "generate", "end": END})
     graph.add_edge("blocked", END)
-    graph.add_edge("generate", END)
+    graph.add_conditional_edges("generate", _after_generate, {"persist": "persist", "end": END})
+    graph.add_edge("persist", END)
     return graph.compile(checkpointer=None, store=None)
 
 
-def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None) -> ConversationState:
+def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None, persist: bool = False) -> ConversationState:
     if GRAPH_ACTIVE:
         raise RuntimeError("The chat graph is not approved for production yet.")
     _silence_tracing()
@@ -290,6 +326,7 @@ def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None) ->
             "runtime_principal": principal,
             "runtime_builder": builder,
             "runtime_db": db,
+            "runtime_persist": persist,
         },
-        config={"callbacks": [], "recursion_limit": 12},
+            config={"callbacks": [], "recursion_limit": 16},
     )

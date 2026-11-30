@@ -342,8 +342,9 @@ class ChatService:
         answer = pre_safety.answer or "I can't help with that request."
         urgent = getattr(pre_safety, "category", None) in {"emergency", "self_harm"}
         block_intent = SAFETY_ESCALATION_INTENT if urgent else "safety_block"
-        self.repo.add_message(conv, "user", payload.message, intent=block_intent)
-        self.repo.add_message(conv, "assistant", answer, intent=block_intent)
+        from app.pipeline.turn_persistence import save_exchange
+
+        save_exchange(self.repo, conv, payload.message, answer, block_intent)
         eval_turn["conv"] = conv
         eval_turn["pre_safety"] = pre_safety
         return ChatResponse(
@@ -1230,20 +1231,19 @@ class ChatService:
         safety_caution = prepared_response.safety_caution
 
 
-        user_message, assistant_message = self.repo.add_turn_messages(
+        from app.pipeline.turn_persistence import save_ordinary_turn
+
+        user_message, assistant_message = save_ordinary_turn(
+            self.repo,
             conv,
             user_content=payload.message,
             assistant_content=answer,
             intent=plan.intent.value,
+            topic=context.resolved_topic or plan.topic,
+            topic_name=context.resolved_topic_name or plan.topic_name,
         )
         eval_turn["user_message_id"] = user_message.id
         eval_turn["assistant_message_id"] = assistant_message.id
-        self.repo.update_follow_up(
-            conv,
-            context.resolved_topic or plan.topic,
-            context.resolved_topic_name or plan.topic_name,
-            commit=False,
-        )
         selected_report_id = None
         if context.status != "ambiguous":
             selected_report_id = context.evidence[0].report_id if context.evidence else plan.report_id
