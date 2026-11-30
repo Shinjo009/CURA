@@ -88,7 +88,21 @@ def route_and_plan(state: ConversationState) -> dict:
     """Same planner as native chat. Routing overlaps the model classifier when one is running."""
     from app.pipeline.turn_plan import build_turn_plan
 
-    prepared = build_turn_plan(state.get("message") or "")
+    conv = None
+    if state.get("runtime_conversation_id") and state.get("runtime_db") is not None and state.get("runtime_principal") is not None:
+        from app.db.repositories import ConversationRepository
+
+        try:
+            conv = ConversationRepository(state["runtime_db"]).get_for_subject(
+                state["runtime_conversation_id"], state["runtime_principal"].subject_id
+            )
+        except Exception:
+            conv = None
+    prepared = build_turn_plan(
+        state.get("message") or "",
+        conv=conv,
+        document_ids=list(state.get("runtime_document_ids") or []) or None,
+    )
     return {
         **_plan_view(prepared),
         "prepared": prepared,
@@ -108,6 +122,92 @@ def join_classifier(state: ConversationState) -> dict:
         "persisted": False,
         "node_visits": [*(state.get("node_visits") or []), "join_classifier"],
     }
+
+
+def source_execution(state: ConversationState) -> dict:
+    """Uploaded-document answers and numeric cross-source comparisons. No catch-all chat call."""
+    from app.pipeline.health_sources import is_lab_source_compare
+
+    prepared = state.get("prepared")
+    plan = getattr(prepared, "plan", None)
+    visits = [*(state.get("node_visits") or []), "source_execution"]
+    if plan is None:
+        return {"graph_status": "context_skipped", "node_visits": visits}
+    if is_lab_source_compare(plan):
+        from types import SimpleNamespace
+
+        from app.documents.service import DocumentService
+        from app.pipeline.cross_source_execution import run_cross_source
+        from app.pipeline.safety import SafetyLayer
+        from app.pipeline.observability import ProgressEmitter
+
+        payload = SimpleNamespace(
+            message=state.get("message") or "",
+            document_ids=list(state.get("runtime_document_ids") or []),
+            context_ref=None,
+            language_mode="auto",
+        )
+        doc_svc = DocumentService(state.get("runtime_db"))
+        completed = [
+            d for d in doc_svc.list_for_user(state["runtime_principal"].subject_id)
+            if d.extraction_status == "completed" or d.structured_facts_ready
+        ]
+        outcome = run_cross_source(
+            state.get("runtime_db"),
+            state.get("runtime_builder"),
+            SafetyLayer(),
+            ProgressEmitter(),
+            state.get("runtime_principal"),
+            payload,
+            plan,
+            None,
+            doc_svc,
+            completed,
+            "en",
+        )
+        return {
+            "answer": outcome.answer,
+            "graph_status": "cross_source",
+            "llm_called": bool(getattr(outcome.meta, "llm_called", False)),
+            "evidence": list(getattr(outcome, "evidence", []) or []),
+            "source_mode": getattr(outcome, "source_mode", None),
+            "document_id": getattr(outcome, "document_id", None),
+            "topic": getattr(outcome, "topic", None),
+            "topic_name": getattr(outcome, "topic_name", None),
+            "node_visits": visits,
+        }
+    from app.pipeline.document_execution import explain_uploaded_documents
+
+    ids = list(getattr(plan, "document_ids", None) or state.get("runtime_document_ids") or [])
+    if not ids:
+        return {"graph_status": "context_skipped", "active_plan": plan, "node_visits": visits}
+    outcome = explain_uploaded_documents(
+        state.get("runtime_db"),
+        subject_id=state["runtime_principal"].subject_id,
+        plan=plan,
+        message=state.get("message") or "",
+        document_ids=ids,
+        response_lang="en",
+    )
+    from app.pipeline.safety import SafetyLayer
+
+    answer, _flags = SafetyLayer().review(outcome.answer, state.get("message") or "")
+    return {
+        "answer": answer,
+        "graph_status": "document",
+        "llm_called": outcome.llm_called,
+        "evidence": outcome.evidence,
+        "follow_ups": outcome.follow_ups,
+        "source_mode": outcome.source_mode,
+        "document_id": outcome.document_id,
+        "node_visits": visits,
+    }
+
+
+def _after_source(state: ConversationState) -> str:
+    if state.get("graph_status") == "context_skipped":
+        return "retrieve_context"
+    return "persist" if state.get("runtime_persist") else "end"
 
 
 def retrieve_context(state: ConversationState) -> dict:
@@ -262,6 +362,17 @@ def generate_answer(state: ConversationState) -> dict:
         "llm_mode": reasoned.llm_mode,
         "answer": response.answer,
         "chat_response": response,
+        "turn_bundle": {
+            "plan": plan,
+            "context": context,
+            "suggestions": list(validated.suggestions or []),
+            "presentation": validated.presentation,
+            "testing_option": validated.testing_option,
+            "experience": validated.experience,
+            "tone": getattr(prepared_turn, "tone", None),
+            "conv_state": getattr(prepared_turn, "conv_state", None),
+            "reply_language": validated.reply_language,
+        },
         "node_visits": [*(state.get("node_visits") or []), "generate"],
     }
 
@@ -276,6 +387,9 @@ def _after_join(state: ConversationState) -> str:
     intent = state.get("intent")
     if intent in {"casual_conversation", "ambiguous_clarification"}:
         return "specialised"
+    if state.get("runtime_db") is not None and state.get("runtime_principal") is not None:
+        if state.get("needs_cross_source") or state.get("needs_user_uploaded"):
+            return "source_execution"
     if state.get("needs_user_uploaded") and not state.get("needs_personal_data") and not state.get("needs_blood"):
         return "specialised"
     if state.get("needs_cross_source") and state.get("needs_user_uploaded"):
@@ -328,11 +442,18 @@ def persist_conversation(state: ConversationState) -> dict:
     if db is None or principal is None or not state.get("answer"):
         return {"persisted": False, "node_visits": [*(state.get("node_visits") or []), "persist"]}
     repo = ConversationRepository(db)
-    conversation = repo.create(principal.subject_id, title=conversation_title(state.get("message") or ""))
+    if state.get("runtime_conversation_id"):
+        conversation = repo.get_for_subject(state["runtime_conversation_id"], principal.subject_id)
+    else:
+        conversation = repo.create(principal.subject_id, title=conversation_title(state.get("message") or ""))
     from app.pipeline.turn_persistence import save_exchange, save_ordinary_turn
 
-    if state.get("graph_status") == "specialised":
+    if state.get("graph_status") in {"specialised", "document", "cross_source"}:
         save_exchange(repo, conversation, state.get("message") or "", state.get("answer") or "", state.get("intent"))
+        if state.get("source_mode") and state.get("document_id"):
+            repo.update_source_mode(conversation, state.get("source_mode"), state.get("document_id"))
+        if state.get("graph_status") == "cross_source":
+            repo.update_follow_up(conversation, state.get("topic"), state.get("topic_name"), commit=False)
     else:
         save_ordinary_turn(
             repo,
@@ -342,6 +463,28 @@ def persist_conversation(state: ConversationState) -> dict:
             intent=state.get("intent"),
             topic=state.get("topic"),
             topic_name=None,
+        )
+    bundle = state.get("turn_bundle")
+    if bundle and bundle.get("conv_state") is not None and bundle.get("experience") is not None:
+        from app.memory.conversation import FollowUpMemory
+        from app.pipeline.turn_persistence import apply_conversation_state
+
+        apply_conversation_state(
+            repo,
+            conversation,
+            conv_state=bundle["conv_state"],
+            plan=bundle["plan"],
+            context=bundle["context"],
+            message=state.get("message") or "",
+            answer=state.get("answer") or "",
+            suggestions=bundle["suggestions"],
+            presentation=bundle["presentation"],
+            testing_option=bundle["testing_option"],
+            experience=bundle["experience"],
+            tone=bundle["tone"],
+            rewrite_angle=None,
+            reply_language=bundle["reply_language"] or "en",
+            memory=FollowUpMemory(),
         )
     db.commit()
     return {
@@ -355,7 +498,7 @@ def persist_conversation(state: ConversationState) -> dict:
 def _after_generate(state: ConversationState) -> str:
     if not state.get("runtime_persist"):
         return "end"
-    if state.get("graph_status") in {"validated", "specialised"}:
+    if state.get("graph_status") in {"validated", "specialised", "document", "cross_source"}:
         return "persist"
     return "end"
 
@@ -367,6 +510,7 @@ def build_chat_graph():
     graph.add_node("route_and_plan", route_and_plan)
     graph.add_node("join_classifier", join_classifier)
     graph.add_node("specialised", specialised_turn)
+    graph.add_node("source_execution", source_execution)
     graph.add_node("retrieve_context", retrieve_context)
     graph.add_node("generate", generate_answer)
     graph.add_node("persist", persist_conversation)
@@ -376,7 +520,17 @@ def build_chat_graph():
     graph.add_conditional_edges(
         "join_classifier",
         _after_join,
-        {"blocked": "blocked", "specialised": "specialised", "retrieve_context": "retrieve_context"},
+        {
+            "blocked": "blocked",
+            "specialised": "specialised",
+            "source_execution": "source_execution",
+            "retrieve_context": "retrieve_context",
+        },
+    )
+    graph.add_conditional_edges(
+        "source_execution",
+        _after_source,
+        {"persist": "persist", "end": END, "retrieve_context": "retrieve_context"},
     )
     graph.add_conditional_edges("specialised", _after_generate, {"persist": "persist", "end": END})
     graph.add_conditional_edges("retrieve_context", _after_retrieve, {"generate": "generate", "end": END})
@@ -386,7 +540,7 @@ def build_chat_graph():
     return graph.compile(checkpointer=None, store=None)
 
 
-def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None, persist: bool = False) -> ConversationState:
+def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None, persist: bool = False, document_ids=None, conversation_id=None) -> ConversationState:
     if GRAPH_ACTIVE:
         raise RuntimeError("The chat graph is not approved for production yet.")
     _silence_tracing()
@@ -401,6 +555,8 @@ def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None, pe
             "runtime_builder": builder,
             "runtime_db": db,
             "runtime_persist": persist,
+            "runtime_document_ids": list(document_ids or []),
+            "runtime_conversation_id": conversation_id,
         },
             config={"callbacks": [], "recursion_limit": 16},
     )

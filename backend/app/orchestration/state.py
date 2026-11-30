@@ -42,3 +42,11 @@ class ConversationState(TypedDict, total=False):
     answer: str | None
     llm_called: bool
     llm_mode: str | None
+    turn_bundle: dict
+    runtime_conversation_id: str | None
+    runtime_document_ids: list
+    source_mode: str | None
+    document_id: str | None
+    topic_name: str | None
+    evidence: list
+    follow_ups: list
