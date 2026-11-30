@@ -66,4 +66,45 @@ Uploaded-PDF explanation and uploaded-document comparison remain on the native p
 
 ## Pipeline
 
-137 pipeline modules, 35,561 lines. `ChatService` file: 1,536 lines.
+137 pipeline modules, 35,573 lines. `ChatService` file: 1,542 lines.
+
+## Verification at 1a18058 and the token-usage fix
+
+Recorded requests: `tests/unit/test_recorded_contract_parity.py` sends the same three questions through `ChatService` with the flag off and on, against the test model stub. Status, knowledge scope, safety flags, grounding flags, evidence, and the assembled message list match. That test is included in both suite runs below.
+
+Live OpenRouter, synthetic profiles, answer cache off, privacy profile unchanged. Model `openai/gpt-5.6-luna`. Input token counts matched on every pair, so the assembled prompt size matched. Output tokens, answer length, and follow-up counts differed, which is expected for two independent calls. Scope, model invocation, evidence count, and escalation matched.
+
+| Question | Native | Graph |
+| --- | --- | --- |
+| What is diabetes? | 5.2s, 1214/310 tokens, 3 follow-ups | 4.2s, 1214/291, 3 |
+| Explain my diabetes risk. | 14.3s, 1788/1219, 1 follow-up | 12.7s, 1788/931, 3 |
+| Cholesterol change | 2.6s, no model, 203 chars | 1.6s, no model, 203 chars |
+| Am I doing anything good? | 6.6s, 1372/275, 2 follow-ups | 7.5s, 1372/299, 4 |
+| Hinglish cholesterol | 4.1s, no model, 65 chars | 2.9s, no model, 65 chars |
+| One-day Indian meal plan | 8.3s, 1141/485, 4 follow-ups | 9.0s, 1141/459, 3 |
+| Habits and risk | 2.8s, no model, 108 chars | 2.8s, no model, 108 chars |
+| ALT high, fatty liver low | 8.1s, 2110/534, 3 follow-ups | 7.6s, 2110/498, 3 |
+| Metabolic age | 15.1s, 1987/1516, 2 follow-ups | 15.2s, 1987/1440, 2 |
+| Maintain healthy results | 9.4s, 1374/388, 3 follow-ups | 9.7s, 1374/364, 4 |
+| What is cholesterol? | 4.1s, 1228/278, 2 follow-ups | 4.0s, 1228/218, 3 |
+
+Vitamin B12 explanation was structured on both paths (1.8s, no model, 184 characters, 4 follow-ups). The graph response was not copying provider token usage. It now records `input_tokens`, `output_tokens`, `cached_tokens`, and `token_usage` from the same client usage native chat uses.
+
+SSE, idempotency, member isolation, and disconnection behaviour stay on the existing API route. Those tests passed inside both full suites. The frontend SSE event names are unchanged.
+
+## Suites after the token-usage fix
+
+- Backend, flag off: 2293 passed, 4 skipped.
+- Backend, flag on in `tests/conftest.py`: 2293 passed, 4 skipped.
+- Frontend: typecheck clean, 155 passed, production build succeeded, API contract check clean.
+- Library structural validation passed: 330 entries, 114 mapped IDs, 219 relationships. Readiness blockers are unchanged.
+
+## Local non-production flag
+
+Leave `langgraph_non_document` false in `backend/app/core/config.py`. To try the graph locally, set `LANGGRAPH_NON_DOCUMENT=true` in the backend process environment, with `ENABLE_LLM=true` and the existing OpenRouter key. The frontend is unchanged and talks to the same chat API. Do not set the flag in production.
+
+## Still blocked before activation
+
+- A scripted multi-turn live conversation was not compared turn by turn. Single-turn live prompts matched on input tokens. Multi-turn state parity with the model disabled is already in the suite.
+- Wire disconnect and concurrent members were covered by the existing suite, not by a new load run.
+- Production activation stays off.

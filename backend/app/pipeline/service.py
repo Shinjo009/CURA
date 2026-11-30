@@ -710,6 +710,8 @@ class ChatService:
                 reasoned = result.get("reasoned")
                 answer_client = getattr(reasoned, "answer_client", None)
                 invoked_model = answer_client.model if answer_client and result.get("llm_called") else None
+                usage = (getattr(answer_client, "last_usage", {}) or {}) if answer_client and result.get("llm_called") else {}
+                reported = bool(usage.get("usage_reported"))
                 meta = _meta(
                     status=status,
                     llm_mode=result.get("llm_mode") or getattr(getattr(produced, "meta", None), "llm_mode", None) or "none",
@@ -727,6 +729,10 @@ class ChatService:
                     model=invoked_model,
                     answer_model=invoked_model,
                     provider=settings.resolved_llm_provider() if result.get("llm_called") else None,
+                    input_tokens=usage.get("input_tokens") if reported else None,
+                    output_tokens=usage.get("output_tokens") if reported else None,
+                    cached_tokens=usage.get("cached_tokens") if reported else None,
+                    token_usage="provider" if reported else ("unavailable" if result.get("llm_called") else None),
                     fallback_reason=getattr(reasoned, "fallback_reason", None),
                     fallback_used=bool(getattr(reasoned, "fallback_reason", None) or getattr(reasoned, "model_fallback_used", None)),
                     model_fallback_used=bool(getattr(reasoned, "model_fallback_used", None)),
