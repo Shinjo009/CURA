@@ -177,12 +177,71 @@ def generate_answer(state: ConversationState) -> dict:
         )
 
     reasoned = RunnableLambda(_run).invoke({})
+    from types import SimpleNamespace
+
+    from app.contracts.chat import ChatMeta, ChatResponse
+    from app.db.session import SessionLocal
+    from app.pipeline.response_preparation import prepare_validated_response
+    from app.pipeline.service import ChatService
+    from app.providers.registry import build_registry
+
+    db = state.get("runtime_db")
+    opened = None
+    if db is None:
+        opened = SessionLocal()
+        db = opened
+    try:
+        service = ChatService(db, build_registry())
+        prepared_turn = state.get("prepared")
+        payload = SimpleNamespace(message=state.get("message") or "", language=None, language_mode=None)
+        validated = prepare_validated_response(
+            service,
+            payload=payload,
+            plan=plan,
+            context=context,
+            answer=reasoned.answer,
+            llm_result=reasoned.llm_result,
+            llm_called=reasoned.llm_called,
+            pre_safety=state.get("safety_decision"),
+            conv=None,
+            conv_state=getattr(prepared_turn, "conv_state", None),
+            tone=getattr(prepared_turn, "tone", None),
+            rewrite_angle=None,
+            principal=state.get("runtime_principal"),
+            eval_turn={},
+            reasoned=reasoned,
+            medical_hits=[],
+        )
+    finally:
+        if opened is not None:
+            opened.rollback()
+            opened.close()
+    response = ChatResponse(
+        conversation_id="unpersisted",
+        answer=validated.answer,
+        follow_ups=list(validated.suggestions or []),
+        recommendations=list(validated.approved_recommendations or []),
+        presentation=validated.presentation,
+        experience=validated.turn_experience,
+        testing_option=validated.testing_option,
+        meta=ChatMeta(
+            status="ok",
+            llm_mode=reasoned.llm_mode or "none",
+            llm_called=bool(reasoned.llm_called),
+            safety_flags=list(validated.flags or []),
+            grounding_flags=list(validated.grounding_flags or []),
+            escalation=getattr(validated.escalation, "value", validated.escalation) if validated.escalation else None,
+            response_language=validated.response_language,
+            intent=plan.intent.value,
+        ),
+    )
     return {
-        "graph_status": "generated",
+        "graph_status": "validated",
         "persisted": False,
         "llm_called": bool(reasoned.llm_called),
         "llm_mode": reasoned.llm_mode,
-        "answer": reasoned.answer,
+        "answer": response.answer,
+        "chat_response": response,
         "node_visits": [*(state.get("node_visits") or []), "generate"],
     }
 

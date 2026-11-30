@@ -1192,237 +1192,43 @@ class ChatService:
             )
         eval_turn["diagnosis_restraint"] = diagnosis_restraint
 
-        approved_recommendations = list(context.recommendations)
-        recommendation_flags: list[str] = []
-        escalation = None
-        if llm_result and llm_result.recommendation_candidates:
-            recommendation_result = self.recommendations.validate(
-                llm_result.recommendation_candidates,
-                context,
-            )
-            approved_recommendations.extend(recommendation_result.approved)
-            recommendation_flags.extend(recommendation_result.flags)
-            escalation = llm_result.escalation
+        from app.pipeline.response_preparation import prepare_validated_response
 
-        self._progress.emit(ProcessingStage.checking_safety, plan=plan)
-        self._progress.mark("validation")
-        with perf.stage("safety"):
-            answer, flags, grounding_flags = self.validator.validate(
-                answer,
-                message=payload.message,
-                plan=plan,
-                context=context,
-                medical_hits=medical_hits,
-                llm_called=llm_called,
-                pre_safety=pre_safety,
-            )
-
-        eval_turn.setdefault("answer_stages", {})["post_validator_answer"] = answer
-        critical_flags, critical_escalation = self.safety.scan_critical_context(context)
-        if critical_escalation:
-            escalation = critical_escalation
-        if getattr(pre_safety, "escalation", None) and not escalation:
-            escalation = pre_safety.escalation
-        flags.extend(critical_flags)
-        if not escalation and not critical_flags and getattr(pre_safety, "category", None) not in {
-            "emergency", "self_harm", "urgent_soon", "medication_misuse",
-        }:
-            # No red flag anywhere: same-day / emergency wording from the model is unsupported.
-            answer, trimmed = strip_unsupported_urgency(answer)
-            if trimmed:
-                flags.append("unsupported_urgency_removed")
-        if llm_result:
-            flags.extend(llm_result.safety_flags)
-        flags = list(dict.fromkeys(flags))
-        if flags:
-            logger.info("safety_flags request_id=%s flags=%s", request_id, flags)
-
-        allowed_packages = package_suggestion_allowed(
-            payload.message,
-            previous_user_question=getattr(conv_state, "previous_user_question", None),
-        )
-        safe_mode = conversation_in_safe_mode(conv)
-        if safe_mode:
-            # An earlier turn escalated: stay cautious, no routine package suggestions.
-            flags.append("safe_mode")
-        if safe_mode or getattr(pre_safety, "category", None) in {
-            "emergency",
-            "self_harm",
-            "medication_misuse",
-            "diagnosis_request",
-            "urgent_soon",
-        }:
-            allowed_packages = False
-        if not settings.cura_test_suggestions_enabled:
-            testing_option, diagnostics_trace = None, {}
-        else:
-            with perf.stage("recommendation"):
-                testing_option, diagnostics_trace, _test_need = self.testing_options.evaluate(
-                    message=payload.message,
-                    context=context,
-                    plan=plan,
-                    conversation_state=conv_state,
-                    package_suggestion_allowed=allowed_packages,
-                )
-        eval_turn["diagnostics"] = diagnostics_trace
-
-        with perf.stage("recommendation"):
-            # Follow-ups are the model's questions after safety and topic checks. Nothing is added to fill the list.
-            suggestions = []
-        experience = build_experience_plan(
-            payload.message,
-            plan,
-            context,
-            conv_state,
-        )
-        llm_follow = []
-        raw_model_follow = []
-        if llm_result and llm_result.follow_up_questions:
-            for question in llm_result.follow_up_questions:
-                text = question.strip()
-                if not text:
-                    continue
-                raw_model_follow.append(text)
-                llm_follow.append(text)
-        from app.pipeline.followup_generator import is_member_question, on_topic
-
-        llm_follow = [q for q in llm_follow if is_member_question(q)]
-        llm_follow = on_topic(llm_follow, payload.message, answer)
-        from app.pipeline.followup_generator import stays_on_asked_topic
-
-        llm_follow = [question for question in llm_follow if stays_on_asked_topic(question, payload.message)]
-        suggestions = _topic_follow_ups(suggestions, payload.message, answer)
-        eval_turn["model_follow_ups"] = [q for q in llm_follow if not _GENERIC_FOLLOW_UP.search(q)]
-        from app.contracts.followup import FollowUpSuggestion
-
-        model_items = [
-            FollowUpSuggestion(
-                text=question,
-                category="conversation",
-                intent=plan.intent.value,
-                requires_personal_context=plan.knowledge_scope != KnowledgeScope.general,
-                source="conversation",
-                knowledge_scope="general" if plan.knowledge_scope == KnowledgeScope.general else "personal",
-                handling_path="model",
-            )
-            for question in eval_turn["model_follow_ups"]
-        ]
-        seen = {item.text for item in model_items}
-        suggestions = model_items + [item for item in suggestions if item.text not in seen]
-        suggestions = [item for item in suggestions if not _GENERIC_FOLLOW_UP.search(item.text)]
-        suggestions = suggestions[:4]
-        self._progress.measure("validation")
-        self._progress.emit(ProcessingStage.composing_response, plan=plan)
-        self._progress.mark("compose")
-        pre_compose_answer = answer
-        with perf.stage("composition"):
-            answer, suggestions, presentation = self.composer.compose(
-                    answer,
-                    plan=plan,
-                    context=context,
-                    follow_ups=suggestions,
-                    llm_follow_ups=llm_follow,
-                    llm_result=llm_result,
-                    testing_option=testing_option,
-                    experience=experience,
-                    conversation_turn=conv_state.turn_type.value,
-                    history=[
-                        q for q in self.memory.user_messages(conv) if q.strip() != (payload.message or "").strip()
-                    ],
-                    shown_follow_ups=list(getattr(conv_state, "suggested_follow_ups", None) or []),
-                    member_findings=self._member_findings(principal, plan, context),
-                )
-        from app.pipeline.followup_generator import accepted_follow_ups
-
-        if raw_model_follow:
-            kept, _follow_reasons = accepted_follow_ups(raw_model_follow, payload.message, answer)
-            by_text = {getattr(item, "text", ""): item for item in suggestions}
-            suggestions = [
-                by_text.get(text) or FollowUpSuggestion(
-                    text=text,
-                    category="conversation",
-                    intent=plan.intent.value,
-                    requires_personal_context=plan.knowledge_scope != KnowledgeScope.general,
-                    source="conversation",
-                    knowledge_scope="general" if plan.knowledge_scope == KnowledgeScope.general else "personal",
-                    handling_path="model",
-                )
-                for text in kept
-            ]
-        from app.pipeline.tone_signals import trim_follow_ups
-
-        suggestions = trim_follow_ups(suggestions, tone.tone, bool(rewrite_angle))
-        suggestions = suggestions[:4]
-        if presentation is not None:
-            presentation.suggestion_chips = [item.text for item in suggestions if getattr(item, "text", None)]
-            if presentation.summary and presentation.summary.strip() != (answer or "").strip():
-                presentation.summary = answer
-            presentation.overall_summary = None
-        self._progress.measure("compose")
-        eval_turn.setdefault("answer_stages", {})["post_safety_answer"] = pre_compose_answer
-        eval_turn["answer_stages"]["post_composer_answer"] = answer
-        from app.pipeline.turn_kinds import TurnKind, kind_of, spec_for
-
-        turn_kind = kind_of(context, payload.message)
-        kind_spec = spec_for(turn_kind)
-        answer = plain_answer(
-            answer,
-            reasoned.llm_mode,
-            context,
-            whole_report=plan.intent not in _NARROW_INTENTS or turn_kind == TurnKind.nutrition_overview,
-            keep_layout=kind_spec.keep_layout,
-        )
-        if looks_like_structured_json(answer):
-            answer = public_answer_text(answer)
-        safety_caution = getattr(pre_safety, "caution", None)
-        if not safety_caution and safe_mode:
-            safety_caution = see_doctor_soon_message(getattr(pre_safety, "reply_language", None))
-        if safety_caution:
-            answer = f"{safety_caution}\n\n{answer}"
-        # Checked English answer -> member's language, only if every number survives.
-        reply_language = sticky_target_language(
-            payload.message, conv_state.reply_language, payload.language, payload.language_mode
-        )
-        with perf.stage("translation"):
-            answer, response_language, translation_flags = translate_answer(answer, reply_language)
-        flags.extend(translation_flags)
-        # A critical lab value is answered with escalation first, in the member's language.
-        critical_first = self.safety.critical_notice(context, reply_language)
-        if critical_first and not answer.startswith(critical_first):
-            answer = f"{critical_first}\n\n{answer}"
-
-        micro_insight = compose_micro_insight(
+        prepared_response = prepare_validated_response(
+            self,
+            payload=payload,
             plan=plan,
             context=context,
-            presentation=presentation,
-            llm_called=llm_called,
-        )
-        if micro_insight and not presentation.personal_relevance:
-            presentation.personal_relevance = micro_insight
-
-        turn_experience = self.experience_orchestrator.build(
             answer=answer,
-            presentation=presentation,
-            follow_ups=suggestions,
-            safety_mode=SafetyLayer.request_safety_mode(pre_safety),
-            escalation=escalation,
+            llm_result=llm_result,
+            llm_called=llm_called,
+            pre_safety=pre_safety,
+            conv=conv,
+            conv_state=conv_state,
+            tone=tone,
+            rewrite_angle=rewrite_angle,
+            principal=principal,
+            eval_turn=eval_turn,
+            reasoned=reasoned,
+            medical_hits=medical_hits,
+            request_id=request_id,
         )
-        asked_for_records = bool(re.search(
-            r"\b(?:view|show) all (?:my )?(?:results|values|markers)\b", payload.message or "", re.I
-        ))
-        if presentation is not None and not asked_for_records:
-            # Cards and library blocks stay off the chat answer. Source facts were already copied
-            # into the turn experience for the source view.
-            presentation.related_findings = []
-            presentation.headline = None
-            presentation.findings = []
-            presentation.raw_findings = []
-            presentation.blocks = []
-            presentation.themes = []
-        if turn_experience.stream_policy.value == "SEMANTIC_BLOCKS" and not getattr(self._progress, "tokens_streamed", False):
-            # Once the answer has streamed as text, blocks built from the same answer would repeat it.
-            for block in turn_experience.blocks:
-                self._progress.experience_block(block)
+        answer = prepared_response.answer
+        suggestions = prepared_response.suggestions
+        presentation = prepared_response.presentation
+        flags = prepared_response.flags
+        grounding_flags = prepared_response.grounding_flags
+        escalation = prepared_response.escalation
+        recommendation_flags = prepared_response.recommendation_flags
+        approved_recommendations = prepared_response.approved_recommendations
+        testing_option = prepared_response.testing_option
+        turn_experience = prepared_response.turn_experience
+        safe_mode = prepared_response.safe_mode
+        reply_language = prepared_response.reply_language
+        response_language = prepared_response.response_language
+        experience = prepared_response.experience
+        safety_caution = prepared_response.safety_caution
+
 
         user_message, assistant_message = self.repo.add_turn_messages(
             conv,
