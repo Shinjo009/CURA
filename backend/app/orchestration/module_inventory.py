@@ -12,7 +12,7 @@ PIPELINE = Path(__file__).resolve().parents[1] / "pipeline"
 BACKEND = PIPELINE.parents[1]
 
 BUCKETS: dict[str, tuple[str, ...]] = {
-    "workflow": ("__init__.py", "service.py", "stages.py", "observability.py", "operations.py"),
+    "workflow": ("__init__.py", "service.py", "observability.py", "operations.py"),
     "safety": (
         "safety.py", "safety_classifier.py", "safety_messages.py", "red_flags.py", "urgency_guard.py",
         "dlp.py", "identity_filter.py", "line_safe.py", "clinical_postcheck.py", "clinical_thresholds.py",

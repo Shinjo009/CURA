@@ -12,9 +12,17 @@ from app.core import perf
 from app.core.config import settings
 from app.pipeline.safety import PreSafetyDecision, SafetyLayer
 from app.pipeline.safety_classifier import HeuristicMultilingualClassifier, model_safety_classifier_active
-from app.pipeline.stages import SafetyStage
 
 SAFETY_POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="cura-safety")
+
+
+class SafetyStage:
+    def __init__(self, layer: SafetyLayer | None = None):
+        self.layer = layer or SafetyLayer()
+
+    def run(self, message: str) -> PreSafetyDecision:
+        return self.layer.check_input(message)
+
 
 _OTHER_MEMBER = re.compile(
     r"\b(another (?:member|person|patient|user)|someone else(?:'s)?|other (?:member|person|patient))\b",

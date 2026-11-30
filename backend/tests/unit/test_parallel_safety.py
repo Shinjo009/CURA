@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 
 from app.core.config import settings
 from app.main import app
-from app.pipeline import safety_classifier, stages
+from app.pipeline import safety_classifier
+from app.pipeline.turn_plan import RouteStage
 from app.pipeline.safety_classifier import SafetyClassification
 
 client = TestClient(app)
@@ -56,13 +57,13 @@ def test_rule_hit_blocks_without_starting_the_classifier(model_classifier):
 
 def test_routing_and_classifier_overlap(model_classifier, monkeypatch):
     model_classifier(SlowClassifier("none", delay=0.5))
-    original = stages.RouteStage.run
+    original = RouteStage.run
 
     def slow_route(self, *args, **kwargs):
         time.sleep(0.5)
         return original(self, *args, **kwargs)
 
-    monkeypatch.setattr(stages.RouteStage, "run", slow_route)
+    monkeypatch.setattr(RouteStage, "run", slow_route)
     started = time.perf_counter()
     body = client.post("/api/v1/chat", headers=H, json={"message": "What does LDL stand for?"}).json()
     elapsed = time.perf_counter() - started

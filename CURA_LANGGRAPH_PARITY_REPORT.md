@@ -130,6 +130,10 @@ Remaining native-only responsibilities: uploaded-PDF explanation, uploaded-docum
 
 Regression after the merge: 2294 passed, 4 skipped with the flag on, and 2294 passed, 4 skipped with the flag off. Recorded prompt parity is included. A new concurrent-member test checks that two graph turns do not share answers.
 
+## Routing layer
+
+`stages.py` was only a pass-through. `RouteStage` now lives in `turn_plan.py` and `SafetyStage` lives in `safety_gate.py`. Production `langgraph_non_document` remains false until deployment approval. Development can turn the graph on with `LANGGRAPH_NON_DOCUMENT=true`.
+
 ## Still blocked before activation
 
 - A scripted multi-turn live conversation was not compared turn by turn. Single-turn live prompts matched on input tokens. Multi-turn state parity with the model disabled is already in the suite.

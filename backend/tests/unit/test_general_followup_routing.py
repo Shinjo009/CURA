@@ -87,7 +87,7 @@ def test_hdl_ldl_then_personal_lifestyle_followup_uses_member_data():
 
 
 def test_chat_passes_persisted_summary_to_follow_up_router(monkeypatch):
-    from app.pipeline.stages import RouteStage
+    from app.pipeline.turn_plan import RouteStage
 
     seen_summaries: list[str] = []
     original = RouteStage.run

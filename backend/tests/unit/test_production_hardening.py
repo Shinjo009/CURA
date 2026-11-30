@@ -17,7 +17,8 @@ from app.main import app
 from app.pipeline.claim_check import ClaimVerdict, claim_polarity, classify_claim
 from app.pipeline.grounding import GroundingChecker
 from app.pipeline.safety import SafetyLayer
-from app.pipeline.stages import RouteStage, SafetyStage
+from app.pipeline.safety_gate import SafetyStage
+from app.pipeline.turn_plan import RouteStage
 from app.routing.jev_client import JevDecisionsClient
 
 client = TestClient(app)

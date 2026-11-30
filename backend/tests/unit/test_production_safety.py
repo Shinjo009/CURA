@@ -24,7 +24,7 @@ from app.pipeline.model_safe_context import to_model_safe_payload, wrap_untruste
 from app.pipeline.package_policy import PackageRecommendationPolicy
 from app.pipeline.prompt_builder import _minimal_context_payload
 from app.pipeline.safety import SafetyLayer, package_suggestion_allowed
-from app.pipeline.stages import SafetyStage
+from app.pipeline.safety_gate import SafetyStage
 
 client = TestClient(app)
 USER_A = {"X-Cura-User-Id": "demo-user-001"}
