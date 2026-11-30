@@ -655,35 +655,100 @@ class ChatService:
                 document_ids=list(payload.document_ids or []),
                 conversation_id=conv.id,
                 progress=self._progress,
+                context_ref=payload.context_ref,
+                prepared=prepared,
+                safety_decision=pre_safety,
+                safety_future=classifier_future,
+                skip_record=True,
             )
             answer = result.get("answer") or ""
             if answer:
-                eval_turn["skip_evaluation"] = True
+                context = result.get("health_context")
+                plan = result.get("active_plan") or plan
                 eval_turn["routing_plan"] = plan
                 eval_turn["plan"] = plan
                 eval_turn["conv"] = conv
+                eval_turn["context"] = context
+                eval_turn["llm_result"] = result.get("llm_result")
+                eval_turn["answer_stages"] = {"path": result.get("llm_mode")}
+                eval_turn["medical"] = []
+                if result.get("user_message_id"):
+                    eval_turn["user_message_id"] = result.get("user_message_id")
+                    eval_turn["assistant_message_id"] = result.get("assistant_message_id")
+                evidence = []
+                if context is not None and getattr(context, "evidence", None):
+                    evidence = [EvidenceItem.model_validate(item.model_dump()) for item in context.evidence]
+                sources = ["supershyft"] if plan.needs_personal_data else ["general"]
+                requested = []
+                if plan.needs_general:
+                    requested.append("general")
+                if plan.needs_supershyft or plan.needs_personal_data:
+                    requested.append("supershyft")
+                if plan.needs_user_uploaded:
+                    requested.append("user_uploaded")
+                if choice.path == "clarification":
+                    status = "clarification_required"
+                    db_status = DB_PROVIDER_NOT_CALLED
+                elif result.get("retrieval_status") == "provider_unavailable":
+                    status = "provider_unavailable"
+                    db_status = result.get("db_status")
+                elif not plan.needs_personal_data:
+                    status = getattr(context, "status", None) or "ok"
+                    db_status = DB_PROVIDER_NOT_CALLED
+                elif plan.needs_personal_data and not evidence and getattr(context, "missing", None):
+                    status = getattr(context, "status", None) or "ok"
+                    db_status = DB_NO_RECORDS
+                else:
+                    status = getattr(context, "status", None) or "ok"
+                    db_status = "ok"
+                from app.pipeline.provenance import build_user_provenance
+
+                provenance = build_user_provenance(plan, evidence, [])
                 produced = result.get("chat_response")
+                follow_ups = list(getattr(produced, "follow_ups", None) or result.get("follow_ups") or [])
+                llm_result = result.get("llm_result")
+                reasoned = result.get("reasoned")
+                answer_client = getattr(reasoned, "answer_client", None)
+                invoked_model = answer_client.model if answer_client and result.get("llm_called") else None
+                meta = _meta(
+                    status=status,
+                    llm_mode=result.get("llm_mode") or getattr(getattr(produced, "meta", None), "llm_mode", None) or "none",
+                    llm_called=bool(result.get("llm_called")),
+                    sources_used=sources,
+                    knowledge_scope=plan.knowledge_scope.value,
+                    sources_requested=requested,
+                    safety_flags=list(getattr(getattr(produced, "meta", None), "safety_flags", None) or []),
+                    grounding_flags=list(getattr(getattr(produced, "meta", None), "grounding_flags", None) or []),
+                    escalation=getattr(getattr(produced, "meta", None), "escalation", None),
+                    supershyft_called=bool(plan.needs_personal_data),
+                    retrieval_used=bool(plan.needs_personal_data or plan.needs_user_uploaded),
+                    db_status=db_status,
+                    supershyft_record_count=len(evidence) if plan.needs_personal_data else 0,
+                    model=invoked_model,
+                    answer_model=invoked_model,
+                    provider=settings.resolved_llm_provider() if result.get("llm_called") else None,
+                    fallback_reason=getattr(reasoned, "fallback_reason", None),
+                    fallback_used=bool(getattr(reasoned, "fallback_reason", None) or getattr(reasoned, "model_fallback_used", None)),
+                    model_fallback_used=bool(getattr(reasoned, "model_fallback_used", None)),
+                    response_language=getattr(getattr(produced, "meta", None), "response_language", None) or "en",
+                )
                 if produced is not None:
+                    if plan.knowledge_scope.value == "personal":
+                        produced.recommendations = []
                     produced.conversation_id = conv.id
                     produced.answer = answer
-                    produced.meta = _meta(
-                        status=getattr(produced.meta, "status", None) or "ok",
-                        llm_mode=getattr(produced.meta, "llm_mode", None) or "none",
-                        llm_called=bool(getattr(produced.meta, "llm_called", False)),
-                        safety_flags=list(getattr(produced.meta, "safety_flags", None) or []),
-                        grounding_flags=list(getattr(produced.meta, "grounding_flags", None) or []),
-                    )
+                    produced.evidence = evidence
+                    produced.follow_ups = follow_ups
+                    produced.provenance = provenance
+                    produced.meta = meta
                     return produced
                 return ChatResponse(
                     conversation_id=conv.id,
                     answer=answer,
-                    evidence=list(result.get("evidence") or []),
-                    follow_ups=list(result.get("follow_ups") or []),
-                    meta=_meta(
-                        status="ok" if choice.path != "clarification" else "clarification_required",
-                        llm_mode=result.get("llm_mode") or "none",
-                        llm_called=bool(result.get("llm_called")),
-                    ),
+                    evidence=evidence,
+                    follow_ups=follow_ups,
+                    provenance=provenance,
+                    meta=meta,
                 )
         if choice.path == "casual":
             from app.pipeline.specialised_turns import early_reply

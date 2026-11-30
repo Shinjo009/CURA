@@ -28,6 +28,7 @@ class ConversationState(TypedDict, total=False):
     clarification: bool
     turn_type: str | None
     retrieval_status: str | None
+    db_status: str | None
     context_facts: dict
     prepared: object
     runtime_principal: object
@@ -45,6 +46,14 @@ class ConversationState(TypedDict, total=False):
     turn_bundle: dict
     chat_response: object
     runtime_progress: object
+    runtime_context_ref: object
+    llm_result: object
+    user_message_id: str | None
+    assistant_message_id: str | None
+    rewrite_angle: object
+    reasoned: object
+    runtime_prepared: object
+    runtime_skip_record: bool
     runtime_conversation_id: str | None
     runtime_document_ids: list
     source_mode: str | None

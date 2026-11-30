@@ -48,6 +48,16 @@ def _plan_view(prepared) -> dict:
 
 
 def local_safety(state: ConversationState) -> dict:
+    visits = [*(state.get("node_visits") or []), "local_safety"]
+    if state.get("safety_decision") is not None and state.get("safety_future") is not None:
+        decision = state["safety_decision"]
+        return {
+            "safety_blocked": bool(decision.blocked),
+            "safety_category": getattr(decision, "category", None),
+            "safety_answer": getattr(decision, "answer", None),
+            "persisted": False,
+            "node_visits": visits,
+        }
     decision, future = local_safety_decision(state.get("message") or "", SAFETY_POOL)
     visits = [*(state.get("node_visits") or []), "local_safety"]
     return {
@@ -98,11 +108,15 @@ def route_and_plan(state: ConversationState) -> dict:
             )
         except Exception:
             conv = None
-    prepared = build_turn_plan(
-        state.get("message") or "",
-        conv=conv,
-        document_ids=list(state.get("runtime_document_ids") or []) or None,
-    )
+    if state.get("runtime_prepared") is not None:
+        prepared = state["runtime_prepared"]
+    else:
+        prepared = build_turn_plan(
+            state.get("message") or "",
+            conv=conv,
+            document_ids=list(state.get("runtime_document_ids") or []) or None,
+            context_ref=state.get("runtime_context_ref"),
+        )
     return {
         **_plan_view(prepared),
         "prepared": prepared,
@@ -252,6 +266,13 @@ def retrieve_context(state: ConversationState) -> dict:
     from app.pipeline.turn_context import build_turn_context, context_fingerprint, prepare_retrieval_plan
 
     prepared = state.get("prepared")
+    conv = None
+    if state.get("runtime_conversation_id") and state.get("runtime_db") is not None and state.get("runtime_principal") is not None:
+        from app.db.repositories import ConversationRepository
+
+        conv = ConversationRepository(state["runtime_db"]).get_for_subject(
+            state["runtime_conversation_id"], state["runtime_principal"].subject_id
+        )
     runtime = {
         "principal": state.get("runtime_principal"),
         "builder": state.get("runtime_builder"),
@@ -287,6 +308,10 @@ def retrieve_context(state: ConversationState) -> dict:
         tone=prepared.tone,
         carrying=prepared.carrying,
         related_codes=prepared.related_codes,
+        conversation_state=prepared.conv_state,
+        conv=conv,
+        memory=__import__("app.memory.conversation", fromlist=["FollowUpMemory"]).FollowUpMemory(),
+        progress=state.get("runtime_progress"),
     )
     if built.provider_unavailable_reason:
         from app.core.copy import personal_data_unavailable
@@ -295,11 +320,21 @@ def retrieve_context(state: ConversationState) -> dict:
             "graph_status": "provider_unavailable",
             "retrieval_status": "provider_unavailable",
             "answer": personal_data_unavailable(),
+            "db_status": built.provider_unavailable_reason,
             "llm_called": False,
             "persisted": False,
             "context_facts": {"missing": True},
             "node_visits": [*(state.get("node_visits") or []), "retrieve_context"],
         }
+    progress = state.get("runtime_progress")
+    if progress is not None and plan.needs_personal_data:
+        try:
+            from app.contracts.presentation import AnswerPreview
+            from app.pipeline.presentation import preview_findings
+
+            progress.preview(AnswerPreview(findings=preview_findings(plan, built.context)))
+        except Exception:
+            pass
     return {
         "graph_status": "context_ready",
         "retrieval_status": "ready",
@@ -312,6 +347,7 @@ def retrieve_context(state: ConversationState) -> dict:
         "context_facts": context_fingerprint(built.context),
         "health_context": built.context,
         "active_plan": plan,
+        "rewrite_angle": built.rewrite_angle,
         "node_visits": [*(state.get("node_visits") or []), "retrieve_context"],
     }
 
@@ -332,9 +368,11 @@ def generate_answer(state: ConversationState) -> dict:
             "node_visits": [*(state.get("node_visits") or []), "generate"],
         }
 
-    from app.pipeline.progress_events import stream_token_callback
+    from app.core.config import settings
+    from app.pipeline.safety import explicit_diagnosis_request
 
-    token_cb = stream_token_callback(state.get("runtime_progress"), state.get("message") or "")
+    token_cb = getattr(state.get("runtime_progress"), "token_callback", None)
+    diagnosis_restraint = bool(settings.assistant_quality_v2 and explicit_diagnosis_request(state.get("message") or ""))
 
     def _run(_payload: dict):
         return ReasoningService().run(
@@ -345,6 +383,7 @@ def generate_answer(state: ConversationState) -> dict:
                 messages, plan, budget, stream_callback=token_cb
             ),
             general_only=getattr(plan.knowledge_scope, "value", None) == "general",
+            diagnosis_restraint=diagnosis_restraint,
             on_token=token_cb,
         )
 
@@ -364,7 +403,15 @@ def generate_answer(state: ConversationState) -> dict:
         db = opened
     try:
         service = ChatService(db, build_registry())
+        service._progress = state.get("runtime_progress") or service._progress
         prepared_turn = state.get("prepared")
+        conv = None
+        if state.get("runtime_conversation_id") and db is not None and state.get("runtime_principal") is not None:
+            from app.db.repositories import ConversationRepository
+
+            conv = ConversationRepository(db).get_for_subject(
+                state["runtime_conversation_id"], state["runtime_principal"].subject_id
+            )
         payload = SimpleNamespace(message=state.get("message") or "", language=None, language_mode=None)
         validated = prepare_validated_response(
             service,
@@ -375,10 +422,10 @@ def generate_answer(state: ConversationState) -> dict:
             llm_result=reasoned.llm_result,
             llm_called=reasoned.llm_called,
             pre_safety=state.get("safety_decision"),
-            conv=None,
+            conv=conv,
             conv_state=getattr(prepared_turn, "conv_state", None),
             tone=getattr(prepared_turn, "tone", None),
-            rewrite_angle=None,
+            rewrite_angle=state.get("rewrite_angle"),
             principal=state.get("runtime_principal"),
             eval_turn={},
             reasoned=reasoned,
@@ -412,6 +459,8 @@ def generate_answer(state: ConversationState) -> dict:
         "persisted": False,
         "llm_called": bool(reasoned.llm_called),
         "llm_mode": reasoned.llm_mode,
+        "llm_result": reasoned.llm_result,
+        "reasoned": reasoned,
         "answer": response.answer,
         "chat_response": response,
         "turn_bundle": {
@@ -502,6 +551,7 @@ def persist_conversation(state: ConversationState) -> dict:
         conversation = repo.create(principal.subject_id, title=conversation_title(state.get("message") or ""))
     from app.pipeline.turn_persistence import save_exchange, save_ordinary_turn
 
+    message_ids = {}
     if state.get("graph_status") in {"specialised", "document", "cross_source", "provider_unavailable"}:
         save_exchange(repo, conversation, state.get("message") or "", state.get("answer") or "", state.get("intent"))
         if state.get("source_mode") and state.get("document_id"):
@@ -509,7 +559,7 @@ def persist_conversation(state: ConversationState) -> dict:
         if state.get("graph_status") == "cross_source":
             repo.update_follow_up(conversation, state.get("topic"), state.get("topic_name"), commit=False)
     else:
-        save_ordinary_turn(
+        user_message, assistant_message = save_ordinary_turn(
             repo,
             conversation,
             user_content=state.get("message") or "",
@@ -518,6 +568,10 @@ def persist_conversation(state: ConversationState) -> dict:
             topic=state.get("topic"),
             topic_name=None,
         )
+        message_ids = {
+            "user_message_id": user_message.id,
+            "assistant_message_id": assistant_message.id,
+        }
     bundle = state.get("turn_bundle")
     if bundle and bundle.get("conv_state") is not None and bundle.get("experience") is not None:
         from app.memory.conversation import FollowUpMemory
@@ -536,13 +590,13 @@ def persist_conversation(state: ConversationState) -> dict:
             testing_option=bundle["testing_option"],
             experience=bundle["experience"],
             tone=bundle["tone"],
-            rewrite_angle=None,
+            rewrite_angle=state.get("rewrite_angle"),
             reply_language=bundle["reply_language"] or "en",
             memory=FollowUpMemory(),
         )
     bundle = state.get("turn_bundle") or {}
     plan = bundle.get("plan") or getattr(state.get("prepared"), "plan", None)
-    if plan is not None and state.get("answer"):
+    if plan is not None and state.get("answer") and not state.get("runtime_skip_record"):
         from types import SimpleNamespace
 
         from app.contracts.chat import ChatMeta, ChatResponse
@@ -578,6 +632,7 @@ def persist_conversation(state: ConversationState) -> dict:
         "persisted": True,
         "conversation_id": conversation.id,
         "graph_status": "persisted",
+        **message_ids,
         "node_visits": [*(state.get("node_visits") or []), "persist"],
     }
 
@@ -631,7 +686,7 @@ def build_chat_graph():
     return graph.compile(checkpointer=None, store=None)
 
 
-def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None, persist: bool = False, document_ids=None, conversation_id=None, progress=None) -> ConversationState:
+def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None, persist: bool = False, document_ids=None, conversation_id=None, progress=None, context_ref=None, prepared=None, safety_decision=None, safety_future=None, skip_record: bool = False) -> ConversationState:
     if GRAPH_ACTIVE:
         raise RuntimeError("The chat graph is not approved for production yet.")
     _silence_tracing()
@@ -649,6 +704,11 @@ def invoke_chat_graph(message: str, *, principal=None, builder=None, db=None, pe
             "runtime_document_ids": list(document_ids or []),
             "runtime_conversation_id": conversation_id,
             "runtime_progress": progress,
+            "runtime_context_ref": context_ref,
+            "runtime_prepared": prepared,
+            "runtime_skip_record": skip_record,
+            "safety_decision": safety_decision,
+            "safety_future": safety_future,
         },
             config={"callbacks": [], "recursion_limit": 16},
     )
