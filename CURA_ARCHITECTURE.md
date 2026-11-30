@@ -1,0 +1,99 @@
+# CURA architecture
+
+Verified checkpoint: tag `cura-2.0-langgraph-verified` and branch `backup/cura-2.0-langgraph-verified`, both at `2b836e9`. Earlier native checkpoint `cura-2.0-pre-langgraph` and `backup/cura-2.0-native` are unchanged. Production `langgraph_non_document` stays false. The native chat sequence remains because production still calls it.
+
+## Repository
+
+- `backend/app/api` — HTTP routes. Auth, consent, rate limits, and capacity stay here.
+- `backend/app/pipeline` — planning, retrieval, answers, validation, persistence.
+- `backend/app/orchestration` — LangGraph state and the non-document graph.
+- `backend/app/llm` — OpenRouter client and model registry.
+- `backend/app/medical_content` — Medical Knowledge Library.
+- `frontend` — Vite and React. It talks to the same chat API either way.
+
+## Request lifecycle
+
+`POST /api/v1/chat` and `POST /api/v1/chat/stream` call `ChatService.chat`. That method shapes, finalizes, and records the turn.
+
+`ChatService._execute_chat` plans the turn, starts the safety classifier, then `choose_execution` picks a path:
+
+- `document` and `cross_source` stay native, including uploaded PDFs.
+- `ordinary`, `casual`, and `clarification` use the graph only when `langgraph_non_document` is true.
+- Otherwise those turns stay on the native sequence in `ChatService`.
+
+```mermaid
+flowchart TD
+  api[Chat API] --> service[ChatService.chat]
+  service --> plan[build_turn_plan]
+  plan --> choose[choose_execution]
+  choose --> docs[Native document or cross-source]
+  choose --> flag{langgraph_non_document}
+  flag -->|off| native[Native ordinary path]
+  flag -->|on| graph[LangGraph]
+  graph --> safety[local_safety]
+  safety --> route[route_and_plan]
+  route --> join[join_classifier]
+  join --> retrieve[retrieve_context]
+  join --> special[specialised or source_execution]
+  retrieve --> generate[generate_answer]
+  generate --> persist[persist]
+  native --> shape[shape and finalize]
+  persist --> shape
+  docs --> shape
+```
+
+## LangGraph nodes
+
+The graph is compiled with no checkpointer and no external tracing. `GRAPH_ACTIVE` is false, so `invoke_chat_graph` is not a public production switch. The service calls it only for the non-document flag.
+
+Nodes: `local_safety`, `blocked`, `route_and_plan`, `join_classifier`, `specialised`, `source_execution`, `retrieve_context`, `generate`, `persist`.
+
+When the service already planned the turn, the graph reuses that plan and the in-flight safety future. Generation uses `ReasoningService` and `complete_structured_answer`. Validation uses `prepare_validated_response`. Persistence uses `save_ordinary_turn` or `save_exchange`, then the service records evaluation once.
+
+## Models, Jev, and health data
+
+Jev is optional and off in tests. When it is on, `turn_plan` calls it before retrieval. A failed or low-confidence route must not pull personal data for a general question.
+
+Member data comes from the configured health provider. Tests use the mock provider. `MemberSnapshot` is unchanged.
+
+Answers go through OpenRouter. Personal-health calls use the approved-model list and the privacy profile. `HOUSE_CORE` in `prompt_modules.py` is the chat system prompt.
+
+Medical passages come from the library through the existing retrieval used by context construction. The graph does not add a second knowledge client.
+
+## Uploaded documents
+
+`explain_uploaded_documents` and `run_cross_source` stay on the native path. The graph can call those functions from `source_execution`, but the service does not send document or cross-source turns to the graph while the non-document flag is the only switch.
+
+## Local setup
+
+From `backend/.env`, without committing secrets:
+
+- `ENABLE_LLM=true` and the existing OpenRouter key for live answers.
+- `LANGGRAPH_NON_DOCUMENT=true` to send ordinary, casual, and clarification turns through the graph.
+- Leave that flag unset or false for the production native path.
+
+Backend: `./scripts/run_backend.sh` (http://127.0.0.1:8000). Frontend: `npm run dev` in `frontend` (http://127.0.0.1:5173).
+
+## Tests
+
+```bash
+cd backend && PYTHONPATH=.:.. .venv/bin/python -m pytest tests -q --tb=line
+```
+
+`tests/conftest.py` turns `langgraph_non_document` on for the suite. To run the suite on the native path, set that assignment false for the run and restore it. Frontend: `tsc --noEmit`, `npm test`, `npm run build`, `npm run check:api`.
+
+## Adding a behaviour
+
+Change the shared function both paths call (`turn_plan`, `turn_context`, `answer_generation`, `response_preparation`, `turn_persistence`). Do not add a second answer client or a second system prompt. Document turns stay in `document_execution.py`.
+
+## Debugging a turn
+
+Development meta includes the plan, model, and retrieval fields. Compare `meta.llm_called`, `knowledge_scope`, `input_tokens`, evidence, and follow-ups between flag off and flag on. Token counts come from the OpenRouter client usage on both paths.
+
+## Rollback
+
+```bash
+git switch -c restore-langgraph-verified cura-2.0-langgraph-verified
+```
+
+Native-only rollback remains `cura-2.0-pre-langgraph` and `backup/cura-2.0-native`. Do not move those refs.

@@ -103,6 +103,20 @@ SSE, idempotency, member isolation, and disconnection behaviour stay on the exis
 
 Leave `langgraph_non_document` false in `backend/app/core/config.py`. To try the graph locally, set `LANGGRAPH_NON_DOCUMENT=true` in the backend process environment, with `ENABLE_LLM=true` and the existing OpenRouter key. The frontend is unchanged and talks to the same chat API. Do not set the flag in production.
 
+## Checkpoint before consolidation
+
+Annotated tag `cura-2.0-langgraph-verified` and branch `backup/cura-2.0-langgraph-verified` point at `2b836e9`. `cura-2.0-pre-langgraph` and `backup/cura-2.0-native` were not moved.
+
+Counts at that commit: 564 backend Python files, 93,978 lines. Pipeline: 137 files, 35,573 lines. Orchestration: 4 files, 914 lines. `service.py`: 1,542 lines.
+
+Reliability tests after the checkpoint, with the flag on in tests: streaming, idempotent replay, provider-unavailable replies, multi-turn parity, and recorded message parity. 16 passed. Client disconnect, concurrent members, and request timeout remain covered by the existing API-boundary tests in the full suite, not by a new load harness.
+
+## Consolidation
+
+The native ordinary path is still the production path because `langgraph_non_document` defaults false. It was not deleted. Shared stages already used by both paths (`safety_gate`, `turn_plan`, `turn_context`, `answer_generation`, `response_preparation`, `turn_persistence`, `evaluation_record`) stay as the single implementation of those jobs. No pipeline module was removed in this pass. `diet_rules`, `document_select`, and `line_safe` are still imported.
+
+Developer map: `CURA_ARCHITECTURE.md`.
+
 ## Still blocked before activation
 
 - A scripted multi-turn live conversation was not compared turn by turn. Single-turn live prompts matched on input tokens. Multi-turn state parity with the model disabled is already in the suite.
