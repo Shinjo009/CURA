@@ -212,9 +212,16 @@ def test_graph_explains_the_uploaded_report_without_a_supplied_id(client, monkey
             json={"message": message},
         ).json()
         assert result.get("document_id") == did
-        assert "Which uploaded report" not in (result.get("answer") or "")
-        if str(native["meta"]["status"]).startswith("document"):
-            assert result.get("answer") == native["answer"]
+        assert "LDL" in (result.get("answer") or "")
+        assert native["evidence"][0]["document_id"] == did
+        assert "LDL" in native["answer"]
+        unrelated = client.post(
+            "/api/v1/chat",
+            headers={"X-Cura-User-Id": subject},
+            json={"message": "ferritin zebra unrelated token xyzabc123", "document_ids": [did]},
+        ).json()
+        assert "couldn't find" in unrelated["answer"].lower()
+        assert "140" not in unrelated["answer"]
     finally:
         db.close()
 

@@ -289,9 +289,13 @@ def retrieve_context(state: ConversationState) -> dict:
         related_codes=prepared.related_codes,
     )
     if built.provider_unavailable_reason:
+        from app.core.copy import personal_data_unavailable
+
         return {
-            "graph_status": "context_ready",
+            "graph_status": "provider_unavailable",
             "retrieval_status": "provider_unavailable",
+            "answer": personal_data_unavailable(),
+            "llm_called": False,
             "persisted": False,
             "context_facts": {"missing": True},
             "node_visits": [*(state.get("node_visits") or []), "retrieve_context"],
@@ -478,6 +482,8 @@ def specialised_turn(state: ConversationState) -> dict:
 
 
 def _after_retrieve(state: ConversationState) -> str:
+    if state.get("graph_status") == "provider_unavailable":
+        return "persist" if state.get("runtime_persist") else "end"
     return "generate" if state.get("graph_status") == "context_ready" and state.get("health_context") is not None else "end"
 
 
@@ -496,7 +502,7 @@ def persist_conversation(state: ConversationState) -> dict:
         conversation = repo.create(principal.subject_id, title=conversation_title(state.get("message") or ""))
     from app.pipeline.turn_persistence import save_exchange, save_ordinary_turn
 
-    if state.get("graph_status") in {"specialised", "document", "cross_source"}:
+    if state.get("graph_status") in {"specialised", "document", "cross_source", "provider_unavailable"}:
         save_exchange(repo, conversation, state.get("message") or "", state.get("answer") or "", state.get("intent"))
         if state.get("source_mode") and state.get("document_id"):
             repo.update_source_mode(conversation, state.get("source_mode"), state.get("document_id"))
@@ -535,21 +541,32 @@ def persist_conversation(state: ConversationState) -> dict:
             memory=FollowUpMemory(),
         )
     bundle = state.get("turn_bundle") or {}
-    if state.get("chat_response") is not None and bundle.get("plan") is not None:
+    plan = bundle.get("plan") or getattr(state.get("prepared"), "plan", None)
+    if plan is not None and state.get("answer"):
         from types import SimpleNamespace
 
+        from app.contracts.chat import ChatMeta, ChatResponse
         from app.pipeline.evaluation_record import record_evaluation
         from app.pipeline.observability import ProgressEmitter
 
+        response = state.get("chat_response") or ChatResponse(
+            conversation_id=conversation.id,
+            answer=state.get("answer") or "",
+            meta=ChatMeta(
+                status="ok",
+                intent=getattr(getattr(plan, "intent", None), "value", None),
+                llm_called=bool(state.get("llm_called")),
+            ),
+        )
         record_evaluation(
-            state["chat_response"],
+            response,
             {
                 "conv": conversation,
-                "plan": (state.get("turn_bundle") or {}).get("plan"),
-                "routing_plan": (state.get("turn_bundle") or {}).get("plan"),
+                "plan": plan,
+                "routing_plan": plan,
                 "principal": principal,
                 "payload": SimpleNamespace(message=state.get("message") or "", language_mode="auto"),
-                "context": (state.get("turn_bundle") or {}).get("context"),
+                "context": bundle.get("context"),
                 "user_message_id": None,
                 "assistant_message_id": None,
             },
@@ -603,7 +620,11 @@ def build_chat_graph():
         {"persist": "persist", "end": END, "retrieve_context": "retrieve_context"},
     )
     graph.add_conditional_edges("specialised", _after_generate, {"persist": "persist", "end": END})
-    graph.add_conditional_edges("retrieve_context", _after_retrieve, {"generate": "generate", "end": END})
+    graph.add_conditional_edges(
+        "retrieve_context",
+        _after_retrieve,
+        {"generate": "generate", "persist": "persist", "end": END},
+    )
     graph.add_edge("blocked", END)
     graph.add_conditional_edges("generate", _after_generate, {"persist": "persist", "end": END})
     graph.add_edge("persist", END)

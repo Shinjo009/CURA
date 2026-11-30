@@ -6,6 +6,7 @@ and the optional explanation model all stay here. Callers persist the result.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -73,7 +74,11 @@ def explain_uploaded_documents(db, *, subject_id: str, plan, message: str, docum
     if progress is not None and wants_document_narrative(message, plan):
         progress.emit(ProcessingStage.retrieving_document_section, plan=plan)
     doc_answer = answer_uploaded_document(db, user_id=subject_id, plan=plan, message=message, document_ids=resolved)
-    if doc_answer is not None:
+    structured_miss = doc_answer is not None and (
+        doc_answer.status == "document_no_match"
+        or (doc_answer.answer or "").startswith("I couldn't find")
+    )
+    if doc_answer is not None and not structured_miss:
         return DocumentTurn(
             answer=doc_answer.answer,
             status=doc_answer.status,
@@ -92,7 +97,28 @@ def explain_uploaded_documents(db, *, subject_id: str, plan, message: str, docum
         )
 
     hits = DocumentRetriever(db).retrieve(subject_id, message, document_ids=resolved)
+    generic = {"uploaded", "upload", "report", "about", "what", "does", "this", "your", "with", "from", "document", "blood", "says", "serum", "that", "have", "please"}
+    terms = {token for token in re.findall(r"[a-z0-9]{4,}", (message or "").lower()) if token not in generic}
+    if terms:
+        hits = [hit for hit in hits if any(term in (hit.text or "").lower() for term in terms)]
     if not hits:
+        if doc_answer is not None:
+            return DocumentTurn(
+                answer=doc_answer.answer,
+                status=doc_answer.status,
+                evidence=list(doc_answer.evidence or []),
+                follow_ups=list(doc_answer.follow_ups or []),
+                llm_mode=doc_answer.llm_mode,
+                llm_called=doc_answer.llm_called,
+                model=doc_answer.model if doc_answer.llm_called else None,
+                provider=doc_answer.provider if doc_answer.llm_called else None,
+                fallback_reason=doc_answer.fallback_reason,
+                document_id=resolved[0],
+                source_mode="user_uploaded",
+                document_retrieval_called=True,
+                supershyft_called=False,
+                db_status=DB_PROVIDER_NOT_CALLED,
+            )
         return DocumentTurn(
             answer=document_no_match(response_lang),
             status="document_no_match",
