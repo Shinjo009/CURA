@@ -117,6 +117,19 @@ The native ordinary path is still the production path because `langgraph_non_doc
 
 Developer map: `CURA_ARCHITECTURE.md`.
 
+## Module consolidation
+
+`progress_events.py` and `dev_trace.py` were folded into `pipeline/observability.py`. Callers import `emit_plan_stages`, `stream_token_callback`, and `trace` from there. No compatibility wrappers were left behind.
+
+Before: 564 backend Python files, 93,978 lines; pipeline 137 files, 35,573 lines; `service.py` 1,542 lines.
+After: 563 backend Python files, 93,982 lines; pipeline 135 files, 35,542 lines; `service.py` 1,542 lines.
+
+Modules merged: 2. Modules removed: 2 (`progress_events.py`, `dev_trace.py`). ChatService was not shrunk because production still executes the native ordinary sequence when `langgraph_non_document` is false. That default was not changed.
+
+Remaining native-only responsibilities: uploaded-PDF explanation, uploaded-document comparison, and the ordinary path used when the flag is off.
+
+Regression after the merge: 2294 passed, 4 skipped with the flag on, and 2294 passed, 4 skipped with the flag off. Recorded prompt parity is included. A new concurrent-member test checks that two graph turns do not share answers.
+
 ## Still blocked before activation
 
 - A scripted multi-turn live conversation was not compared turn by turn. Single-turn live prompts matched on input tokens. Multi-turn state parity with the model disabled is already in the suite.

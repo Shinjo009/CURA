@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.contracts.uploaded_document import DocumentHealthFact, UploadedDocumentContext
-from app.pipeline.dev_trace import trace
+from app.pipeline.observability import trace
 from app.pipeline.lab_parameters import (
     FAMILY_QUERY_KEYS,
     aliases_for,

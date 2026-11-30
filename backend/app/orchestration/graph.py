@@ -280,7 +280,7 @@ def retrieve_context(state: ConversationState) -> dict:
     }
     plan, _enriched = prepare_retrieval_plan(prepared.plan, state.get("message") or "")
     from app.pipeline.observability import ProgressEmitter
-    from app.pipeline.progress_events import emit_plan_stages
+    from app.pipeline.observability import emit_plan_stages
 
     emit_plan_stages(state.get("runtime_progress") or ProgressEmitter(), plan, follow_up=False)
     general_only = (

@@ -307,7 +307,7 @@ class ChatService:
         return response
 
     def _emit_plan_stages(self, plan, *, follow_up: bool) -> None:
-        from app.pipeline.progress_events import emit_plan_stages
+        from app.pipeline.observability import emit_plan_stages
 
         emit_plan_stages(self._progress, plan, follow_up=follow_up)
 
@@ -379,7 +379,7 @@ class ChatService:
         budget = TimeBudget(settings.request_timeout_seconds)
         eval_turn["budget"] = budget
         self._progress.emit(ProcessingStage.request_received)
-        from app.pipeline.dev_trace import trace
+        from app.pipeline.observability import trace
 
         trace("AUTH", authenticated_user_resolved=True, user_id=principal.subject_id)
         # Local safety gate. Rules run first and block instantly: no Jev, SuperShyft, documents
@@ -389,7 +389,7 @@ class ChatService:
 
         pre_safety, classifier_future = local_safety_decision(payload.message, SAFETY_POOL)
         eval_turn["pre_safety"] = pre_safety
-        from app.pipeline.dev_trace import trace
+        from app.pipeline.observability import trace
 
         trace(
             "SAFETY PRECHECK",
@@ -494,7 +494,7 @@ class ChatService:
             semantic.clarification_reason,
             semantic_changes,
         )
-        from app.pipeline.dev_trace import trace
+        from app.pipeline.observability import trace
 
         trace(
             "PLAN",
@@ -993,7 +993,7 @@ class ChatService:
         self._progress.set_context(plan, follow_up=follow_up)
         self._progress.emit(ProcessingStage.reasoning, plan=plan)
         self._progress.mark("reasoner")
-        from app.pipeline.progress_events import stream_token_callback
+        from app.pipeline.observability import stream_token_callback
 
         self._stream_cb = stream_token_callback(self._progress, payload.message)
         ref = payload.context_ref

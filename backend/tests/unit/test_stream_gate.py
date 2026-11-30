@@ -2,7 +2,7 @@
 
 from app.core.config import settings
 from app.pipeline.observability import ProgressEmitter
-from app.pipeline.progress_events import stream_token_callback
+from app.pipeline.observability import stream_token_callback
 
 
 def test_stream_callback_matches_the_native_gate(monkeypatch):

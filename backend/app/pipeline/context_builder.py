@@ -66,7 +66,7 @@ from app.pipeline.context_merger import ContextMerger
 from app.providers.registry import ProviderRegistry
 from app.retrieval.result import HealthRetrievalResult
 from app.pipeline.data import PersonalDataService
-from app.pipeline.dev_trace import trace
+from app.pipeline.observability import trace
 
 
 def _availability(requested: bool, records: int, unavailable: bool = False) -> SourceAvailability:

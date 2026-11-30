@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.contracts.health_context import HealthContext
-from app.pipeline.dev_trace import trace
+from app.pipeline.observability import trace
 from app.pipeline.dlp import assert_messages_safe, scan_model_payload
 from app.pipeline.identity_filter import sanitize_model_payload
 

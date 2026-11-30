@@ -169,3 +169,65 @@ class ProgressEmitter:
         self.timing.input_tokens = input_tokens
         self.timing.output_tokens = output_tokens
         return self.timing
+
+
+def stream_token_callback(progress, message: str):
+    """Token callback for a low-risk draft. The checked answer is what the client keeps."""
+    from app.core.config import settings
+
+    if progress is None or settings.chat_streaming_mode != "tokens_answer" or not settings.enable_llm:
+        return None
+    from app.pipeline.topic_risk import is_high_risk_topic
+
+    callback = getattr(progress, "token_callback", None)
+    if callback is None or is_high_risk_topic(message):
+        return None
+    return callback
+
+
+def emit_plan_stages(progress, plan, *, follow_up: bool) -> None:
+    """Stage events shown before retrieval. Same order for native chat and the graph."""
+    if progress is None or plan is None:
+        return
+    if follow_up or plan.needs_cross_source:
+        progress.emit(ProcessingStage.fetching_personal_data, plan=plan)
+        return
+    if plan.needs_user_uploaded and not (plan.needs_blood or plan.needs_bio_ai or plan.needs_supershyft):
+        progress.emit(ProcessingStage.reading_document, plan=plan)
+        return
+    if plan.needs_general and not plan.needs_personal_data:
+        progress.emit(ProcessingStage.checking_medical_evidence, plan=plan)
+        return
+    if plan.history:
+        progress.emit(ProcessingStage.fetching_history, plan=plan)
+        return
+    if plan.needs_blood:
+        progress.emit(ProcessingStage.fetching_blood_data, plan=plan)
+    elif plan.needs_bio_ai:
+        progress.emit(ProcessingStage.fetching_bioai_data, plan=plan)
+    elif plan.needs_questionnaire:
+        progress.emit(ProcessingStage.fetching_questionnaire, plan=plan)
+    elif plan.general_personalization or plan.needs_personal_data:
+        progress.emit(ProcessingStage.fetching_personal_data, plan=plan)
+
+
+def trace(stage: str, **fields) -> None:
+    """Development trace. Sensitive values are redacted and production stays quiet."""
+    import logging
+
+    from app.core.config import settings
+
+    if not settings.is_development:
+        return
+    logger = logging.getLogger("cura.trace")
+    sensitive = ("phone", "email", "mobile", "jwt", "otp", "token", "authorization", "access_token", "password")
+
+    def _safe(value) -> str:
+        text = str(value)
+        lowered = text.lower()
+        if any(token in lowered for token in sensitive):
+            return "[redacted]"
+        return text[:240]
+
+    parts = [f"{key}={_safe(value)}" for key, value in fields.items() if value is not None]
+    logger.info("%s %s", stage, " ".join(parts))

@@ -14,7 +14,7 @@ from app.auth.models import AuthenticatedPrincipal
 from app.contracts.query import QueryPlan
 from app.core.config import settings
 from app.core.errors import UnauthorizedError
-from app.pipeline.dev_trace import trace
+from app.pipeline.observability import trace
 from app.pipeline.health_gateway import HealthDataGateway
 from app.providers.registry import ProviderRegistry
 from app.retrieval.result import HealthRetrievalResult

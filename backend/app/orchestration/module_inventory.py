@@ -12,7 +12,7 @@ PIPELINE = Path(__file__).resolve().parents[1] / "pipeline"
 BACKEND = PIPELINE.parents[1]
 
 BUCKETS: dict[str, tuple[str, ...]] = {
-    "workflow": ("__init__.py", "service.py", "stages.py", "observability.py", "dev_trace.py", "operations.py"),
+    "workflow": ("__init__.py", "service.py", "stages.py", "observability.py", "operations.py"),
     "safety": (
         "safety.py", "safety_classifier.py", "safety_messages.py", "red_flags.py", "urgency_guard.py",
         "dlp.py", "identity_filter.py", "line_safe.py", "clinical_postcheck.py", "clinical_thresholds.py",
@@ -26,7 +26,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
         "questionnaire_topics.py", "health_topics.py", "health_domains.py", "ontology.py", "lab_parameters.py",
         "turn_kinds.py", "task_contract.py", "topic_risk.py", "test_need.py", "package_matcher.py",
         "turn_plan.py", "turn_context.py", "turn_persistence.py", "specialised_turns.py",
-        "document_execution.py", "cross_source_execution.py", "execution_path.py", "progress_events.py",
+        "document_execution.py", "cross_source_execution.py", "execution_path.py",
         "evaluation_record.py",
     ),
     "context": (
@@ -109,7 +109,7 @@ SHARED = {
     "document_execution.py": "document_execution.explain_uploaded_documents",
     "cross_source_execution.py": "cross_source_execution.run_cross_source",
     "execution_path.py": "execution_path.choose_execution",
-    "progress_events.py": "progress_events.emit_plan_stages",
+    "observability.py": "observability.emit_plan_stages",
     "evaluation_record.py": "evaluation_record.record_evaluation",
 }
 

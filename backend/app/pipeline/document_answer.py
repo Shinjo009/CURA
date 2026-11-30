@@ -29,7 +29,7 @@ from app.documents.query_policy import (
     wants_document_summary,
 )
 from app.documents.uploaded_context import context_from_row
-from app.pipeline.dev_trace import trace
+from app.pipeline.observability import trace
 from app.pipeline.lab_parameters import display_name_for, fuzzy_lab_keys, primary_lab_key, question_clarification
 
 NARRATIVE_PENDING = (

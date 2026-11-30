@@ -77,7 +77,7 @@ class PromptBuilder:
             # questionnaire answers that change the advice, and ranked next steps - not the record.
             evidence = build_answer_evidence(context, user_message)
             context.answer_evidence_trace = evidence.trace
-            from app.pipeline.dev_trace import trace
+            from app.pipeline.observability import trace
 
             trace("ANSWER EVIDENCE", **{k: v for k, v in evidence.trace.items() if not isinstance(v, list)})
             user = (
@@ -985,7 +985,7 @@ def _minimal_context_payload(context: HealthContext, *, compact: bool = True) ->
         payload["source_conflicts"] = [
             row.model_dump(mode="json", exclude_none=True) for row in (context.source_conflicts or [])[:6]
         ]
-    from app.pipeline.dev_trace import trace
+    from app.pipeline.observability import trace
 
     cleaned = to_model_safe_payload(payload)
     trace("MODEL PAYLOAD", fields=sorted(cleaned.keys()) if isinstance(cleaned, dict) else [])

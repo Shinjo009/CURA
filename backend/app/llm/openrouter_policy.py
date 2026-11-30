@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from app.core.config import settings
 from app.core.errors import LLMUnavailableError
 from app.llm.registry import model_id_for_tier, model_registry, provider_for_model
-from app.pipeline.dev_trace import trace
+from app.pipeline.observability import trace
 
 logger = logging.getLogger("cura.llm")
 

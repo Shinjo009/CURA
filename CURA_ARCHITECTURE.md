@@ -7,6 +7,7 @@ Verified checkpoint: tag `cura-2.0-langgraph-verified` and branch `backup/cura-2
 - `backend/app/api` — HTTP routes. Auth, consent, rate limits, and capacity stay here.
 - `backend/app/pipeline` — planning, retrieval, answers, validation, persistence.
 - `backend/app/orchestration` — LangGraph state and the non-document graph.
+- Progress events, the token-stream gate, and development traces live in `pipeline/observability.py`.
 - `backend/app/llm` — OpenRouter client and model registry.
 - `backend/app/medical_content` — Medical Knowledge Library.
 - `frontend` — Vite and React. It talks to the same chat API either way.
