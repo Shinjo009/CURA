@@ -25,7 +25,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
         "response_planner.py", "source_routing.py", "questionnaire_intent.py", "questionnaire_relevance.py",
         "questionnaire_topics.py", "health_topics.py", "health_domains.py", "ontology.py", "lab_parameters.py",
         "turn_kinds.py", "task_contract.py", "topic_risk.py", "test_need.py", "package_matcher.py",
-        "turn_plan.py", "turn_context.py", "turn_persistence.py",
+        "turn_plan.py", "turn_context.py", "turn_persistence.py", "specialised_turns.py",
     ),
     "context": (
         "context_builder.py", "context_merger.py", "evidence_inventory.py", "answer_evidence.py",
@@ -103,6 +103,7 @@ SHARED = {
     "answer_generation.py": "answer_generation.complete_structured_answer",
     "response_preparation.py": "response_preparation.prepare_validated_response",
     "turn_persistence.py": "turn_persistence.save_ordinary_turn",
+    "specialised_turns.py": "specialised_turns.early_reply",
 }
 
 

@@ -569,8 +569,9 @@ class ChatService:
 
         clarify = ambiguous_referent_question(conv_state, conv)
         if clarify and conv is not None:
-            self.repo.add_message(conv, "user", payload.message, intent="clarification")
-            self.repo.add_message(conv, "assistant", clarify, intent="clarification")
+            from app.pipeline.turn_persistence import save_exchange
+
+            save_exchange(self.repo, conv, payload.message, clarify, "clarification")
             return ChatResponse(
                 conversation_id=conv.id,
                 answer=clarify,
@@ -656,15 +657,11 @@ class ChatService:
                 "post-prandial glucose",
                 "HbA1c",
             ]
-            question = (
-                _SEMANTIC_CLARIFICATIONS.get(semantic.clarification_reason or "")
-                or (jev_trace.decision.clarification_question if jev_trace.decision else None)
-                or "I can look at "
-                + ", ".join(metrics[:-1])
-                + f", or {metrics[-1]}. Which would you like me to use?"
-            )
-            self.repo.add_message(conv, "user", payload.message, intent=plan.intent.value)
-            self.repo.add_message(conv, "assistant", question, intent=plan.intent.value)
+            from app.pipeline.specialised_turns import early_reply
+            from app.pipeline.turn_persistence import save_exchange
+
+            question = early_reply(kind="clarification", message=payload.message, plan=plan, semantic=semantic, jev_trace=jev_trace)
+            save_exchange(self.repo, conv, payload.message, question, plan.intent.value)
             return ChatResponse(
                 conversation_id=conv.id,
                 answer=question,
@@ -706,12 +703,9 @@ class ChatService:
         )
         if plan.needs_user_uploaded:
             if attached.status == "ambiguous":
-                answer = (
-                    "I can compare them. Which uploaded report do you want to compare "
-                    "with your latest SuperShyft report?"
-                    if plan.needs_cross_source
-                    else "I can use your uploaded reports. Which uploaded report would you like me to use?"
-                )
+                from app.pipeline.specialised_turns import early_reply
+
+                answer = early_reply(kind="document_choice", plan=plan)
                 status = "cross_source_ambiguous" if plan.needs_cross_source else "document_ambiguous"
                 self.repo.add_message(conv, "user", payload.message, intent=plan.intent.value)
                 self.repo.add_message(conv, "assistant", answer, intent=plan.intent.value)
@@ -746,11 +740,9 @@ class ChatService:
 
                 attached = dataclasses.replace(attached, status="not_needed")
             if attached.status == "missing":
-                answer = (
-                    "I don't have an uploaded report to compare with SuperShyft."
-                    if plan.needs_cross_source
-                    else "I don't have an uploaded report to use for this question."
-                )
+                from app.pipeline.specialised_turns import early_reply as _early_reply
+
+                answer = _early_reply(kind="document_missing", plan=plan)
                 status = "cross_source_missing_document" if plan.needs_cross_source else "document_missing"
                 self.repo.add_message(conv, "user", payload.message, intent=plan.intent.value)
                 self.repo.add_message(conv, "assistant", answer, intent=plan.intent.value)
@@ -1029,9 +1021,11 @@ class ChatService:
             }
 
         if plan.intent == IntentType.casual_conversation:
-            answer = casual_reply(response_lang)
-            self.repo.add_message(conv, "user", payload.message, intent=plan.intent.value)
-            self.repo.add_message(conv, "assistant", answer, intent=plan.intent.value)
+            from app.pipeline.specialised_turns import early_reply
+            from app.pipeline.turn_persistence import save_exchange
+
+            answer = early_reply(kind="casual", language=getattr(response_lang, "value", response_lang) or "en")
+            save_exchange(self.repo, conv, payload.message, answer, plan.intent.value)
             return ChatResponse(
                 conversation_id=conv.id,
                 answer=answer,
@@ -1538,10 +1532,9 @@ class ChatService:
             if latest_id:
                 resolved = [latest_id]
             else:
-                answer = (
-                    "I can compare them. Which uploaded report do you want to compare "
-                    "with your latest SuperShyft report?"
-                )
+                from app.pipeline.specialised_turns import early_reply
+
+                answer = early_reply(kind="cross_source_choice", plan=plan)
                 self.repo.add_message(conv, "user", payload.message, intent=plan.intent.value)
                 self.repo.add_message(conv, "assistant", answer, intent=plan.intent.value)
                 return ChatResponse(

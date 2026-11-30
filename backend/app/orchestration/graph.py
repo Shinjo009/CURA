@@ -54,6 +54,7 @@ def local_safety(state: ConversationState) -> dict:
         "safety_blocked": bool(decision.blocked),
         "safety_category": getattr(decision, "category", None),
         "safety_decision": decision,
+        "safety_answer": getattr(decision, "answer", None),
         "safety_future": future,
         "persisted": False,
         "node_visits": visits,
@@ -61,7 +62,26 @@ def local_safety(state: ConversationState) -> dict:
 
 
 def blocked(state: ConversationState) -> dict:
-    return {"graph_status": "blocked", "persisted": False, "node_visits": [*(state.get("node_visits") or []), "blocked"]}
+    persisted = False
+    conversation_id = None
+    if state.get("runtime_persist") and state.get("runtime_db") is not None and state.get("runtime_principal") is not None:
+        from app.db.repositories import ConversationRepository
+        from app.pipeline.conversation_title import conversation_title
+        from app.pipeline.turn_persistence import save_exchange
+
+        repo = ConversationRepository(state["runtime_db"])
+        conversation = repo.create(state["runtime_principal"].subject_id, title=conversation_title(state.get("message") or ""))
+        answer = state.get("safety_answer") or "I can't help with that request."
+        save_exchange(repo, conversation, state.get("message") or "", answer, "safety_block")
+        persisted = True
+        conversation_id = conversation.id
+    return {
+        "graph_status": "blocked",
+        "persisted": persisted,
+        "conversation_id": conversation_id,
+        "answer": state.get("safety_answer"),
+        "node_visits": [*(state.get("node_visits") or []), "blocked"],
+    }
 
 
 def route_and_plan(state: ConversationState) -> dict:
@@ -251,7 +271,48 @@ def _after_safety(state: ConversationState) -> str:
 
 
 def _after_join(state: ConversationState) -> str:
-    return "blocked" if state.get("safety_blocked") else "retrieve_context"
+    if state.get("safety_blocked"):
+        return "blocked"
+    intent = state.get("intent")
+    if intent in {"casual_conversation", "ambiguous_clarification"}:
+        return "specialised"
+    if state.get("needs_user_uploaded") and not state.get("needs_personal_data") and not state.get("needs_blood"):
+        return "specialised"
+    if state.get("needs_cross_source") and state.get("needs_user_uploaded"):
+        return "specialised"
+    return "retrieve_context"
+
+
+def specialised_turn(state: ConversationState) -> dict:
+    """Deterministic early replies. No answer model."""
+    from app.pipeline.specialised_turns import early_reply
+
+    prepared = state.get("prepared")
+    plan = getattr(prepared, "plan", None)
+    intent = state.get("intent")
+    if intent == "casual_conversation":
+        kind = "casual"
+    elif intent == "ambiguous_clarification":
+        kind = "clarification"
+    elif state.get("needs_cross_source"):
+        kind = "cross_source_choice"
+    else:
+        kind = "document_missing"
+    answer = early_reply(
+        kind=kind,
+        message=state.get("message") or "",
+        plan=plan,
+        semantic=getattr(prepared, "semantic", None),
+        jev_trace=getattr(prepared, "jev_trace", None),
+    )
+    return {
+        "answer": answer,
+        "graph_status": "specialised",
+        "llm_called": False,
+        "llm_mode": "casual" if kind == "casual" else "none",
+        "persisted": False,
+        "node_visits": [*(state.get("node_visits") or []), "specialised"],
+    }
 
 
 def _after_retrieve(state: ConversationState) -> str:
@@ -262,23 +323,26 @@ def persist_conversation(state: ConversationState) -> dict:
     """Write the validated turn once. Generation is not repeated if this fails."""
     from app.db.repositories import ConversationRepository
     from app.pipeline.conversation_title import conversation_title
-    from app.pipeline.turn_persistence import save_ordinary_turn
-
     db = state.get("runtime_db")
     principal = state.get("runtime_principal")
     if db is None or principal is None or not state.get("answer"):
         return {"persisted": False, "node_visits": [*(state.get("node_visits") or []), "persist"]}
     repo = ConversationRepository(db)
     conversation = repo.create(principal.subject_id, title=conversation_title(state.get("message") or ""))
-    save_ordinary_turn(
-        repo,
-        conversation,
-        user_content=state.get("message") or "",
-        assistant_content=state.get("answer") or "",
-        intent=state.get("intent"),
-        topic=state.get("topic"),
-        topic_name=None,
-    )
+    from app.pipeline.turn_persistence import save_exchange, save_ordinary_turn
+
+    if state.get("graph_status") == "specialised":
+        save_exchange(repo, conversation, state.get("message") or "", state.get("answer") or "", state.get("intent"))
+    else:
+        save_ordinary_turn(
+            repo,
+            conversation,
+            user_content=state.get("message") or "",
+            assistant_content=state.get("answer") or "",
+            intent=state.get("intent"),
+            topic=state.get("topic"),
+            topic_name=None,
+        )
     db.commit()
     return {
         "persisted": True,
@@ -289,7 +353,11 @@ def persist_conversation(state: ConversationState) -> dict:
 
 
 def _after_generate(state: ConversationState) -> str:
-    return "persist" if state.get("runtime_persist") and state.get("graph_status") == "validated" else "end"
+    if not state.get("runtime_persist"):
+        return "end"
+    if state.get("graph_status") in {"validated", "specialised"}:
+        return "persist"
+    return "end"
 
 
 def build_chat_graph():
@@ -298,13 +366,19 @@ def build_chat_graph():
     graph.add_node("blocked", blocked)
     graph.add_node("route_and_plan", route_and_plan)
     graph.add_node("join_classifier", join_classifier)
+    graph.add_node("specialised", specialised_turn)
     graph.add_node("retrieve_context", retrieve_context)
     graph.add_node("generate", generate_answer)
     graph.add_node("persist", persist_conversation)
     graph.set_entry_point("local_safety")
     graph.add_conditional_edges("local_safety", _after_safety, {"blocked": "blocked", "route_and_plan": "route_and_plan"})
     graph.add_edge("route_and_plan", "join_classifier")
-    graph.add_conditional_edges("join_classifier", _after_join, {"blocked": "blocked", "retrieve_context": "retrieve_context"})
+    graph.add_conditional_edges(
+        "join_classifier",
+        _after_join,
+        {"blocked": "blocked", "specialised": "specialised", "retrieve_context": "retrieve_context"},
+    )
+    graph.add_conditional_edges("specialised", _after_generate, {"persist": "persist", "end": END})
     graph.add_conditional_edges("retrieve_context", _after_retrieve, {"generate": "generate", "end": END})
     graph.add_edge("blocked", END)
     graph.add_conditional_edges("generate", _after_generate, {"persist": "persist", "end": END})
