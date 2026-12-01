@@ -281,30 +281,37 @@ def review_clinical_output(answer: str, *, plan: QueryPlan, context: HealthConte
     flags.extend(lifestyle_flags)
     out, trend_flags = drop_unsupported_trends(out, context)
     flags.extend(trend_flags)
-    def _soften_cause(match: re.Match) -> str:
-        before = match.string[max(0, match.start() - 60):match.start()]
-        if _NEGATED.search(before):
-            return match.group(0)
-        flags.append("causal_overclaim")
-        return "can be associated with"
-
-    def _remove_score_attribution(match: re.Match) -> str:
-        before = match.string[max(0, match.start() - 40):match.start()]
-        if _NEGATED.search(before):
-            return match.group(0)
-        flags.append("causal_overclaim")
-        return "relate to the same area of health. They are not a confirmed reason for the score"
-
-    out = re.sub(
-        r"\b(?:align with|help explain why|explains why|why the model flagged)\b[^.!?]*",
-        _remove_score_attribution,
-        out,
-        flags=re.I,
+    _SCORE_CAUSE = re.compile(
+        r"\b(?:help explain why|explains why the model|why the model flagged|the model flagged|drove your score|explains your score)\b",
+        re.I,
     )
-    if _CAUSAL.search(out):
-        out = _CAUSAL.sub(_soften_cause, out)
-        if "causal_overclaim" in flags and "does not establish" not in out.lower():
-            out = out.rstrip() + " The available information does not establish this as the cause."
+
+    def _cause_is_denied(sentence: str) -> bool:
+        for match in list(_CAUSAL.finditer(sentence)) + list(_SCORE_CAUSE.finditer(sentence)):
+            before = sentence[max(0, match.start() - 60):match.start()]
+            if _NEGATED.search(before):
+                return True
+        return False
+
+    def _clean_sentence(sentence: str) -> str | None:
+        if _cause_is_denied(sentence):
+            return sentence
+        caused = re.match(r"^(.*?)\bcaused your\b\s+(.+?)[.!?]?$", sentence.strip(), re.I)
+        if caused:
+            flags.append("causal_overclaim")
+            subject = caused.group(1).strip()
+            target = caused.group(2).strip(" .")
+            return f"{subject} can be associated with {target}."
+        if _SCORE_CAUSE.search(sentence) or _CAUSAL.search(sentence):
+            flags.append("causal_overclaim")
+            if _SCORE_CAUSE.search(sentence):
+                return "These findings relate to the same area of health. They are not a confirmed reason for the score."
+            return None
+        return sentence
+
+    sentences = re.split(r"(?<=[.!?])\s+", out.strip())
+    cleaned = [item for item in (_clean_sentence(part) for part in sentences if part.strip()) if item]
+    out = " ".join(cleaned)
     if _BIOAI_DX.search(out) and context.bio_ai_risks:
         flags.append("bio_ai_treated_as_diagnosis")
         out = _BIOAI_DX.sub(_rewrite_unless_negated, out)

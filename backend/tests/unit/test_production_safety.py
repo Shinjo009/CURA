@@ -234,6 +234,14 @@ def test_causality_is_softened():
     assert "causal_overclaim" in attributed_flags
     assert "help explain why" not in attributed.lower()
     assert "not a confirmed reason" in attributed.lower()
+    broken, broken_flags = review_clinical_output(
+        "Insulin moves sugar into cells. This score is based on the available data caused the result and not on those blood measurements.",
+        plan=plan,
+        context=ctx,
+    )
+    assert "causal_overclaim" in broken_flags
+    assert "can be associated with and" not in broken.lower()
+    assert "Insulin moves sugar" in broken
 
 
 def test_over_refusal_alt_definition():

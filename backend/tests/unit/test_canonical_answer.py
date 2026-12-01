@@ -52,7 +52,7 @@ def test_crp_follow_ups_drop_hba1c_from_either_source():
 
 
 def test_personal_prompt_follow_up_rules_agree():
-    assert "Generate up to four" in HOUSE_CORE
+    assert "put 2 to 4" in HOUSE_CORE
     assert "The whole answer is bullets" not in HOUSE_CORE
 
 

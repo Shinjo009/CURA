@@ -43,7 +43,7 @@ class PromptBuilder:
                 evidence_block = f"ANSWER EVIDENCE JSON:\n{compact_json(evidence.payload())}\n"
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                "Write the entire answer in English. Keep every verified number exact. Explain medical terms in everyday words. For an explanation, do not open with the score or the date.\n"
+                "Write the entire answer in English. Keep every verified number exact. Use the display name supplied in the evidence, without adding a technical name in brackets. If they asked for a value, score or classification, state that result and its category first. If they asked what something means, explain it in everyday words and then connect their result.\n"
                 "VERIFIED PATIENT EVIDENCE is the only source of this member's measurements and scores; add no other value. "
                 "Answer the task's response type only. "
                 "Each entry under missing has a status. NOT_PRESENT means the report was checked and does not include it: say so only if the "
@@ -82,7 +82,7 @@ class PromptBuilder:
             trace("ANSWER EVIDENCE", **{k: v for k, v in evidence.trace.items() if not isinstance(v, list)})
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                "Write the entire answer in English. Keep every verified number exact. Explain medical terms in everyday words. For an explanation, do not open with the score or the date.\n"
+                "Write the entire answer in English. Keep every verified number exact. Use the display name supplied in the evidence, without adding a technical name in brackets. If they asked for a value, score or classification, state that result and its category first. If they asked what something means, explain it in everyday words and then connect their result.\n"
                 "ANSWER EVIDENCE was selected from the member's full record for this question. Facts that are not "
                 "listed were left out on purpose: do not mention, guess or ask about them.\n"
                 "SOURCE BOUNDARIES: each fact carries its source. Measured blood results are the only lab values. "
@@ -114,7 +114,7 @@ class PromptBuilder:
             # follow-up turns share a long prefix that providers can cache (plan 6, lever 3).
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                "Write the entire answer in English. Keep every verified number exact. Explain medical terms in everyday words. For an explanation, do not open with the score or the date.\n"
+                "Write the entire answer in English. Keep every verified number exact. Use the display name supplied in the evidence, without adding a technical name in brackets. If they asked for a value, score or classification, state that result and its category first. If they asked what something means, explain it in everyday words and then connect their result.\n"
                 "DISPLAY_ENTITIES were asked for; REASONING_CONTEXT is background, used only when it changes the answer.\n"
                 f"Data source: {context.data_source}\n"
                 + _fact_kind_blocks(context)
@@ -150,7 +150,7 @@ class PromptBuilder:
             personal_context = {} if teach_only else _general_personal_context(context)
             user = (
                 "Mode: GENERAL_HEALTH\n"
-                "Write the entire answer in English. Keep every verified number exact. Explain medical terms in everyday words. For an explanation, do not open with the score or the date.\n"
+                "Write the entire answer in English. Explain the idea in everyday words.\n"
                 + "Answer from the retrieved medical evidence below when present. "
                 "Do not invent personal SuperShyft values. "
                 "Do not name any organization that is not in the retrieved evidence. "
@@ -421,10 +421,9 @@ def _clinical_brief_block(context: HealthContext, user_message: str) -> str:
     return (
         "CLINICAL EVIDENCE BRIEF JSON:\n"
         f"{compact_json(brief)}\n"
-        "Explain this brief: what each finding is, then what the pattern may suggest and what cannot be concluded. "
-        "Do not stop at 'outside the expected range'. Name no condition the facts do not support. "
-        "Lead with the most important guideline_note, if any, in plain words, including when to see a doctor. "
-        "If every result is in range, say so. These are lab measurements, never risk estimates.\n"
+        "Use this brief for the measured results. Name no condition the facts do not support. "
+        "Include an important guideline_note in plain words when one is supplied. "
+        "These are lab measurements, never risk estimates.\n"
     )
 
 
@@ -654,14 +653,8 @@ def _metabolic_age_opening(message: str) -> str:
     if not re.search(r"\b(what does|say about|mean|means|health)\b", message or "", re.I):
         return ""
     return (
-        "Metabolic age is an age-based estimate, not a disease risk score. Do not attach the generic Bio-AI risk-score disclaimer to it. "
-        "Use metabolic_comparison in the evidence for the ages, the difference, the direction and the assessment date. "
-        "When both ages are supplied, state them after the everyday explanation. Do not open with the number. "
-        "If this idea has not already been explained, say in everyday words that the body turns food into energy, manages blood sugar and handles fats, and that this is metabolic health. "
-        "It is not how fast someone burns calories. Then interpret their comparison and connect only the most relevant supplied measurements and habits in a short narrative, not a list. "
-        "Acknowledge an existing healthy habit before suggesting a meaningful improvement. A higher age is not accelerated ageing. A lower age does not prove the organs are younger. "
-        "The actual age is an estimate when the note says so. Do not claim a blood result or habit caused the metabolic age. "
-        "Use only the supplied measurements, risks and habits, and do not ask for a value that is already in the evidence.\n"
+        "Metabolic age is an age estimate, not a disease score and not a lifespan. Use metabolic_comparison for the ages and the direction. "
+        "When both ages are supplied, include them. Do not claim a blood result or habit caused the metabolic age.\n"
     )
 
 
@@ -727,17 +720,47 @@ def _bio_ai_opening(message: str, context: HealthContext | None = None) -> str:
     """Shared Bio-AI briefing. Attached only when the question is about a Bio-AI assessment."""
     if not _question_is_about_bio_ai(message, context):
         return ""
-    return (
-        "BIO-AI CONTEXT: When explaining an assessment, first say what it relates to and, where helpful, what happens in the body. "
-        "Then connect that to the supplied score and classification. For a direct score lookup, give the score immediately. "
-        "A score estimates risk. It is not a diagnosis or a percentage chance. A score of 60 does not mean a 60% chance. Say this once. "
-        "Do not add lifestyle advice, extra measurements or tests unless the question asks. "
-        "Call the assessment by the display name in the evidence. "
-        "Do not say a measured result explains why the model produced the score unless a confirmed contributor is supplied. "
-        "Metabolic age is an age estimate, not a disease score. State both ages when both are supplied. "
-        "On a follow-up, continue the same assessment. never mention absent ones. "
-        "Do not say every other assessment is healthy, or that a low score means the organs are healthy. "
+    asked_for_score = bool(
+        re.search(r"\bwhat is my\b", message or "", re.I)
+        and re.search(r"\bscore\b", message or "", re.I)
+        and not re.search(r"\b(?:mean|means|explain)\b", message or "", re.I)
     )
+    verified = _verified_score_line(message, context) if asked_for_score else ""
+    return (
+        "BIO-AI CONTEXT: This question is about the assessment in the evidence. Use its display name. "
+        + (verified or "If they asked for the score, state the score and classification in the first sentence. ")
+        + "If they asked what it means, explain the idea and then their result. "
+        "A measured result and the score can relate to the same area. Do not say a measurement is why the model produced the score unless a confirmed contributor is supplied. "
+        "On a follow-up, stay with this assessment. "
+    )
+
+
+def _verified_score_line(message: str, context: HealthContext | None) -> str:
+    """The one result a direct score question must not lose inside the evidence JSON."""
+    risks = list(getattr(context, "bio_ai_risks", None) or [])
+    if not risks:
+        return ""
+    chosen = risks[0]
+    try:
+        from app.pipeline.intent import extract_topics
+
+        _markers, codes = extract_topics(message or "")
+        if codes:
+            for risk in risks:
+                if getattr(risk, "code", None) in codes:
+                    chosen = risk
+                    break
+    except Exception:
+        pass
+    score = getattr(chosen, "score", None)
+    if score is None:
+        return ""
+    from app.biomarkers.medical_registry import user_facing_risk_name
+
+    name = user_facing_risk_name(getattr(chosen, "code", None), getattr(chosen, "name", None))
+    category = getattr(chosen, "status", None)
+    category = getattr(category, "value", category)
+    return f"State this first: {name}, score {score}, classification {category}. "
 
 
 def _question_is_about_bio_ai(message: str, context: HealthContext | None) -> bool:

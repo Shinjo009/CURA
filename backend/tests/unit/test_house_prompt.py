@@ -70,8 +70,8 @@ def test_house_prompt_carries_the_voice_and_no_brevity_caps(house, message):
 
 def test_house_follow_up_instruction_is_natural_and_capped_at_four(house):
     system, _user = _build("What does my HbA1c mean?")
-    assert "Generate up to four" in system
-    assert "First-person, neutral" in system
+    assert "put 2 to 4" in system
+    assert "written as the user would ask" in system
 
 
 def test_house_variant_raises_the_structured_answer_temperature(house):
@@ -113,8 +113,8 @@ def test_house_prompt_carries_the_safety_and_bio_ai_rules():
 
 
 def test_house_follow_ups_stay_relevant_and_personal():
-    assert "Generate up to four" in HOUSE_CORE
-    assert "First-person, neutral" in HOUSE_CORE
+    assert "put 2 to 4" in HOUSE_CORE
+    assert "written as the user would ask" in HOUSE_CORE
     assert "evidence IDs" in HOUSE_CORE
 
 

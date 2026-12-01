@@ -22,7 +22,6 @@ def test_explanation_uses_one_band_and_skips_everyday_steps():
     assert "150 minutes" not in joined
     assert "reported risk band" in joined
     assert "very high risk" not in joined
-    assert "what happens in the body" in joined
 
 
 def test_factor_question_includes_attribution_limit():
