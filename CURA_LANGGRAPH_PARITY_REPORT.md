@@ -139,3 +139,24 @@ Regression after the merge: 2294 passed, 4 skipped with the flag on, and 2294 pa
 - A scripted multi-turn live conversation was not compared turn by turn. Single-turn live prompts matched on input tokens. Multi-turn state parity with the model disabled is already in the suite.
 - Wire disconnect and concurrent members were covered by the existing suite, not by a new load run.
 - Production activation stays off.
+
+## Freeze at 58b4811
+
+Module merging and directory moves stop here. Pipeline modules: 117. Backend Python files: 542. `.env` stays untracked. Rollback refs still peel to `2b836e9` and `70fbafd`.
+
+Final suites: 2301 passed, 4 skipped with LangGraph enabled, and 2301 passed, 4 skipped with it disabled. Frontend: 155 passed, typecheck clean, production build clean, API contract check clean. Library structural validation passed for 330 entries. Readiness blockers remain, so that pass is not clinical approval.
+
+API checks in `tests/unit/test_graph_stream_reliability.py`, with the flag on:
+
+- Closing an SSE client while the turn is in progress leaves the worker holding capacity, then one user message, one assistant message, and one evaluation.
+- Replaying the same idempotency key returns `cache_hit` and does not write another pair. Fetching the conversation returns that same pair.
+- A stream that times out reports `TIMEOUT`, releases capacity, and does not write a second pair. The test client closes its loop when the event generator returns, so that case checks cleanup rather than a live socket.
+- A failed model still returns the existing unavailable-data answer as one turn.
+- A failed message write returns 500 and leaves no messages.
+- Two members asking at once do not receive each other's answers.
+
+Product behaviour for blood reports, Bio-AI, education, nutrition, questionnaires, comparisons, relationships, metabolic age, memory, follow-ups, language, Explore My Health, biomarker pages, voice, uploaded PDFs, history, evidence, and emergency handling stays covered by the existing regression suite and the synthetic profiles `demo-user-001`, `eval-user-contrast`, `eval-user-iron`, and `eval-user-metabolic`. No new live-model sweep was run for this freeze. The earlier live comparison remains in the table above: input tokens matched, output wording did not, and that difference is expected.
+
+Structural library validation is not clinical readiness. Readiness blockers stay open.
+
+Activation remains blocked until someone explicitly approves production `LANGGRAPH_NON_DOCUMENT=true`. Staging can use the development flag. Rollback criteria are in `CURA_ARCHITECTURE.md`.

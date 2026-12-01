@@ -113,3 +113,27 @@ git switch -c restore-langgraph-verified cura-2.0-langgraph-verified
 ```
 
 Native-only rollback remains `cura-2.0-pre-langgraph` and `backup/cura-2.0-native`. Do not move those refs.
+
+## Activation
+
+`langgraph_non_document` is false in `backend/app/core/config.py`. That is the production setting. Do not turn it on in production without an explicit approval.
+
+| Environment | Setting |
+|---|---|
+| Development | `LANGGRAPH_NON_DOCUMENT=true` and `ENABLE_LLM=true` in `backend/.env`, using the existing OpenRouter key |
+| Staging | The same two variables in the staging process environment, after this baseline is deployed |
+| Production | Leave `LANGGRAPH_NON_DOCUMENT` unset or false |
+
+The graph nodes stay `local_safety`, `blocked`, `route_and_plan`, `join_classifier`, `specialised`, `source_execution`, `retrieve_context`, `generate`, and `persist`. Uploaded PDFs stay on the native path.
+
+Watch these after a staging enablement, and roll back to `cura-2.0-langgraph-verified` if any of them move:
+
+- Chat error rate and `LLM_UNAVAILABLE` responses.
+- Answer latency against the native path.
+- Model calls per turn, and input, output, and cached tokens.
+- Persistence errors and duplicate user/assistant pairs.
+- Emergency and safety-flag replies.
+- One member's marker values appearing in another member's answer.
+- Streams that stay open past the request timeout or emit two `complete` events.
+
+Medical library structural validation is separate from clinical readiness. A structural pass does not clear the readiness blockers.
