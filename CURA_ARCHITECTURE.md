@@ -124,7 +124,7 @@ A closed or timed-out stream does not free `chat_capacity` until the worker fini
 |---|---|
 | Development | `LANGGRAPH_NON_DOCUMENT=true` and `ENABLE_LLM=true` in `backend/.env`, using the existing OpenRouter key |
 | Staging | The same two variables in the staging process environment, after this baseline is deployed |
-| Production | Leave `LANGGRAPH_NON_DOCUMENT` unset or false |
+| Production | Approved, not applied. This repository builds an image in CI and does not deploy it. `langgraph_non_document` stays false until a host sets `LANGGRAPH_NON_DOCUMENT=true`. Rollback is that variable set to false. |
 
 The graph nodes stay `local_safety`, `blocked`, `route_and_plan`, `join_classifier`, `specialised`, `source_execution`, `retrieve_context`, `generate`, and `persist`. Uploaded PDFs stay on the native path.
 

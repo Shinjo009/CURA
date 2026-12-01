@@ -11,7 +11,7 @@ OpenRouter only. There is no Qwen/Ollama/local fallback.
 
 Ordinary chat shows the model's Markdown, validated follow-up questions (up to four),
 sources, and safety handling. The answer model uses the house system prompt.
-Chat orchestration is `ChatService`. Non-document turns can use LangGraph when `LANGGRAPH_NON_DOCUMENT` is set. Production leaves that flag off. See [CURA_ARCHITECTURE.md](CURA_ARCHITECTURE.md).
+Chat orchestration is `ChatService`. Non-document turns use LangGraph when `LANGGRAPH_NON_DOCUMENT` is set. That flag is approved for production, but this repository does not deploy a host, so the code default stays off until the process environment sets it. See [CURA_ARCHITECTURE.md](CURA_ARCHITECTURE.md).
 
 ## Layout
 
