@@ -38,3 +38,15 @@ evaluation/cura_patient_250/private/
 backend/.prompt_debug/
 .prompt_debug/
 backend/data/nutrition/
+
+# Local evaluation script outputs
+trace_*.json
+trace_*.md
+ux_trace.json
+semantic_examples.json
+semantic_examples.md
+model_routing_report.json
+model_routing_report.md
+latency_suite_results.json
+prompt_audit.json
+prompt_audit.md
