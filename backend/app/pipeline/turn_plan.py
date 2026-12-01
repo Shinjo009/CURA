@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from app.contracts.common import AnswerModelTier, IntentType, KnowledgeScope
 from app.pipeline.conversation_state import ConversationStateResolver
-from app.pipeline.indic_terms import canonicalize_biomarker_terms
+from app.pipeline.language import canonicalize_biomarker_terms
 from app.pipeline.semantic_plan import build_semantic_plan
 from app.pipeline.evidence_planner import reconcile_query_plan
 from app.contracts.context_ref import ContextRef

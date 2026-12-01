@@ -137,7 +137,7 @@ def test_follow_up_cap_is_four_and_medication_is_still_rejected():
     from app.contracts.chat import ChatMeta, ChatResponse
     from app.contracts.followup import FollowUpSuggestion
     from app.pipeline.followup_generator import FollowUpBrief, valid_question
-    from app.pipeline.visible_output import finalize_response
+    from app.pipeline.markdown_tidy import finalize_response
 
     response = ChatResponse(
         conversation_id="c",

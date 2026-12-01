@@ -30,7 +30,7 @@ from app.pipeline.health_topics import (
     is_behavioural_only,
     questionnaire_keys_for,
 )
-from app.pipeline.questionnaire_relevance import (
+from app.pipeline.questionnaire_topics import (
     LEVER,
     SUPPORTIVE,
     QuestionnaireSelection,

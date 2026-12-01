@@ -15,7 +15,7 @@ from app.contracts.common import IntentType, KnowledgeScope
 from app.contracts.query import QueryPlan
 from app.contracts.unified_health import ActionItem, CategoryDetail, CategoryStory, Finding, SelfReportedFactor
 from app.pipeline.health_domains import canonicalize_entity
-from app.pipeline.questionnaire_relevance import LABELS, LEVER, relevant_questionnaire_keys, stance_for
+from app.pipeline.questionnaire_topics import LABELS, LEVER, relevant_questionnaire_keys, stance_for
 
 logger = logging.getLogger("cura.unified")
 

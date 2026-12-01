@@ -5,7 +5,7 @@ Verified checkpoint: tag `cura-2.0-langgraph-verified` and branch `backup/cura-2
 ## Repository
 
 - `backend/app/api` — HTTP routes. Auth, consent, rate limits, and capacity stay here.
-- `backend/app/pipeline` — planning, retrieval, answers, validation, persistence.
+- `backend/app/pipeline` — one package. Planning, context, generation, validation, and persistence cross-import, so they stay in this directory. `module_inventory.py` records which file owns which responsibility. Subpackages were not added.
 - `backend/app/orchestration` — LangGraph state and the non-document graph.
 `stages.py` is gone. Routing lives on `RouteStage` in `turn_plan.py`. The local safety check lives on `SafetyStage` in `safety_gate.py`.
 - `backend/app/llm` — OpenRouter client and model registry.
@@ -83,9 +83,24 @@ cd backend && PYTHONPATH=.:.. .venv/bin/python -m pytest tests -q --tb=line
 
 `tests/conftest.py` turns `langgraph_non_document` on for the suite. To run the suite on the native path, set that assignment false for the run and restore it. Frontend: `tsc --noEmit`, `npm test`, `npm run build`, `npm run check:api`.
 
-## Adding a behaviour
+## Where to change behaviour
 
-Change the shared function both paths call (`turn_plan`, `turn_context`, `answer_generation`, `response_preparation`, `turn_persistence`). Do not add a second answer client or a second system prompt. Document turns stay in `document_execution.py`.
+Both paths call the same functions. Do not add a second answer client or a second system prompt.
+
+| Change | File |
+|---|---|
+| Intent or routing | `turn_plan.py`, `execution_path.py`, `intent.py` |
+| Personal health context | `turn_context.py`, `context_builder.py`, `personalization_context.py` |
+| Model configuration | `app/llm` and `app/core/config.py` |
+| System prompt | `prompt_modules.py` (`HOUSE_CORE`) |
+| Follow-up questions | `followup_generator.py` |
+| Clinical safety | `safety_gate.py`, `safety.py`, `clinical_postcheck.py` |
+| Response formatting | `response_preparation.py`, `markdown_tidy.py`, `answer_shape.py` |
+| Conversation memory | `conversation_state.py` |
+| Uploaded documents | `document_execution.py`, `document_context.py` |
+| Evaluation and debugging | `evaluation_record.py`, `observability.py` |
+
+Longitudinal calculations live in `baselines.py`. Recommendations live in `recommendation_engine.py`. Translation stays in `translation.py` so the planner does not import the HTTP client. Provider reads stay in `health_gateway.py`.
 
 ## Debugging a turn
 

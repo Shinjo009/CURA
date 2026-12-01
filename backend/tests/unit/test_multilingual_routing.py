@@ -12,7 +12,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.pipeline.indic_terms import canonicalize_biomarker_terms
+from app.pipeline.language import canonicalize_biomarker_terms
 from app.pipeline.language import normalize_for_intent
 from app.routing.jev_router import resolve_plan
 

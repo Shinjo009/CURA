@@ -58,7 +58,7 @@ from app.pipeline.context_builder import ContextBuilder
 from app.core import perf
 from app.pipeline.urgency_guard import strip_unsupported_urgency
 from app.pipeline.semantic_blocks import build_semantic_response
-from app.pipeline.visible_output import finalize_response
+from app.pipeline.markdown_tidy import finalize_response
 from app.pipeline.response_mode import apply_response_mode, plain_answer
 from app.pipeline.prompt_builder import PromptBuilder
 from app.pipeline.reasoning import ReasoningService
@@ -320,7 +320,7 @@ class ChatService:
         answer = pre_safety.answer or "I can't help with that request."
         urgent = getattr(pre_safety, "category", None) in {"emergency", "self_harm"}
         block_intent = SAFETY_ESCALATION_INTENT if urgent else "safety_block"
-        from app.pipeline.turn_persistence import save_exchange
+        from app.pipeline.conversation_state import save_exchange
 
         save_exchange(self.repo, conv, payload.message, answer, block_intent)
         eval_turn["conv"] = conv
@@ -547,7 +547,7 @@ class ChatService:
 
         clarify = ambiguous_referent_question(conv_state, conv)
         if clarify and conv is not None:
-            from app.pipeline.turn_persistence import save_exchange
+            from app.pipeline.conversation_state import save_exchange
 
             save_exchange(self.repo, conv, payload.message, clarify, "clarification")
             return ChatResponse(
@@ -758,7 +758,7 @@ class ChatService:
                 )
         if choice.path == "casual":
             from app.pipeline.execution_path import early_reply
-            from app.pipeline.turn_persistence import save_exchange
+            from app.pipeline.conversation_state import save_exchange
 
             answer = early_reply(kind="casual", language=getattr(response_lang, "value", response_lang) or "en")
             save_exchange(self.repo, conv, payload.message, answer, plan.intent.value)
@@ -779,7 +779,7 @@ class ChatService:
             )
         if choice.path == "clarification":
             from app.pipeline.execution_path import early_reply
-            from app.pipeline.turn_persistence import save_exchange
+            from app.pipeline.conversation_state import save_exchange
 
             question = early_reply(kind="clarification", message=payload.message, plan=plan, semantic=semantic, jev_trace=jev_trace)
             save_exchange(self.repo, conv, payload.message, question, plan.intent.value)
@@ -816,7 +816,7 @@ class ChatService:
             )
         if choice.path == "early_reply":
             from app.pipeline.execution_path import early_reply
-            from app.pipeline.turn_persistence import save_exchange
+            from app.pipeline.conversation_state import save_exchange
 
             answer = early_reply(kind=choice.reply_kind, plan=plan)
             save_exchange(self.repo, conv, payload.message, answer, plan.intent.value)
@@ -841,7 +841,7 @@ class ChatService:
             if blocked is not None:
                 return blocked
             from app.pipeline.document_execution import explain_uploaded_documents
-            from app.pipeline.turn_persistence import save_exchange
+            from app.pipeline.conversation_state import save_exchange
 
             resolved = list(attached_ids or plan.document_ids or payload.document_ids or [])
             outcome = explain_uploaded_documents(
@@ -1088,7 +1088,7 @@ class ChatService:
         safety_caution = prepared_response.safety_caution
 
 
-        from app.pipeline.turn_persistence import apply_conversation_state, save_ordinary_turn
+        from app.pipeline.conversation_state import apply_conversation_state, save_ordinary_turn
 
         user_message, assistant_message = save_ordinary_turn(
             self.repo,
@@ -1316,7 +1316,7 @@ class ChatService:
         budget=None,
     ):
         from app.pipeline.cross_source_execution import run_cross_source
-        from app.pipeline.turn_persistence import save_exchange
+        from app.pipeline.conversation_state import save_exchange
 
         outcome = run_cross_source(
             self.db,

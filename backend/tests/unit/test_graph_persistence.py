@@ -2,7 +2,7 @@
 
 from app.auth.models import AuthenticatedPrincipal
 from app.core.config import settings
-from app.db.models import Message
+from app.db.models import Conversation, Message
 from app.db.repositories import ConversationRepository
 from app.db.session import SessionLocal
 from app.orchestration.graph import invoke_chat_graph
@@ -54,3 +54,40 @@ def test_graph_does_not_write_unless_persistence_is_requested(monkeypatch):
     finally:
         after.close()
     _ = ConversationRepository
+
+
+def test_persistence_failure_does_not_retry_generation(monkeypatch):
+    monkeypatch.setattr(settings, "jev_enabled", False)
+    monkeypatch.setattr(settings, "enable_llm", False)
+    calls = {"writes": 0}
+
+    def fail_turn(self, conversation, **kwargs):
+        calls["writes"] += 1
+        raise RuntimeError("persistence failed")
+
+    monkeypatch.setattr("app.db.repositories.ConversationRepository.add_turn_messages", fail_turn)
+    db = SessionLocal()
+    try:
+        try:
+            invoke_chat_graph(
+                "What is diabetes?",
+                principal=AuthenticatedPrincipal(subject_id="persist-fail-user"),
+                builder=ContextBuilder(build_registry()),
+                db=db,
+                persist=True,
+            )
+            raised = False
+        except RuntimeError as exc:
+            raised = str(exc) == "persistence failed"
+        written = (
+            db.query(Message)
+            .join(Conversation, Message.conversation_id == Conversation.id)
+            .filter(Conversation.subject_id == "persist-fail-user")
+            .count()
+        )
+    finally:
+        db.rollback()
+        db.close()
+    assert raised is True
+    assert calls["writes"] == 1
+    assert written == 0

@@ -14,7 +14,7 @@ from app.pipeline.evidence_planner import reconcile_query_plan
 from app.pipeline.prompt_modules import HOUSE_CORE
 from app.pipeline.query_planner import build_query_plan
 from app.pipeline.semantic_plan import build_semantic_plan
-from app.pipeline.visible_output import clean_text, remove_em_dashes
+from app.pipeline.markdown_tidy import clean_text, remove_em_dashes
 
 client = TestClient(app)
 USER = "eval-user-companion"

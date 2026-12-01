@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from app.pipeline.indic_terms import canonicalize_biomarker_terms
+from app.pipeline.language import canonicalize_biomarker_terms
 from app.pipeline.query_planner import build_query_plan
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "language_parallel_eval.json"

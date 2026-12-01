@@ -18,7 +18,7 @@ import re
 from collections import Counter
 from typing import Protocol
 
-from app.pipeline.indic_terms import english_names_for_localized_terms, latinize_spelled_abbreviations
+from app.pipeline.language import english_names_for_localized_terms, latinize_spelled_abbreviations
 from app.pipeline.lab_parameters import match_lab_keys
 from app.retrieval.medical import BIO_AI_EXPLAINER, MedicalEvidenceDoc, active_corpus, any_bio_ai_anchor
 

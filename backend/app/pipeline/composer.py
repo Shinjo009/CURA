@@ -442,7 +442,7 @@ class ResponseComposer:
                     "so I would not suggest changing anything based on this report alone."
                 )
                 presentation.summary = text
-        from app.pipeline.presentation_policy import apply_presentation_policy
+        from app.pipeline.answer_shape import apply_presentation_policy
 
         from app.pipeline.answer_shape import omit_duplicate_closing_offer
 

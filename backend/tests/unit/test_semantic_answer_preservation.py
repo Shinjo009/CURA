@@ -9,7 +9,7 @@ from app.contracts.followup import FollowUpSuggestion
 from app.contracts.health_context import Comparison, HealthContext
 from app.pipeline.followup_generator import FollowUpBrief, valid_question
 from app.pipeline.semantic_blocks import build_semantic_response
-from app.pipeline.visible_output import finalize_response
+from app.pipeline.markdown_tidy import finalize_response
 
 LONG = (
     "## Blood sugar\n\n"

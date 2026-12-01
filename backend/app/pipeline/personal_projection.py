@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from app.pipeline.questionnaire_relevance import relevant_questionnaire_keys
+from app.pipeline.questionnaire_topics import relevant_questionnaire_keys
 
 # Which lifestyle field answers which questionnaire keys.
 _FIELD_KEYS: dict[str, tuple[str, ...]] = {

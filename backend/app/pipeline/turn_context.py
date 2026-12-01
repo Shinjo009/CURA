@@ -18,7 +18,7 @@ from app.core.config import settings
 from app.core.errors import ProviderUnavailableError
 from integrations.supershyft.db import DB_PROVIDER_NOT_CALLED
 from app.pipeline.context_merger import ContextMerger
-from app.pipeline.questionnaire_relevance import should_enrich_with_questionnaire
+from app.pipeline.questionnaire_topics import should_enrich_with_questionnaire
 
 _MY_LAB_ACTION = re.compile(
     r"\b(?:how (?:can|do|should) i|what (?:can|should) i do to|ways? to|tips? to)\b.*\b(?:lower|reduce|raise|"

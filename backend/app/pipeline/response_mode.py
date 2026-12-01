@@ -39,7 +39,7 @@ from app.pipeline.markdown_tidy import (
     tidy_markdown,
 )
 from app.pipeline.presentation import prefer_report_range, sanitize_internal_ids
-from app.pipeline.visible_output import remove_em_dashes
+from app.pipeline.markdown_tidy import remove_em_dashes
 
 
 def response_mode() -> str:

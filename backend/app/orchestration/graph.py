@@ -77,7 +77,7 @@ def blocked(state: ConversationState) -> dict:
     if state.get("runtime_persist") and state.get("runtime_db") is not None and state.get("runtime_principal") is not None:
         from app.db.repositories import ConversationRepository
         from app.pipeline.conversation_state import conversation_title
-        from app.pipeline.turn_persistence import save_exchange
+        from app.pipeline.conversation_state import save_exchange
 
         repo = ConversationRepository(state["runtime_db"])
         conversation = repo.create(state["runtime_principal"].subject_id, title=conversation_title(state.get("message") or ""))
@@ -549,7 +549,7 @@ def persist_conversation(state: ConversationState) -> dict:
         conversation = repo.get_for_subject(state["runtime_conversation_id"], principal.subject_id)
     else:
         conversation = repo.create(principal.subject_id, title=conversation_title(state.get("message") or ""))
-    from app.pipeline.turn_persistence import save_exchange, save_ordinary_turn
+    from app.pipeline.conversation_state import save_exchange, save_ordinary_turn
 
     message_ids = {}
     if state.get("graph_status") in {"specialised", "document", "cross_source", "provider_unavailable"}:
@@ -575,7 +575,7 @@ def persist_conversation(state: ConversationState) -> dict:
     bundle = state.get("turn_bundle")
     if bundle and bundle.get("conv_state") is not None and bundle.get("experience") is not None:
         from app.memory.conversation import FollowUpMemory
-        from app.pipeline.turn_persistence import apply_conversation_state
+        from app.pipeline.conversation_state import apply_conversation_state
 
         apply_conversation_state(
             repo,

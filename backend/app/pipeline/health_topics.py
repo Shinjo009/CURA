@@ -208,7 +208,7 @@ def extract_topics(message: str, *, conversation_entities: list[str] | None = No
 
 def questionnaire_keys_for(topics: TopicMatch, *, limit: int = 8) -> list[str]:
     """Questionnaire fields that could change an answer about these topics."""
-    from app.pipeline.questionnaire_relevance import relevant_questionnaire_keys
+    from app.pipeline.questionnaire_topics import relevant_questionnaire_keys
 
     keys: list[str] = []
     for code in topics.concepts:

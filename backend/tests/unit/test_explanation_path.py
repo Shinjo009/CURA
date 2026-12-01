@@ -198,7 +198,7 @@ def test_general_question_does_not_require_personal_data():
 
 
 def test_hindi_explanation_is_not_a_bare_lookup():
-    from app.pipeline.indic_terms import canonicalize_biomarker_terms
+    from app.pipeline.language import canonicalize_biomarker_terms
 
     message = canonicalize_biomarker_terms("मेरा टीएसएच ठीक है क्या?")
     plan = build_query_plan(message)

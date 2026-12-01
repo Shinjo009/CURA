@@ -15,7 +15,7 @@ from app.pipeline.personalization_context import goal_code_from_message
 from app.pipeline.personalization_context import attach_personalization_layer
 from app.pipeline.quiet_mode import decide_quiet
 from app.pipeline.query_planner import build_query_plan
-from app.pipeline.recent_context import extract_recent_context
+from app.pipeline.personalization_context import extract_recent_context
 from app.providers.registry import build_registry
 from fastapi.testclient import TestClient
 

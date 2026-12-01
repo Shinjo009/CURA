@@ -614,7 +614,7 @@ def _questionnaire_rows(plan: QueryPlan, context: HealthContext, message: str) -
         from app.pipeline.query_planner import _personal_lifestyle_theme
 
         if (plan.task_contract or {}).get("response_type") == "PERSONAL_RISK_EXPLANATION" and plan.topic:
-            from app.pipeline.questionnaire_relevance import relevant_questionnaire_keys
+            from app.pipeline.questionnaire_topics import relevant_questionnaire_keys
 
             allowed = set(relevant_questionnaire_keys([plan.topic]))
             if allowed and getattr(answer, "question_key", None) not in allowed:

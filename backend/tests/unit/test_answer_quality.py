@@ -14,10 +14,10 @@ from app.contracts.presentation import PresentedFinding, ResponseMode, Structure
 from app.contracts.questionnaire import QuestionnaireAnswer, QuestionnaireInstance
 from app.pipeline.answer_evidence import BUDGETS, build_answer_evidence, prioritize_findings
 from app.pipeline.context_builder import ContextBuilder
-from app.pipeline.presentation_policy import apply_presentation_policy
+from app.pipeline.answer_shape import apply_presentation_policy
 from app.pipeline.prompt_builder import PromptBuilder
 from app.pipeline.query_planner import build_query_plan
-from app.pipeline.questionnaire_relevance import (
+from app.pipeline.questionnaire_topics import (
     LEVER,
     SUPPORTIVE,
     relevant_questionnaire_keys,

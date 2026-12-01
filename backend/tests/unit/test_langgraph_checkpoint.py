@@ -7,20 +7,32 @@ from app.orchestration.module_inventory import inventory, pipeline_modules
 
 
 def test_pipeline_inventory_covers_every_module():
+    import importlib
+
+    from app.orchestration.module_inventory import BUCKETS, SHARED
+
     rows = inventory()
     names = [row["module"] for row in rows]
-    assert names == pipeline_modules()
-    assert len(names) >= 123
+    on_disk = pipeline_modules()
+    assert names == on_disk
+    assert len(names) == len(set(names))
+    listed = [name for group in BUCKETS.values() for name in group]
+    assert len(listed) == len(set(listed))
+    assert set(listed) == set(on_disk)
+    assert set(SHARED) <= set(on_disk)
     assert all(row["bucket"] != "unassigned" for row in rows)
-    shared = {
-        "safety_gate.py", "turn_plan.py", "turn_context.py", "answer_generation.py",
-        "response_preparation.py", "turn_persistence.py",
-        "document_execution.py", "cross_source_execution.py", "execution_path.py", "observability.py",
-        "evaluation_record.py",
-    }
+    for module, target in SHARED.items():
+        owner = importlib.import_module(f"app.pipeline.{module[:-3]}")
+        assert hasattr(owner, target.split(".", 1)[1])
+    shared = set(SHARED)
     assert all(row["status"] == "NOT_MIGRATED" for row in rows if row["module"] not in shared)
     assert all(row["status"] == "SHARED" for row in rows if row["module"] in shared)
     assert next(row for row in rows if row["module"] == "service.py")["caller_count"] > 0
+    compiled = build_chat_graph()
+    assert set(compiled.nodes) >= {
+        "local_safety", "blocked", "route_and_plan", "join_classifier", "specialised",
+        "source_execution", "retrieve_context", "generate", "persist",
+    }
 
 
 def test_graph_is_not_the_production_path():
