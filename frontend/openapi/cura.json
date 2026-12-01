@@ -277,6 +277,79 @@
         "title": "BioAIRisk",
         "type": "object"
       },
+      "BioAiExpanded": {
+        "description": "Curated expanded Bio-AI card. Wording is copied from the library, not written by a model.",
+        "properties": {
+          "clinical_limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Clinical Limitations",
+            "type": "array"
+          },
+          "definition_question": {
+            "default": "",
+            "title": "Definition Question",
+            "type": "string"
+          },
+          "diagnosis_question": {
+            "default": "",
+            "title": "Diagnosis Question",
+            "type": "string"
+          },
+          "influence_heading": {
+            "default": "What can influence this risk?",
+            "title": "Influence Heading",
+            "type": "string"
+          },
+          "influencing_factors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Influencing Factors",
+            "type": "array"
+          },
+          "influencing_factors_note": {
+            "default": "",
+            "title": "Influencing Factors Note",
+            "type": "string"
+          },
+          "risk_band_limitation": {
+            "default": "",
+            "title": "Risk Band Limitation",
+            "type": "string"
+          },
+          "risk_band_text": {
+            "default": "",
+            "title": "Risk Band Text",
+            "type": "string"
+          },
+          "risk_heading": {
+            "default": "What does my risk mean?",
+            "title": "Risk Heading",
+            "type": "string"
+          },
+          "risk_meaning": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Risk Meaning",
+            "type": "array"
+          },
+          "shared_note": {
+            "default": "",
+            "title": "Shared Note",
+            "type": "string"
+          },
+          "short_description": {
+            "default": "",
+            "title": "Short Description",
+            "type": "string"
+          }
+        },
+        "title": "BioAiExpanded",
+        "type": "object"
+      },
       "BiomarkerResult": {
         "properties": {
           "canonical_id": {
@@ -2958,6 +3031,16 @@
             },
             "title": "Actions",
             "type": "array"
+          },
+          "bio_ai_expanded": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BioAiExpanded"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "body": {
             "default": "",

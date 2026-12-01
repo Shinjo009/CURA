@@ -1,0 +1,1913 @@
+{
+  "schema_version": "proposed",
+  "scope": "Content update for 12 assessments. Existing seven entries retained unchanged; five new educational drafts added. Merge by verified risk_id and preserve all other existing library fields, including Batch 7 content.",
+  "integration_notes": {
+    "risk_band_interpretation": "Map these proposed keys to the exact bands returned by MetSights. Do not derive bands from score thresholds. Render the matching band text followed by risk_meaning.",
+    "risk_id": "The original seven identifiers are retained. The five new identifiers are proposed; verify against the existing registry before merging. Do not create duplicate entries.",
+    "influencing_factors": "General health factors, not verified model inputs. Preserve separately any confirmed personalised factor data.",
+    "clinical_limitations": "Render under diagnosis_question.",
+    "validation": "Educational draft; exact MetSights scoring method, prediction timeframe and model inputs are not verified.",
+    "short_description": "Render under definition_question before the risk-band explanation.",
+    "metabolic_age": "Use the age comparison text only when a valid metabolic age and actual age are available in comparable units. Do not apply disease risk bands or infer thresholds. Preserve any verified MetSights-specific interpretation separately.",
+    "batch_7": "The original Batch 7 educational content was not supplied in this turn. Merge these proposed user-facing fields without deleting other Batch 7 fields; review any overlapping fields before replacement."
+  },
+  "shared_bio_ai_info": "Bio-AI gives you a risk score, not a diagnosis. It does not directly measure whether you have a health condition. A score of 60 does not mean a 60% chance of having or developing a disease.",
+  "entries": [
+    {
+      "risk_id": "cardiac_health",
+      "display_name": "Heart Health",
+      "short_description": "Heart health is about how well your heart pumps blood and how easily blood flows through your blood vessels. Heart disease can affect either of these.",
+      "what_happens_inside_my_body": [
+        "The heart pumps blood through blood vessels to all parts of the body.",
+        "Over time, cholesterol can collect inside artery walls. High blood pressure can also make these vessels stiff.",
+        "When arteries become narrow or blocked, less blood reaches the heart or brain. This can lead to a heart attack or stroke."
+      ],
+      "why_it_matters": [
+        "Heart disease can develop for years without obvious signs. It is a major cause of illness and death.",
+        "Blood pressure, cholesterol, blood sugar and smoking are important risk factors that can be checked or managed."
+      ],
+      "relevant_biomarkers": [
+        "cholesterol_total",
+        "hdl_cholesterol_direct",
+        "ldl_cholesterol_calculated",
+        "apo_b_apolipoprotein_b"
+      ],
+      "relevant_lifestyle_factors": [
+        {
+          "question_id": 13,
+          "relationship_id": "Q13-1",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 14,
+          "relationship_id": "Q14-2",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 15,
+          "relationship_id": "Q15-3",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 16,
+          "relationship_id": "Q16-4",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 17,
+          "relationship_id": "Q17-5",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 41,
+          "relationship_id": "Q41-6",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 19,
+          "relationship_id": "Q19-8",
+          "association": "Alcohol can affect how your liver processes fats and may influence liver tests.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 20,
+          "relationship_id": "Q20-9",
+          "association": "Tobacco smoke can harm your blood vessels and heart.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 34,
+          "relationship_id": "Q34-21",
+          "association": "Foods high in saturated fat can raise LDL cholesterol in your blood.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 35,
+          "relationship_id": "Q35-22",
+          "association": "Foods high in saturated fat can raise LDL cholesterol in your blood.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 38,
+          "relationship_id": "Q38-27",
+          "association": "Blood pressure tells us how strongly blood pushes against the walls of your blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 39,
+          "relationship_id": "Q39-28",
+          "association": "Blood pressure tells us how strongly blood pushes against the walls of your blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        }
+      ],
+      "common_misconceptions": [
+        "A predicted heart risk does not mean you have heart disease.",
+        "Normal cholesterol does not rule out heart risk, because blood pressure, blood sugar, smoking and family history also matter."
+      ],
+      "clinical_limitations": [
+        "Not necessarily. This score cannot tell whether you have heart disease or blocked blood vessels. A doctor can review your blood pressure, blood test results and symptoms and decide if more checks are needed."
+      ],
+      "suggested_questions": [
+        "What does my heart health score mean?",
+        "What does my cholesterol say about my heart health?",
+        "What can I do to protect my heart?",
+        "Should I see a doctor about my heart risk?"
+      ],
+      "source_ids": [
+        "lipids",
+        "life_activity",
+        "life_salt",
+        "life_fat",
+        "life_diet",
+        "who_cvd"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "relevant_biomarker_context": [
+        {
+          "content_key": "WB-001",
+          "reason": "Shows the full amount of cholesterol in your blood.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-002",
+          "reason": "Shows your good cholesterol, which helps clear cholesterol away.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-006",
+          "reason": "Shows your bad cholesterol, the main type that builds up in arteries.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-111",
+          "reason": "Counts the particles that can carry cholesterol into artery walls.",
+          "model_contributor_confirmed": false
+        }
+      ],
+      "evidence_status": "pending_claim_verification",
+      "everyday_support": [
+        "Aim for about 150 minutes of brisk walking or similar activity each week. Regular movement helps blood pressure, cholesterol and blood sugar.",
+        "Cut back on salt, fried foods and packaged snacks, and add vegetables, dal and whole grains. This eating pattern is linked with healthier arteries.",
+        "If you smoke, ask for help to stop. Stopping smoking is one of the biggest single steps for heart health.",
+        "Know your blood pressure and get it checked regularly. High blood pressure often has no symptoms."
+      ],
+      "common_symptoms": [
+        "Early heart disease often has no symptoms.",
+        "Warning signs can include chest pain or pressure, breathlessness, or unusual tiredness on exertion."
+      ],
+      "influencing_factors": [
+        "Blood pressure",
+        "Cholesterol levels",
+        "Blood sugar levels",
+        "Smoking",
+        "How much you move during the day",
+        "Family history of heart disease"
+      ],
+      "influencing_factors_note": "These are common factors that can affect your health. We do not know which of these affected your Bio-AI score.",
+      "diet_and_lifestyle": [
+        "Diets high in salt, saturated fat and processed foods, smoking, inactivity, heavy alcohol use and long-term stress are linked with higher heart risk.",
+        "Diets rich in vegetables, fruit, pulses, whole grains and nuts are linked with lower risk."
+      ],
+      "long_term_implications": [
+        "Untreated risk factors can lead to heart attack, stroke, heart failure and kidney disease over time."
+      ],
+      "when_to_seek_medical_advice": [
+        "Call emergency services for chest pain, pressure or tightness, especially with breathlessness, sweating or pain spreading to the arm, jaw or back.",
+        "Talk to a doctor about an increased or very high predicted risk, especially with high blood pressure, diabetes, high cholesterol or early heart disease in your family."
+      ],
+      "risk_meaning": [
+        "Your heart pumps blood to every part of your body. Over time, fat can build up inside blood vessels and make it harder for blood to flow. This can increase the risk of a heart attack or stroke."
+      ],
+      "not_applicable": {},
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Blood pressure",
+          "how_it_acts": "High pressure strains artery walls and the heart muscle over years."
+        },
+        {
+          "factor": "Cholesterol",
+          "how_it_acts": "LDL and other plaque-forming particles build up in artery walls and narrow them."
+        },
+        {
+          "factor": "Blood sugar and diabetes",
+          "how_it_acts": "High blood sugar damages blood vessels and speeds up artery narrowing."
+        },
+        {
+          "factor": "Smoking",
+          "how_it_acts": "Smoking damages artery linings, makes blood more likely to clot and lowers HDL."
+        },
+        {
+          "factor": "Physical activity",
+          "how_it_acts": "Regular activity lowers blood pressure, improves cholesterol and helps the heart pump efficiently."
+        },
+        {
+          "factor": "Family history",
+          "how_it_acts": "Heart disease in a parent or sibling at a young age raises your own risk."
+        }
+      ],
+      "keeping_healthy": [
+        "Keep doing what protects your heart and blood vessels: regular movement, not smoking, meals built around vegetables, dal and whole grains, and checks of blood pressure, sugar and cholesterol at the interval your doctor suggests."
+      ],
+      "definition_question": "What is heart health?",
+      "risk_band_interpretation": {
+        "healthy": "Your Bio-AI score is in the lower-risk group for heart and blood vessel problems. This does not rule out a health problem.",
+        "increased_risk": "Your Bio-AI score is in the increased-risk group for heart and blood vessel problems. This is an area of your health worth paying attention to.",
+        "high_risk": "Your Bio-AI score is in the high-risk group for heart and blood vessel problems. It is worth taking a closer look at this part of your health.",
+        "very_high_risk": "Your Bio-AI score is in the highest risk group for heart and blood vessel problems. It would be helpful to discuss this part of your health with a doctor."
+      },
+      "diagnosis_question": "Does this mean I have heart disease?"
+    },
+    {
+      "risk_id": "dyslipidemia",
+      "display_name": "Cholesterol Imbalance",
+      "short_description": "Cholesterol imbalance means the levels of certain fats in your blood are too high or too low. Your body needs some of these fats to work properly.",
+      "what_happens_inside_my_body": [
+        "Cholesterol and other fats travel through the blood in tiny particles, including LDL, HDL and VLDL.",
+        "High LDL or triglycerides, or low HDL, are linked to fatty buildup inside arteries.",
+        "This buildup develops slowly and usually causes no symptoms."
+      ],
+      "why_it_matters": [
+        "Unhealthy blood fat levels are an important risk factor for heart attacks and strokes.",
+        "Blood tests can detect these changes. Lifestyle changes and, when needed, medical treatment can help manage them."
+      ],
+      "relevant_biomarkers": [
+        "cholesterol_total",
+        "hdl_cholesterol_direct",
+        "triglycerides",
+        "non_hdl_cholesterol",
+        "ldl_cholesterol_calculated"
+      ],
+      "relevant_lifestyle_factors": [
+        {
+          "question_id": 34,
+          "relationship_id": "Q34-21",
+          "association": "Foods high in saturated fat can raise LDL cholesterol in your blood.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 35,
+          "relationship_id": "Q35-22",
+          "association": "Foods high in saturated fat can raise LDL cholesterol in your blood.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        }
+      ],
+      "common_misconceptions": [
+        "Slim people can have unhealthy cholesterol too, often because of genes.",
+        "A normal total cholesterol does not mean every blood fat is healthy."
+      ],
+      "clinical_limitations": [
+        "Not necessarily. This score does not tell you your actual cholesterol levels. A blood test called a lipid profile measures cholesterol and other fats in your blood."
+      ],
+      "suggested_questions": [
+        "What does my cholesterol imbalance score mean?",
+        "My cholesterol is normal, so why is my predicted risk high?",
+        "Which foods help balance cholesterol?",
+        "Do I need medicine for my cholesterol?"
+      ],
+      "source_ids": [
+        "lipids",
+        "life_fat",
+        "life_diet",
+        "life_activity"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "relevant_biomarker_context": [
+        {
+          "content_key": "WB-001",
+          "reason": "Shows the full amount of cholesterol in your blood.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-002",
+          "reason": "Shows your good cholesterol.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-003",
+          "reason": "Shows triglycerides, the main fat your body stores for energy.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-004",
+          "reason": "Adds up all the cholesterol in particles that can build up in arteries.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-006",
+          "reason": "Shows your bad cholesterol.",
+          "model_contributor_confirmed": false
+        }
+      ],
+      "evidence_status": "pending_claim_verification",
+      "everyday_support": [
+        "Use small amounts of plant oils instead of ghee, butter or vanaspati. This lowers the fats that raise LDL.",
+        "Eat oats, dal, beans, vegetables and fruit daily. Their fibre helps remove cholesterol.",
+        "Cut back on sweets, sugary drinks and alcohol. These raise triglycerides.",
+        "Move for about 30 minutes on most days. Activity lowers triglycerides and can raise HDL."
+      ],
+      "common_symptoms": [
+        "Unhealthy blood fats usually cause no symptoms. Very high triglycerides can occasionally cause tummy pain from an inflamed pancreas."
+      ],
+      "influencing_factors": [
+        "Eating habits",
+        "How much you move during the day",
+        "Body weight",
+        "Blood sugar levels",
+        "Smoking",
+        "Cholesterol problems in the family"
+      ],
+      "influencing_factors_note": "These are common factors that can affect your health. We do not know which of these affected your Bio-AI score.",
+      "diet_and_lifestyle": [
+        "Saturated fat and trans fat raise LDL. Sugar, refined flour and alcohol raise triglycerides.",
+        "Regular activity, soluble fibre and unsaturated plant oils support healthier blood fats."
+      ],
+      "long_term_implications": [
+        "Over years, it raises the chance of heart attack, stroke and narrowed leg arteries."
+      ],
+      "when_to_seek_medical_advice": [
+        "Talk to a doctor about an increased or very high predicted risk, or if your measured LDL or triglycerides are high. Some people need medicine as well as lifestyle changes."
+      ],
+      "risk_meaning": [
+        "Your body needs some cholesterol to work properly. But too much LDL (often called bad cholesterol) can build up inside blood vessels. Over time, this can increase the risk of heart problems."
+      ],
+      "not_applicable": {},
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Foods high in saturated fat",
+          "how_it_acts": "Ghee, butter, cream, fatty meat and fried snacks lead the liver to clear less LDL."
+        },
+        {
+          "factor": "Sugar and refined carbohydrates",
+          "how_it_acts": "Extra sugar and refined flour are turned into triglycerides by the liver."
+        },
+        {
+          "factor": "Body weight",
+          "how_it_acts": "Extra weight, especially around the waist, raises triglycerides and lowers HDL."
+        },
+        {
+          "factor": "Physical activity",
+          "how_it_acts": "Activity raises HDL and lowers triglycerides."
+        },
+        {
+          "factor": "Inherited patterns",
+          "how_it_acts": "Genes shape how your liver makes and clears cholesterol."
+        },
+        {
+          "factor": "Thyroid function",
+          "how_it_acts": "An underactive thyroid slows cholesterol clearance."
+        }
+      ],
+      "keeping_healthy": [
+        "Keep doing what protects your heart and blood vessels: regular movement, not smoking, meals built around vegetables, dal and whole grains, and checks of blood pressure, sugar and cholesterol at the interval your doctor suggests."
+      ],
+      "definition_question": "What is cholesterol imbalance?",
+      "risk_band_interpretation": {
+        "healthy": "Your Bio-AI score is in the lower-risk group for unhealthy cholesterol and blood fat levels. This does not rule out a health problem.",
+        "increased_risk": "Your Bio-AI score is in the increased-risk group for unhealthy cholesterol and blood fat levels. This is an area of your health worth paying attention to.",
+        "high_risk": "Your Bio-AI score is in the high-risk group for unhealthy cholesterol and blood fat levels. It is worth taking a closer look at this part of your health.",
+        "very_high_risk": "Your Bio-AI score is in the highest risk group for unhealthy cholesterol and blood fat levels. It would be helpful to discuss this part of your health with a doctor."
+      },
+      "diagnosis_question": "Does this mean my cholesterol is high?"
+    },
+    {
+      "risk_id": "hypertension",
+      "display_name": "High Blood Pressure",
+      "short_description": "High blood pressure means your blood pushes too hard against the walls of your blood vessels over time.",
+      "what_happens_inside_my_body": [
+        "Blood pressure is the force of blood pushing against artery walls as the heart pumps.",
+        "When pressure stays high, the heart works harder and artery walls can become stiff.",
+        "Over time, high pressure can damage blood vessels in the heart, brain, kidneys and eyes."
+      ],
+      "why_it_matters": [
+        "High blood pressure is common and is a major cause of stroke, heart attack and kidney disease.",
+        "It usually causes no symptoms. Blood pressure readings are needed to detect it."
+      ],
+      "relevant_biomarkers": [
+        "creatinine",
+        "egfr",
+        "potassium"
+      ],
+      "relevant_lifestyle_factors": [
+        {
+          "question_id": 13,
+          "relationship_id": "Q13-1",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 14,
+          "relationship_id": "Q14-2",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 15,
+          "relationship_id": "Q15-3",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 16,
+          "relationship_id": "Q16-4",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 17,
+          "relationship_id": "Q17-5",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 41,
+          "relationship_id": "Q41-6",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 31,
+          "relationship_id": "Q31-20",
+          "association": "Too much sodium in food can raise blood pressure.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 38,
+          "relationship_id": "Q38-27",
+          "association": "Blood pressure tells us how strongly blood pushes against the walls of your blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 39,
+          "relationship_id": "Q39-28",
+          "association": "Blood pressure tells us how strongly blood pushes against the walls of your blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        }
+      ],
+      "common_misconceptions": [
+        "You cannot tell your blood pressure by how you feel.",
+        "Normal kidney blood tests do not rule out high blood pressure."
+      ],
+      "clinical_limitations": [
+        "Not necessarily. This score does not measure your blood pressure. Blood pressure readings can help your doctor find out if it is high."
+      ],
+      "suggested_questions": [
+        "What does my blood pressure risk mean?",
+        "Do I need to check my blood pressure?",
+        "How much salt is too much?",
+        "Can I lower my blood pressure without medicine?"
+      ],
+      "source_ids": [
+        "life_salt",
+        "life_activity",
+        "life_diet",
+        "who_hypertension"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "relevant_biomarker_context": [
+        {
+          "content_key": "WB-025",
+          "reason": "Shows how well your kidneys clear waste. Kidneys and blood pressure affect each other.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-031",
+          "reason": "Estimates how much blood your kidneys filter, which high blood pressure can reduce.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-033",
+          "reason": "Shows potassium, a mineral that helps balance the effect of salt.",
+          "model_contributor_confirmed": false
+        }
+      ],
+      "evidence_status": "pending_claim_verification",
+      "everyday_support": [
+        "Use less salt in cooking and at the table, and cut down on pickles, papads, chips and packaged foods. Less salt is one of the most reliable ways to lower blood pressure.",
+        "Eat more vegetables, fruit and dal. Their potassium helps balance the effect of salt.",
+        "Walk briskly for 30 minutes on most days. Regular activity lowers blood pressure.",
+        "Check your blood pressure at a pharmacy, clinic or at home every few months. It is the only way to know your numbers."
+      ],
+      "common_symptoms": [
+        "Most people have no symptoms.",
+        "Very high blood pressure can cause severe headache, chest pain, breathlessness, vision changes or confusion."
+      ],
+      "influencing_factors": [
+        "Eating too much salt",
+        "Not getting enough exercise",
+        "Extra body weight",
+        "Poor sleep",
+        "High blood pressure in the family",
+        "Getting older"
+      ],
+      "influencing_factors_note": "These are common factors that can affect your health. We do not know which of these affected your Bio-AI score.",
+      "diet_and_lifestyle": [
+        "Eating a lot of salt, carrying extra weight, low activity, heavy alcohol use and poor sleep are linked with higher blood pressure.",
+        "Diets rich in vegetables, fruit, pulses and low-fat dairy, with less salt, can lower it."
+      ],
+      "long_term_implications": [
+        "Untreated high blood pressure raises the chance of stroke, heart attack, heart failure, kidney disease and vision problems."
+      ],
+      "when_to_seek_medical_advice": [
+        "Talk to a doctor if your predicted risk is increased or very high, or if home or clinic readings are often 140/90 or higher.",
+        "Seek emergency care for a very high reading with severe headache, chest pain, weakness on one side, or difficulty speaking."
+      ],
+      "risk_meaning": [
+        "When blood pressure stays high, your heart has to work harder. Over time, this can harm your heart, blood vessels and kidneys."
+      ],
+      "not_applicable": {},
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Salt intake",
+          "how_it_acts": "Salt makes the body hold extra water, which raises pressure; pickles, papad, namkeen and processed foods add a lot."
+        },
+        {
+          "factor": "Body weight",
+          "how_it_acts": "Extra weight makes the heart pump harder."
+        },
+        {
+          "factor": "Physical activity",
+          "how_it_acts": "Regular activity lowers blood pressure over weeks."
+        },
+        {
+          "factor": "Alcohol",
+          "how_it_acts": "Regular drinking raises blood pressure."
+        },
+        {
+          "factor": "Stress and sleep",
+          "how_it_acts": "Ongoing stress and poor sleep keep pressure-raising hormones high."
+        },
+        {
+          "factor": "Age and family history",
+          "how_it_acts": "Arteries stiffen with age, and high blood pressure runs in families."
+        }
+      ],
+      "keeping_healthy": [
+        "Keep salt modest, stay active and check your blood pressure from time to time, because high blood pressure usually causes no symptoms."
+      ],
+      "definition_question": "What is high blood pressure?",
+      "risk_band_interpretation": {
+        "healthy": "Your Bio-AI score is in the lower-risk group for high blood pressure. This does not rule out a health problem.",
+        "increased_risk": "Your Bio-AI score is in the increased-risk group for high blood pressure. This is an area of your health worth paying attention to.",
+        "high_risk": "Your Bio-AI score is in the high-risk group for high blood pressure. It is worth taking a closer look at this part of your health.",
+        "very_high_risk": "Your Bio-AI score is in the highest risk group for high blood pressure. It would be helpful to discuss this part of your health with a doctor."
+      },
+      "diagnosis_question": "Does this mean I have high blood pressure?"
+    },
+    {
+      "risk_id": "nafld",
+      "display_name": "Fatty Liver",
+      "short_description": "Fatty liver is a condition in which too much fat builds up inside your liver.",
+      "what_happens_inside_my_body": [
+        "The liver normally stores some fat. Extra fat can build up when more energy is taken in than used.",
+        "MASLD is the term for liver fat linked to metabolic risk factors, such as extra weight around the waist, high blood sugar, high blood pressure or unhealthy blood fats, when heavy alcohol use is not the cause.",
+        "When liver fat is accompanied by inflammation and damage to liver cells, it is called MASH (formerly NASH). This can lead to scarring over time."
+      ],
+      "why_it_matters": [
+        "Fatty liver is common and often causes no obvious symptoms.",
+        "It is closely linked to type 2 diabetes, high triglycerides and heart disease. Lifestyle changes can help improve early stages."
+      ],
+      "relevant_biomarkers": [
+        "sgpt_alt",
+        "sgot_ast",
+        "triglycerides",
+        "hba1c"
+      ],
+      "relevant_lifestyle_factors": [
+        {
+          "question_id": 27,
+          "relationship_id": "Q27-16",
+          "association": "Foods and drinks with added sugar can add to the sugar and energy your body needs to handle.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 29,
+          "relationship_id": "Q29-17",
+          "association": "Foods and drinks with added sugar can add to the sugar and energy your body needs to handle.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 33,
+          "relationship_id": "Q33-18",
+          "association": "Foods and drinks with added sugar can add to the sugar and energy your body needs to handle.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 2,
+          "relationship_id": "Q2-24",
+          "association": "Body size and fat distribution can provide context for how your body handles energy and sugar.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 3,
+          "relationship_id": "Q3-25",
+          "association": "Body size and fat distribution can provide context for how your body handles energy and sugar.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 5,
+          "relationship_id": "Q5-26",
+          "association": "Body size and fat distribution can provide context for how your body handles energy and sugar.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        }
+      ],
+      "common_misconceptions": [
+        "Fatty liver is not only caused by alcohol. The common form, MASLD, is linked with metabolism, not drinking.",
+        "Normal liver enzymes do not rule out fatty liver.",
+        "Slim people can have fatty liver too, and this is common in South Asians.",
+        "A Healthy band on this prediction does not cancel abnormal liver results you have actually measured."
+      ],
+      "clinical_limitations": [
+        "Not necessarily. This score cannot tell if fat has built up in your liver. A doctor may suggest an ultrasound or other tests to check."
+      ],
+      "suggested_questions": [
+        "What does my fatty liver score mean?",
+        "Can I have fatty liver with normal liver tests?",
+        "What can I do to support my liver health?",
+        "Can fatty liver be reversed?"
+      ],
+      "source_ids": [
+        "life_liver",
+        "niddk_nafld",
+        "liver"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "relevant_biomarker_context": [
+        {
+          "content_key": "WB-017",
+          "reason": "Shows an enzyme that rises when liver cells are under strain.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-016",
+          "reason": "Shows an enzyme from liver and muscle that rises with liver strain.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-003",
+          "reason": "Shows triglycerides, the blood fat that often goes with fatty liver.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-068",
+          "reason": "Shows your average blood sugar, which is closely linked with liver fat.",
+          "model_contributor_confirmed": false
+        }
+      ],
+      "evidence_status": "pending_claim_verification",
+      "everyday_support": [
+        "Cut down on sugary drinks, sweets and maida-based snacks. NIDDK advises limiting simple sugars for fatty liver.",
+        "Aim for gradual weight loss if you carry extra weight. Losing 3 to 5% of body weight can reduce liver fat, and larger losses help more.",
+        "Stay physically active. Activity helps the liver even when weight does not change.",
+        "Keep alcohol low or avoid it. Alcohol adds extra strain on a fatty liver."
+      ],
+      "common_symptoms": [
+        "Most people have no symptoms. Some notice tiredness or discomfort in the upper right tummy."
+      ],
+      "influencing_factors": [
+        "High levels of sugar in the blood",
+        "High levels of certain fats in the blood",
+        "Extra fat around the waist",
+        "Not getting enough exercise",
+        "Eating more food than your body needs"
+      ],
+      "influencing_factors_note": "These are common factors that can affect your health. We do not know which of these affected your Bio-AI score.",
+      "diet_and_lifestyle": [
+        "Sugary drinks, sweets, refined flour and large portions increase liver fat. Alcohol adds further strain.",
+        "Regular activity and gradual weight loss reduce liver fat."
+      ],
+      "long_term_implications": [
+        "In some people, it can progress to liver scarring (fibrosis or cirrhosis) and raises the risk of diabetes and heart disease."
+      ],
+      "when_to_seek_medical_advice": [
+        "Talk to a doctor if your predicted risk is increased or very high, or if liver enzymes are raised. They may suggest an ultrasound or other checks.",
+        "Seek care for yellow eyes or skin, swelling of the tummy or legs, or vomiting blood."
+      ],
+      "risk_meaning": [
+        "Too much fat can build up inside your liver. Over time, this can cause swelling and damage to the liver."
+      ],
+      "not_applicable": {},
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Body weight, especially around the waist",
+          "how_it_acts": "Extra fat around the waist goes with fat building up in the liver."
+        },
+        {
+          "factor": "Insulin resistance or diabetes",
+          "how_it_acts": "When insulin works poorly, the liver stores more fat."
+        },
+        {
+          "factor": "Sugar and refined carbohydrates",
+          "how_it_acts": "NIDDK advises limiting simple sugars and sugary drinks, because extra sugar is turned into fat."
+        },
+        {
+          "factor": "Alcohol",
+          "how_it_acts": "Alcohol adds to liver fat and strain; drinking above low amounts changes how doctors classify fatty liver."
+        },
+        {
+          "factor": "Physical activity",
+          "how_it_acts": "Activity reduces liver fat even when weight does not change."
+        },
+        {
+          "factor": "High triglycerides",
+          "how_it_acts": "High blood triglycerides often go with fat in the liver."
+        }
+      ],
+      "keeping_healthy": [
+        "Keep sugary drinks and alcohol low, stay active and keep a steady waist size. These protect the liver even when results look good."
+      ],
+      "definition_question": "What is fatty liver?",
+      "risk_band_interpretation": {
+        "healthy": "Your Bio-AI score is in the lower-risk group for fatty liver. This does not rule out a health problem.",
+        "increased_risk": "Your Bio-AI score is in the increased-risk group for fatty liver. This is an area of your health worth paying attention to.",
+        "high_risk": "Your Bio-AI score is in the high-risk group for fatty liver. It is worth taking a closer look at this part of your health.",
+        "very_high_risk": "Your Bio-AI score is in the highest risk group for fatty liver. It would be helpful to discuss this part of your health with a doctor."
+      },
+      "diagnosis_question": "Does this mean I have fatty liver?"
+    },
+    {
+      "risk_id": "type_2_diabetes",
+      "display_name": "Type 2 Diabetes",
+      "short_description": "Type 2 diabetes is a condition in which sugar stays too high in your blood because your body cannot control it properly.",
+      "what_happens_inside_my_body": [
+        "Insulin is a hormone that helps sugar move from the blood into cells for energy.",
+        "When cells stop responding well to insulin, less sugar moves into them. This is called insulin resistance.",
+        "The pancreas tries to make more insulin. Over time, it may struggle to keep up, and blood sugar can rise."
+      ],
+      "why_it_matters": [
+        "Type 2 diabetes is common, especially in South Asia, and can develop for years without obvious signs.",
+        "Recognising risk early can help guide changes that may delay or prevent diabetes."
+      ],
+      "relevant_biomarkers": [
+        "fasting_sugar",
+        "hba1c",
+        "fasting_insulin"
+      ],
+      "relevant_lifestyle_factors": [
+        {
+          "question_id": 13,
+          "relationship_id": "Q13-1",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 14,
+          "relationship_id": "Q14-2",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 15,
+          "relationship_id": "Q15-3",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 16,
+          "relationship_id": "Q16-4",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 17,
+          "relationship_id": "Q17-5",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 41,
+          "relationship_id": "Q41-6",
+          "association": "Moving regularly helps your muscles use sugar and supports your heart and blood vessels.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 18,
+          "relationship_id": "Q18-7",
+          "association": "Sleep gives your body time to recover and can affect how it manages sugar.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 27,
+          "relationship_id": "Q27-16",
+          "association": "Foods and drinks with added sugar can add to the sugar and energy your body needs to handle.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 29,
+          "relationship_id": "Q29-17",
+          "association": "Foods and drinks with added sugar can add to the sugar and energy your body needs to handle.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 33,
+          "relationship_id": "Q33-18",
+          "association": "Foods and drinks with added sugar can add to the sugar and energy your body needs to handle.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 2,
+          "relationship_id": "Q2-24",
+          "association": "Body size and fat distribution can provide context for how your body handles energy and sugar.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 3,
+          "relationship_id": "Q3-25",
+          "association": "Body size and fat distribution can provide context for how your body handles energy and sugar.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 5,
+          "relationship_id": "Q5-26",
+          "association": "Body size and fat distribution can provide context for how your body handles energy and sugar.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        }
+      ],
+      "common_misconceptions": [
+        "Diabetes is not caused by eating sugar alone.",
+        "A normal fasting sugar does not rule out raised risk, as HbA1c and insulin can change earlier.",
+        "A low predicted risk and normal blood sugar results do not rule out diabetes for good; risk changes with age and weight, so checks continue."
+      ],
+      "clinical_limitations": [
+        "Not necessarily. This score cannot tell if you have diabetes. Blood tests, such as fasting blood sugar or HbA1c, can help your doctor check."
+      ],
+      "suggested_questions": [
+        "What does my diabetes risk score mean?",
+        "Can I lower my diabetes risk?",
+        "My sugar is normal, so why is my risk raised?",
+        "What should I eat to prevent diabetes?"
+      ],
+      "source_ids": [
+        "glucose",
+        "a1c",
+        "life_glucose",
+        "life_activity",
+        "who_diabetes"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "relevant_biomarker_context": [
+        {
+          "content_key": "WB-067",
+          "reason": "Shows your blood sugar after fasting.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-068",
+          "reason": "Shows your average blood sugar over about three months.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-069",
+          "reason": "Shows how much insulin your body needs to keep sugar steady.",
+          "model_contributor_confirmed": false
+        }
+      ],
+      "evidence_status": "pending_claim_verification",
+      "everyday_support": [
+        "Fill half your plate with vegetables and add a protein such as dal, curd, eggs or paneer. This slows the rise in blood sugar after meals.",
+        "Choose whole grains such as millets, brown rice or whole wheat in sensible portions. They release sugar more slowly than white rice or maida.",
+        "Walk for 10 to 15 minutes after main meals and aim for 150 minutes of activity a week. Muscles use sugar when they work.",
+        "Aim for 7 to 8 hours of sleep. Poor sleep makes insulin work less well."
+      ],
+      "common_symptoms": [
+        "Early stages often have no symptoms.",
+        "Later signs include thirst, passing a lot of urine, tiredness, blurred vision, slow-healing wounds and frequent infections."
+      ],
+      "influencing_factors": [
+        "High blood sugar",
+        "Not getting enough exercise",
+        "Eating habits",
+        "Extra fat around the waist",
+        "Diabetes in the family"
+      ],
+      "influencing_factors_note": "These are common factors that can affect your health. We do not know which of these affected your Bio-AI score.",
+      "diet_and_lifestyle": [
+        "Low activity, extra weight around the waist, diets high in refined carbohydrates and sugary drinks, and poor sleep are linked with higher risk.",
+        "Regular activity and modest weight loss lower the risk."
+      ],
+      "long_term_implications": [
+        "Over time, high blood sugar can damage the heart, kidneys, eyes, nerves and feet."
+      ],
+      "when_to_seek_medical_advice": [
+        "Talk to a doctor if your predicted risk is increased or very high, so they can check your blood sugar or HbA1c.",
+        "See a doctor soon if you have extreme thirst, frequent urination, unexplained weight loss or blurred vision."
+      ],
+      "risk_meaning": [
+        "Your body uses insulin to help move sugar from your blood into your cells. When insulin does not work well enough, sugar can build up in your blood."
+      ],
+      "not_applicable": {},
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Body weight, especially around the waist",
+          "how_it_acts": "Fat around the waist makes insulin work less well; Indians develop diabetes at lower weights than many groups."
+        },
+        {
+          "factor": "Physical activity",
+          "how_it_acts": "Not being active is a risk factor for insulin resistance; activity helps manage blood sugar."
+        },
+        {
+          "factor": "Diet",
+          "how_it_acts": "Sugary drinks, sweets and large portions of refined grains raise blood sugar and, over time, the load on insulin."
+        },
+        {
+          "factor": "Sleep",
+          "how_it_acts": "Enough sleep is part of the lifestyle that may help prevent insulin resistance."
+        },
+        {
+          "factor": "Family history",
+          "how_it_acts": "Diabetes in a parent or sibling raises your risk."
+        },
+        {
+          "factor": "Age",
+          "how_it_acts": "Risk rises with age, though in India it often starts in the thirties and forties."
+        }
+      ],
+      "keeping_healthy": [
+        "Regular activity, meals built around vegetables, dal and whole grains, few sugary drinks and a steady waist size help keep blood sugar healthy."
+      ],
+      "definition_question": "What is type 2 diabetes?",
+      "risk_band_interpretation": {
+        "healthy": "Your Bio-AI score is in the lower-risk group for type 2 diabetes. This does not rule out a health problem.",
+        "increased_risk": "Your Bio-AI score is in the increased-risk group for type 2 diabetes. This is an area of your health worth paying attention to.",
+        "high_risk": "Your Bio-AI score is in the high-risk group for type 2 diabetes. It is worth taking a closer look at this part of your health.",
+        "very_high_risk": "Your Bio-AI score is in the highest risk group for type 2 diabetes. It would be helpful to discuss this part of your health with a doctor."
+      },
+      "diagnosis_question": "Does this mean I have diabetes?"
+    },
+    {
+      "risk_id": "obesity",
+      "display_name": "Obesity",
+      "short_description": "Obesity is a condition in which a person has too much body fat, which can affect their health.",
+      "what_happens_inside_my_body": [
+        "The body stores extra energy as fat.",
+        "Fat deep inside the abdomen, around organs, can have a greater effect on blood sugar, blood fats and blood pressure than fat elsewhere.",
+        "This deep abdominal fat can contribute to inflammation and insulin resistance, meaning cells respond less well to insulin."
+      ],
+      "why_it_matters": [
+        "Extra weight around the waist is linked to a greater chance of type 2 diabetes, high blood pressure, fatty liver, heart disease and joint problems."
+      ],
+      "relevant_biomarkers": [
+        "fasting_sugar",
+        "hba1c",
+        "triglycerides"
+      ],
+      "relevant_lifestyle_factors": [
+        {
+          "question_id": 2,
+          "relationship_id": "Q2-24",
+          "association": "Body size and fat distribution can provide context for how your body handles energy and sugar.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 3,
+          "relationship_id": "Q3-25",
+          "association": "Body size and fat distribution can provide context for how your body handles energy and sugar.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        },
+        {
+          "question_id": 5,
+          "relationship_id": "Q5-26",
+          "association": "Body size and fat distribution can provide context for how your body handles energy and sugar.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        }
+      ],
+      "common_misconceptions": [
+        "Weight is not only about willpower. Genes, sleep, stress, medicines and hormones all play a part.",
+        "A normal BMI does not always mean healthy metabolism, especially for South Asians."
+      ],
+      "clinical_limitations": [
+        "Not necessarily. This score does not measure your body fat. Your height, weight, waist size and a health check can help assess your weight-related health."
+      ],
+      "suggested_questions": [
+        "What does my weight and metabolic health score mean?",
+        "Why does belly fat matter more?",
+        "How can I lose weight in a healthy way?",
+        "Can I be at risk even if my weight is normal?"
+      ],
+      "source_ids": [
+        "life_activity",
+        "life_diet",
+        "who_obesity"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "relevant_biomarker_context": [
+        {
+          "content_key": "WB-067",
+          "reason": "Shows your blood sugar after fasting.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-068",
+          "reason": "Shows your average blood sugar over about three months.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-003",
+          "reason": "Shows triglycerides, a blood fat that often rises with extra weight.",
+          "model_contributor_confirmed": false
+        }
+      ],
+      "evidence_status": "pending_claim_verification",
+      "everyday_support": [
+        "Use a smaller plate and fill half with vegetables. This lowers calories without leaving you hungry.",
+        "Replace sugary drinks and juices with water, buttermilk or unsweetened tea. Liquid sugar adds calories without filling you up.",
+        "Add movement through the day and some strength exercise twice a week. Muscle helps your body use sugar.",
+        "Keep a regular sleep routine. Short sleep is linked with weight gain and cravings."
+      ],
+      "common_symptoms": [
+        "There are usually no symptoms apart from weight or waist change. Some people notice snoring, tiredness or joint pain."
+      ],
+      "influencing_factors": [
+        "Eating habits",
+        "How much you move during the day",
+        "Amount and location of body fat",
+        "Sleep habits",
+        "Genes and hormones"
+      ],
+      "influencing_factors_note": "These are common factors that can affect your health. We do not know which of these affected your Bio-AI score.",
+      "diet_and_lifestyle": [
+        "Large portions, sugary drinks, fried and processed foods, low activity, short sleep and ongoing stress are linked with weight gain.",
+        "Many South Asians develop metabolic problems at lower body weights."
+      ],
+      "long_term_implications": [
+        "Over time, it raises the risk of diabetes, heart disease, fatty liver, sleep apnoea and some cancers."
+      ],
+      "when_to_seek_medical_advice": [
+        "Talk to a doctor if your predicted risk is increased or very high, if your waist is growing, or if you have snoring with daytime sleepiness."
+      ],
+      "risk_meaning": [
+        "Too much body fat, especially around your belly, can affect how your body handles sugar and fats. It can also affect your blood pressure and heart health."
+      ],
+      "not_applicable": {},
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Diet and portion size",
+          "how_it_acts": "Eating more energy than you use, especially from sugary, fried and refined foods, is stored as fat."
+        },
+        {
+          "factor": "Physical activity",
+          "how_it_acts": "Activity uses energy and protects muscle, which helps weight and blood sugar."
+        },
+        {
+          "factor": "Sleep",
+          "how_it_acts": "Short sleep is linked with weight gain, partly through appetite hormones."
+        },
+        {
+          "factor": "Stress",
+          "how_it_acts": "Ongoing stress can change eating patterns and fat storage."
+        },
+        {
+          "factor": "Some medicines",
+          "how_it_acts": "Steroids, some antidepressants and some diabetes medicines can cause weight gain."
+        },
+        {
+          "factor": "Hormone conditions such as an underactive thyroid",
+          "how_it_acts": "An underactive thyroid slows metabolism a little and can add some weight."
+        }
+      ],
+      "keeping_healthy": [
+        "Regular movement, regular meals with plenty of vegetables and protein, and enough sleep help keep weight steady."
+      ],
+      "definition_question": "What is obesity?",
+      "risk_band_interpretation": {
+        "healthy": "Your Bio-AI score is in the lower-risk group for weight and body fat-related health problems. This does not rule out a health problem.",
+        "increased_risk": "Your Bio-AI score is in the increased-risk group for weight and body fat-related health problems. This is an area of your health worth paying attention to.",
+        "high_risk": "Your Bio-AI score is in the high-risk group for weight and body fat-related health problems. It is worth taking a closer look at this part of your health.",
+        "very_high_risk": "Your Bio-AI score is in the highest risk group for weight and body fat-related health problems. It would be helpful to discuss this part of your health with a doctor."
+      },
+      "diagnosis_question": "Does this mean I have obesity?"
+    },
+    {
+      "risk_id": "thyroid",
+      "display_name": "Thyroid Health",
+      "short_description": "The thyroid is a small gland in your neck that helps control how your body uses energy. Thyroid problems happen when it makes too much or too little of certain hormones, or has other problems.",
+      "what_happens_inside_my_body": [
+        "The thyroid makes hormones called T3 and T4. They help control how quickly the body uses energy.",
+        "A hormone called TSH, released by a small gland beneath the brain, tells the thyroid how much hormone to make.",
+        "Too much or too little thyroid hormone can make many body processes speed up or slow down."
+      ],
+      "why_it_matters": [
+        "Thyroid problems are common, especially in women. They can affect energy, weight, mood, periods, fertility and the heart.",
+        "Blood tests can help identify thyroid problems, which are usually treatable."
+      ],
+      "relevant_biomarkers": [
+        "t3",
+        "t4",
+        "tsh"
+      ],
+      "relevant_lifestyle_factors": [
+        {
+          "question_id": 30,
+          "relationship_id": "Q30-19",
+          "association": "Your thyroid needs iodine to make its hormones. Iodised salt can supply iodine.",
+          "model_contributor_confirmed": false,
+          "production_field_status": "staging_id_only"
+        }
+      ],
+      "common_misconceptions": [
+        "Thyroid problems are not usually caused by diet.",
+        "A predicted thyroid risk does not mean your thyroid is not working."
+      ],
+      "clinical_limitations": [
+        "Not necessarily. This score cannot tell if your thyroid is working too fast or too slowly. Blood tests such as TSH and free T4 can help your doctor check."
+      ],
+      "suggested_questions": [
+        "What does my thyroid health score mean?",
+        "Do I need a thyroid blood test?",
+        "What are the signs of a thyroid problem?",
+        "Can thyroid problems cause weight gain?"
+      ],
+      "source_ids": [
+        "niddk_hypothyroid",
+        "niddk_hyperthyroid"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "relevant_biomarker_context": [
+        {
+          "content_key": "WB-039",
+          "reason": "Shows T3, the active thyroid hormone.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-040",
+          "reason": "Shows T4, the main hormone made by your thyroid.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-041",
+          "reason": "Shows TSH, the brain's signal that tells your thyroid how hard to work.",
+          "model_contributor_confirmed": false
+        }
+      ],
+      "evidence_status": "pending_claim_verification",
+      "everyday_support": [
+        "Use iodised salt in normal amounts. Iodine is needed to make thyroid hormones."
+      ],
+      "common_symptoms": [
+        "An underactive thyroid can cause tiredness, weight gain, feeling cold and constipation.",
+        "An overactive thyroid can cause weight loss, a racing heart, feeling hot, shakiness and anxiety."
+      ],
+      "influencing_factors": [
+        "Thyroid problems in the family",
+        "Too little or too much iodine in food",
+        "Problems with the body’s defence system",
+        "Certain medicines"
+      ],
+      "influencing_factors_note": "These are common factors that can affect your health. We do not know which of these affected your Bio-AI score.",
+      "diet_and_lifestyle": [
+        "Most thyroid problems are caused by the immune system, not by lifestyle. Using iodised salt helps prevent iodine shortage."
+      ],
+      "long_term_implications": [
+        "Untreated thyroid problems can affect the heart, bones, fertility and pregnancy."
+      ],
+      "when_to_seek_medical_advice": [
+        "Talk to a doctor if your predicted risk is increased or very high, or you have symptoms such as unusual tiredness, weight change, a racing heart or changes in periods. A TSH blood test can check."
+      ],
+      "risk_meaning": [
+        "Your thyroid is a small gland in your neck. It helps control your energy, weight and heart rate. Too much or too little thyroid hormone can affect how your body works."
+      ],
+      "not_applicable": {},
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Autoimmune thyroid conditions",
+          "how_it_acts": "The immune system can attack the thyroid, making it underactive (Hashimoto) or overactive (Graves)."
+        },
+        {
+          "factor": "Family history",
+          "how_it_acts": "Thyroid conditions often run in families."
+        },
+        {
+          "factor": "Iodine intake",
+          "how_it_acts": "The thyroid needs iodine; iodised salt prevents deficiency, while very large amounts can also upset the gland."
+        },
+        {
+          "factor": "Pregnancy and after childbirth",
+          "how_it_acts": "Pregnancy changes thyroid needs, and some women develop thyroid inflammation after childbirth."
+        },
+        {
+          "factor": "Some medicines",
+          "how_it_acts": "Medicines such as lithium and amiodarone can affect the thyroid."
+        },
+        {
+          "factor": "Age and sex",
+          "how_it_acts": "Thyroid conditions are much more common in women and become more common with age."
+        }
+      ],
+      "keeping_healthy": [
+        "Thyroid conditions are not usually prevented by habits. Knowing the symptoms and having thyroid tests when advised, especially in pregnancy or with a family history, is what helps."
+      ],
+      "definition_question": "What is thyroid health?",
+      "risk_band_interpretation": {
+        "healthy": "Your Bio-AI score is in the lower-risk group for thyroid-related problems. This does not rule out a health problem.",
+        "increased_risk": "Your Bio-AI score is in the increased-risk group for thyroid-related problems. This is an area of your health worth paying attention to.",
+        "high_risk": "Your Bio-AI score is in the high-risk group for thyroid-related problems. It is worth taking a closer look at this part of your health.",
+        "very_high_risk": "Your Bio-AI score is in the highest risk group for thyroid-related problems. It would be helpful to discuss this part of your health with a doctor."
+      },
+      "diagnosis_question": "Does this mean I have a thyroid problem?"
+    },
+    {
+      "risk_id": "hypothyroidism",
+      "display_name": "Hypothyroidism",
+      "short_description": "Hypothyroidism means your thyroid, a small gland in your neck, does not make enough hormones to keep your body working at its usual pace.",
+      "what_happens_inside_my_body": [
+        "Thyroid hormones help control how quickly cells use energy.",
+        "When thyroid hormone levels are low, the signal called TSH usually rises to encourage the thyroid to work harder.",
+        "A common cause is Hashimoto’s thyroiditis, a condition in which the immune system gradually damages the thyroid."
+      ],
+      "why_it_matters": [
+        "An underactive thyroid is common, especially in women. It can affect energy, weight, mood, cholesterol, periods and pregnancy."
+      ],
+      "relevant_biomarkers": [
+        "t3",
+        "t4",
+        "tsh"
+      ],
+      "relevant_lifestyle_factors": [],
+      "common_misconceptions": [
+        "Weight gain from an underactive thyroid is usually modest.",
+        "Eating cabbage or soya in normal amounts does not cause thyroid disease."
+      ],
+      "clinical_limitations": [
+        "Not necessarily. This score cannot tell how much thyroid hormone your body makes. Blood tests such as TSH and free T4 can help check this."
+      ],
+      "suggested_questions": [
+        "What does my underactive thyroid risk mean?",
+        "What are the signs of an underactive thyroid?",
+        "Can my thyroid make me tired or gain weight?",
+        "Should I get my TSH checked?"
+      ],
+      "source_ids": [
+        "niddk_hypothyroid"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "relevant_biomarker_context": [
+        {
+          "content_key": "WB-039",
+          "reason": "Shows T3, the active thyroid hormone.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-040",
+          "reason": "Shows T4, which is often low when the thyroid is underactive.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-041",
+          "reason": "Shows TSH, which usually rises when the thyroid is underactive.",
+          "model_contributor_confirmed": false
+        }
+      ],
+      "evidence_status": "pending_claim_verification",
+      "everyday_support": [
+        "Use iodised salt in normal amounts. Iodine is needed to make thyroid hormones."
+      ],
+      "common_symptoms": [
+        "Tiredness, weight gain, feeling cold, constipation, dry skin, hair thinning, low mood and heavy or irregular periods."
+      ],
+      "influencing_factors": [
+        "Thyroid problems in the family",
+        "The body attacking its own thyroid by mistake",
+        "Too little or too much iodine",
+        "Certain medicines",
+        "Previous thyroid surgery or treatment"
+      ],
+      "influencing_factors_note": "These are common factors that can affect your health. We do not know which of these affected your Bio-AI score.",
+      "diet_and_lifestyle": [
+        "An underactive thyroid is mainly caused by the immune system rather than habits. Iodine shortage is a cause in some areas, so iodised salt helps."
+      ],
+      "long_term_implications": [
+        "Untreated, it can raise cholesterol, affect the heart, and cause problems with fertility and pregnancy."
+      ],
+      "when_to_seek_medical_advice": [
+        "Talk to a doctor if your predicted risk is increased or very high, or if you have symptoms. A TSH test is the main check. Treatment, if needed, is a daily tablet decided by a doctor."
+      ],
+      "risk_meaning": [
+        "When your thyroid makes too little hormone, some body functions slow down. You may feel tired, feel cold more often or gain weight."
+      ],
+      "not_applicable": {},
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Autoimmune thyroiditis (Hashimoto)",
+          "how_it_acts": "The commonest cause: the immune system slowly damages the thyroid so it makes less hormone."
+        },
+        {
+          "factor": "Iodine deficiency",
+          "how_it_acts": "Without enough iodine the gland cannot make hormone; iodised salt prevents this."
+        },
+        {
+          "factor": "Thyroid surgery or radioactive iodine",
+          "how_it_acts": "Treatments that remove or reduce the thyroid can leave it underactive."
+        },
+        {
+          "factor": "Some medicines",
+          "how_it_acts": "Lithium and amiodarone can make the thyroid underactive."
+        },
+        {
+          "factor": "After childbirth",
+          "how_it_acts": "Thyroid inflammation after childbirth can cause a temporary or lasting underactive phase."
+        },
+        {
+          "factor": "Age and sex",
+          "how_it_acts": "Women and older adults are affected far more often."
+        }
+      ],
+      "keeping_healthy": [
+        "Thyroid conditions are not usually prevented by habits. Knowing the symptoms and having thyroid tests when advised, especially in pregnancy or with a family history, is what helps."
+      ],
+      "definition_question": "What is hypothyroidism?",
+      "risk_band_interpretation": {
+        "healthy": "Your Bio-AI score is in the lower-risk group for an underactive thyroid. This does not rule out a health problem.",
+        "increased_risk": "Your Bio-AI score is in the increased-risk group for an underactive thyroid. This is an area of your health worth paying attention to.",
+        "high_risk": "Your Bio-AI score is in the high-risk group for an underactive thyroid. It is worth taking a closer look at this part of your health.",
+        "very_high_risk": "Your Bio-AI score is in the highest risk group for an underactive thyroid. It would be helpful to discuss this with a doctor."
+      },
+      "diagnosis_question": "Does this mean I have hypothyroidism?"
+    },
+    {
+      "risk_id": "hyperthyroidism",
+      "display_name": "Hyperthyroidism",
+      "short_description": "Hyperthyroidism means your thyroid, a small gland in your neck, makes more hormones than your body needs.",
+      "what_happens_inside_my_body": [
+        "Too much thyroid hormone makes cells use energy more quickly.",
+        "The TSH signal that controls the thyroid usually falls in response.",
+        "A common cause is Graves’ disease, in which the immune system stimulates the thyroid to make too much hormone."
+      ],
+      "why_it_matters": [
+        "Without treatment, an overactive thyroid can strain the heart, weaken bones and cause problems during pregnancy."
+      ],
+      "relevant_biomarkers": [
+        "t3",
+        "t4",
+        "tsh"
+      ],
+      "relevant_lifestyle_factors": [],
+      "common_misconceptions": [
+        "Weight loss from an overactive thyroid is not healthy weight loss."
+      ],
+      "clinical_limitations": [
+        "Not necessarily. This score cannot tell if your thyroid is making too much hormone. Blood tests such as TSH and free T4, and sometimes T3, can help check this."
+      ],
+      "suggested_questions": [
+        "What does my overactive thyroid risk mean?",
+        "What are the signs of an overactive thyroid?",
+        "Can my thyroid cause a racing heart?",
+        "Should I get my thyroid checked?"
+      ],
+      "source_ids": [
+        "niddk_hyperthyroid"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "relevant_biomarker_context": [
+        {
+          "content_key": "WB-039",
+          "reason": "Shows T3, which is often high when the thyroid is overactive.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-040",
+          "reason": "Shows T4, which is often high when the thyroid is overactive.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-041",
+          "reason": "Shows TSH, which usually falls when the thyroid is overactive.",
+          "model_contributor_confirmed": false
+        }
+      ],
+      "evidence_status": "pending_claim_verification",
+      "everyday_support": [],
+      "common_symptoms": [
+        "Weight loss, a fast or irregular heartbeat, feeling hot, sweating, shaky hands, anxiety, poor sleep and frequent bowel movements."
+      ],
+      "influencing_factors": [
+        "Thyroid problems in the family",
+        "The body making substances that overstimulate the thyroid",
+        "Lumps in the thyroid that make extra hormone",
+        "Too much iodine",
+        "Certain medicines"
+      ],
+      "influencing_factors_note": "These are common factors that can affect your health. We do not know which of these affected your Bio-AI score.",
+      "diet_and_lifestyle": [
+        "An overactive thyroid is mainly caused by the immune system rather than habits. Very high iodine intake, for example from some supplements, can trigger it in some people."
+      ],
+      "long_term_implications": [
+        "Untreated, it can cause an irregular heart rhythm, heart strain and thinning bones."
+      ],
+      "when_to_seek_medical_advice": [
+        "Talk to a doctor if your predicted risk is increased or very high, or you have symptoms. Seek care promptly for a racing or irregular heartbeat, chest pain or severe shakiness."
+      ],
+      "risk_meaning": [
+        "Too much thyroid hormone can make your body work faster than usual. You may have a fast heartbeat, feel hot, sweat more or lose weight without trying."
+      ],
+      "not_applicable": {
+        "practical_guidance": "An overactive thyroid needs medical treatment; no everyday habit reliably helps it."
+      },
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Graves disease",
+          "how_it_acts": "The commonest cause: antibodies stimulate the thyroid to make too much hormone."
+        },
+        {
+          "factor": "Thyroid nodules",
+          "how_it_acts": "Lumps in the thyroid can make hormone on their own."
+        },
+        {
+          "factor": "Too much thyroid medicine",
+          "how_it_acts": "Taking more levothyroxine than you need has the same effect as an overactive gland."
+        },
+        {
+          "factor": "Thyroid inflammation",
+          "how_it_acts": "Inflammation, including after childbirth or a viral illness, can release stored hormone for a while."
+        },
+        {
+          "factor": "Large amounts of iodine",
+          "how_it_acts": "Iodine-rich medicines or contrast dye can trigger an overactive thyroid in some people."
+        },
+        {
+          "factor": "Sex and family history",
+          "how_it_acts": "It is more common in women and runs in families."
+        }
+      ],
+      "keeping_healthy": [
+        "Thyroid conditions are not usually prevented by habits. Knowing the symptoms and having thyroid tests when advised, especially in pregnancy or with a family history, is what helps."
+      ],
+      "definition_question": "What is hyperthyroidism?",
+      "risk_band_interpretation": {
+        "healthy": "Your Bio-AI score is in the lower-risk group for an overactive thyroid. This does not rule out a health problem.",
+        "increased_risk": "Your Bio-AI score is in the increased-risk group for an overactive thyroid. This is an area of your health worth paying attention to.",
+        "high_risk": "Your Bio-AI score is in the high-risk group for an overactive thyroid. It is worth taking a closer look at this part of your health.",
+        "very_high_risk": "Your Bio-AI score is in the highest risk group for an overactive thyroid. It would be helpful to discuss this with a doctor."
+      },
+      "diagnosis_question": "Does this mean I have hyperthyroidism?"
+    },
+    {
+      "risk_id": "pcos",
+      "display_name": "PCOS",
+      "aliases": [
+        "PCOS",
+        "PCOD",
+        "polycystic ovary syndrome",
+        "polycystic ovarian disease"
+      ],
+      "short_description": "PCOS (polycystic ovary syndrome) is a condition involving hormones that can affect periods and how regularly the ovaries release eggs.",
+      "what_happens_inside_my_body": [
+        "The ovaries normally release an egg during a menstrual cycle.",
+        "In PCOS, changes in hormone signals can make egg release less regular. Periods may become irregular.",
+        "The ovaries may make higher levels of androgens, hormones that can contribute to acne or extra hair growth.",
+        "Many people with PCOS also have insulin resistance, meaning cells respond less well to insulin. This can affect blood sugar and weight."
+      ],
+      "why_it_matters": [
+        "PCOS is one of the most common hormone conditions in women of reproductive age.",
+        "It can affect periods, fertility, skin, mood and long-term metabolic health."
+      ],
+      "relevant_biomarkers": [
+        "total_testosterone",
+        "lh",
+        "fsh",
+        "fasting_sugar",
+        "fasting_insulin"
+      ],
+      "relevant_lifestyle_factors": [
+        "Moving more often and including vegetables, pulses, fruit and unsweetened drinks can support insulin sensitivity.",
+        "Sleep and stress matter for hormones, but a habit does not by itself cause a PCOS score.",
+        "Weight can be associated with PCOS. It is not the cause for everyone, and a prediction does not say a person's eating caused it."
+      ],
+      "common_misconceptions": [
+        "You can have PCOS even if your weight is normal.",
+        "Not everyone with PCOS has cysts on the ovaries, and ovarian cysts alone do not mean PCOS.",
+        "PCOS and PCOD are commonly used names for the same condition.",
+        "No single blood test confirms PCOS.",
+        "A predicted PCOS band is not a diagnosis. Only a doctor can diagnose PCOS, using your periods, signs of high male-type hormones (androgens), blood tests and sometimes an ultrasound."
+      ],
+      "clinical_limitations": [
+        "Not necessarily. A doctor can check your periods, symptoms and hormone levels, and may suggest an ultrasound if needed. The score alone cannot confirm PCOS."
+      ],
+      "suggested_questions": [
+        "What does my PCOS score mean?",
+        "Can I have PCOS even if my weight is normal?",
+        "How are PCOS and blood sugar connected?",
+        "When should I see a doctor about PCOS?"
+      ],
+      "source_ids": [
+        "who_pcos",
+        "pcos_guideline_2023"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "relevant_biomarker_context": [
+        {
+          "content_key": "WB-095",
+          "reason": "Shows testosterone, a male-type hormone that is often higher in PCOS.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-101",
+          "reason": "Shows LH, a hormone that controls egg release and can be raised in PCOS.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-102",
+          "reason": "Shows FSH, which helps eggs develop and is read with LH.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-067",
+          "reason": "Shows your fasting blood sugar, which PCOS can affect.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-069",
+          "reason": "Shows fasting insulin, which is often high with insulin resistance in PCOS.",
+          "model_contributor_confirmed": false
+        }
+      ],
+      "evidence_status": "pending_claim_verification",
+      "everyday_support": [
+        "Build regular movement into your week, including some strength exercise. Activity helps your body respond to insulin.",
+        "Base meals on vegetables, protein and whole grains, and limit sugary drinks and sweets. Steadier blood sugar can help hormone balance.",
+        "Keep a regular sleep routine and find ways to manage stress. Both affect hormones and insulin.",
+        "Track your periods in a calendar or app. It helps your doctor understand your pattern."
+      ],
+      "common_symptoms": [
+        "Irregular, infrequent or missed periods.",
+        "Acne, oily skin, extra facial or body hair, or hair thinning on the scalp.",
+        "Weight gain or difficulty losing weight, and difficulty getting pregnant."
+      ],
+      "influencing_factors": [
+        "PCOS in the family",
+        "How the body responds to insulin, which helps control blood sugar",
+        "Changes in hormone levels",
+        "Body weight, which can affect symptoms in some people"
+      ],
+      "influencing_factors_note": "These are common factors that can affect your health. We do not know which of these affected your Bio-AI score.",
+      "diet_and_lifestyle": [
+        "Regular activity, balanced meals and healthy sleep help insulin work better, which can improve PCOS symptoms.",
+        "PCOS also occurs in people of normal weight."
+      ],
+      "long_term_implications": [
+        "PCOS is linked with a higher risk of type 2 diabetes, high cholesterol, fatty liver, sleep apnoea, low mood and, with very infrequent periods, thickening of the womb lining."
+      ],
+      "when_to_seek_medical_advice": [
+        "Talk to a doctor if your predicted risk is increased or very high, or if you have irregular periods, acne or extra hair growth, or difficulty getting pregnant.",
+        "See a doctor if you go three months or more without a period and are not pregnant."
+      ],
+      "risk_meaning": [
+        "PCOS can make periods irregular and may cause acne, extra facial or body hair, or difficulty getting pregnant. Some people with PCOS also have trouble keeping blood sugar under control."
+      ],
+      "not_applicable": {},
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Family history",
+          "how_it_acts": "PCOS runs in families, and a mother or sister with PCOS or type 2 diabetes raises the chance."
+        },
+        {
+          "factor": "Insulin resistance",
+          "how_it_acts": "High insulin pushes the ovaries to make more androgens, which disturbs ovulation."
+        },
+        {
+          "factor": "Body weight",
+          "how_it_acts": "Extra weight worsens insulin resistance and symptoms, though PCOS also occurs at normal weight."
+        },
+        {
+          "factor": "Physical activity",
+          "how_it_acts": "Activity helps the body respond to insulin, which can ease symptoms."
+        },
+        {
+          "factor": "Sleep and stress",
+          "how_it_acts": "Poor sleep and ongoing stress can worsen insulin resistance and cycle regularity."
+        }
+      ],
+      "keeping_healthy": [
+        "Regular activity, meals that keep blood sugar steady and regular sleep support hormone and insulin balance, whatever your weight."
+      ],
+      "definition_question": "What is PCOS?",
+      "risk_band_interpretation": {
+        "healthy": "Your Bio-AI score is in the lower-risk group for PCOS. This does not rule out a health problem.",
+        "increased_risk": "Your Bio-AI score is in the increased-risk group for PCOS. This is an area of your health worth paying attention to.",
+        "high_risk": "Your Bio-AI score is in the high-risk group for PCOS. It is worth taking a closer look at this part of your health.",
+        "very_high_risk": "Your Bio-AI score is in the highest risk group for PCOS. It would be helpful to discuss this with a doctor."
+      },
+      "diagnosis_question": "Does this mean I have PCOS?"
+    },
+    {
+      "risk_id": "oxidative_stress",
+      "display_name": "Oxidative Stress",
+      "short_description": "Your body naturally makes molecules that can harm cells. It also has ways to protect them. Oxidative stress happens when this protection cannot keep up.",
+      "what_happens_inside_my_body": [
+        "Cells naturally produce reactive molecules, including free radicals, as they use energy.",
+        "The body has protection systems that include antioxidants from food. These help keep reactive molecules in balance.",
+        "If these systems cannot keep up, excess reactive molecules may damage parts of cells. This imbalance is called oxidative stress."
+      ],
+      "why_it_matters": [
+        "Over time, oxidative stress may affect how well cells stay healthy.",
+        "Research links oxidative stress with inflammation and some long-term health conditions."
+      ],
+      "influencing_factors": [
+        "Smoking",
+        "Air pollution",
+        "Long-term high blood sugar",
+        "Ongoing inflammation",
+        "Eating habits"
+      ],
+      "everyday_support": [
+        "Include a variety of vegetables, fruit, pulses and other minimally processed foods. They provide natural antioxidants.",
+        "Keep a sleep routine that gives you enough rest. Sleep supports your body's repair processes.",
+        "Stay physically active in a way that fits your usual day. Regular moderate activity strengthens the body's own protective systems.",
+        "If you smoke, ask for help to stop. Smoking is a strong source of oxidative stress."
+      ],
+      "relevant_biomarkers": [
+        "hs_crp",
+        "vitamin_c"
+      ],
+      "relevant_lifestyle_factors": [],
+      "common_misconceptions": [
+        "A normal blood report does not contradict a higher oxidative stress band, because routine blood tests do not measure it.",
+        "Antioxidant supplements have not been shown to prevent disease, and high-dose beta-carotene raised lung cancer risk in smokers.",
+        "This band is not a measurement of damage to your cells."
+      ],
+      "clinical_limitations": [
+        "Not necessarily. This score does not directly measure cell damage or oxidative stress. There is no single routine blood test that can confirm oxidative stress throughout your body."
+      ],
+      "suggested_questions": [
+        "Why is my oxidative stress risk high when a blood test in this area is normal?",
+        "Which everyday habits are linked with oxidative stress?",
+        "Which foods support the body's protective systems?",
+        "Do I need antioxidant supplements?"
+      ],
+      "source_ids": [
+        "life_c",
+        "life_diet",
+        "life_activity"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "relevant_biomarker_context": [
+        {
+          "content_key": "WB-093",
+          "reason": "Shows hs-CRP, a sign of inflammation, which often goes alongside oxidative stress.",
+          "model_contributor_confirmed": false
+        },
+        {
+          "content_key": "WB-038",
+          "reason": "Shows vitamin C, one of the body's antioxidants from food.",
+          "model_contributor_confirmed": false
+        }
+      ],
+      "evidence_status": "pending_claim_verification",
+      "common_symptoms": [
+        "Oxidative stress does not cause symptoms you can feel."
+      ],
+      "influencing_factors_note": "These are common factors that can affect your health. We do not know which of these affected your Bio-AI score.",
+      "diet_and_lifestyle": [
+        "Smoking, heavy alcohol use, diets low in fruit and vegetables, and poor sleep are studied as general influences on oxidative stress."
+      ],
+      "long_term_implications": [
+        "Research links long-term oxidative stress with inflammation and some conditions such as heart disease, but a score does not show that this has happened."
+      ],
+      "when_to_seek_medical_advice": [
+        "There is no specific medical test or treatment for oxidative stress. Talk to a doctor if you have other raised risks or symptoms that worry you."
+      ],
+      "risk_meaning": [
+        "When this imbalance lasts, it can damage parts of your cells. Over time, this may affect how well your body works."
+      ],
+      "not_applicable": {},
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Eating habits",
+          "how_it_acts": "Vegetables, fruit, pulses and whole grains provide antioxidants that support the body's own protection."
+        },
+        {
+          "factor": "Sleep",
+          "how_it_acts": "Sleep supports the body's repair processes."
+        },
+        {
+          "factor": "Physical activity",
+          "how_it_acts": "Exercise makes some free radicals, but regular moderate activity strengthens the body's own protective systems."
+        },
+        {
+          "factor": "Smoking",
+          "how_it_acts": "Smoke is one of the strongest outside sources of free radicals."
+        },
+        {
+          "factor": "Ongoing stress",
+          "how_it_acts": "Long-term stress is linked with more oxidative strain."
+        },
+        {
+          "factor": "Alcohol",
+          "how_it_acts": "Breaking down alcohol produces reactive molecules in the liver."
+        },
+        {
+          "factor": "Air pollution and strong sunlight",
+          "how_it_acts": "Pollution and ultraviolet light create free radicals in the lungs and skin."
+        }
+      ],
+      "keeping_healthy": [
+        "Not smoking, a varied diet with plenty of vegetables, fruit and dal, regular moderate activity and enough sleep support the body's own protective systems."
+      ],
+      "definition_question": "What is oxidative stress?",
+      "risk_band_interpretation": {
+        "healthy": "Your Bio-AI score is in the lower-risk group for oxidative stress. This does not rule out a health problem.",
+        "increased_risk": "Your Bio-AI score is in the increased-risk group for oxidative stress. This is an area of your health worth paying attention to.",
+        "high_risk": "Your Bio-AI score is in the high-risk group for oxidative stress. It is worth taking a closer look at this part of your health.",
+        "very_high_risk": "Your Bio-AI score is in the highest risk group for oxidative stress. It would be helpful to discuss this with a doctor."
+      },
+      "diagnosis_question": "Does this mean my cells are being damaged?"
+    },
+    {
+      "risk_id": "metabolic_age",
+      "display_name": "Metabolic Age",
+      "short_description": "Metabolic age is an estimated age based on aspects of your health. It is different from your actual age, which is based on your date of birth.",
+      "product_inputs": [
+        "MetSights can look at blood biomarkers, lifestyle, food, activity, sleep, demographics and other questionnaire answers when it builds risk scores and metabolic scores.",
+        "That is the known general input set. The formula, feature weights and reference population are not available, and not every answer feeds every score."
+      ],
+      "what_happens_inside_my_body": [
+        "Metabolic health describes how well the body turns food into energy, manages blood sugar and handles fats.",
+        "Actual age counts the years a person has lived. Metabolic age is an estimate based on health information.",
+        "MetSights has not shared the calculation, the importance of individual inputs or the comparison group. The difference between the two ages is therefore not a precise measure of health or ageing."
+      ],
+      "why_it_matters": [
+        "The estimate can help start a discussion about blood sugar, blood fats, weight, activity and sleep.",
+        "It does not measure lifespan or how fast the whole body is ageing."
+      ],
+      "relevant_biomarkers": [
+        "fasting_sugar",
+        "hba1c",
+        "triglycerides",
+        "hdl_cholesterol_direct"
+      ],
+      "relevant_lifestyle_factors": [
+        "Everyday movement, meals built around vegetables, pulses and unsweetened drinks, and regular sleep support metabolic health.",
+        "Those habits are discussed separately from the estimate unless a documented method says they contributed to it."
+      ],
+      "common_misconceptions": [
+        "A higher metabolic age does not mean you have lost years of life.",
+        "A lower metabolic age does not guarantee good health.",
+        "Normal blood results can sit alongside a higher estimate, because a prediction is not a measurement.",
+        "No habit is promised to change the number by a set number of years.",
+        "Your measured results, such as HbA1c, fasting sugar and cholesterol, are a more reliable guide to where to focus than the metabolic age number."
+      ],
+      "clinical_limitations": [
+        "No. Metabolic age is an estimate. It does not tell you the actual age of your organs, how long you will live or whether you have a disease."
+      ],
+      "suggested_questions": [
+        "What does my metabolic age mean?",
+        "Can my metabolic age change over time?",
+        "How is metabolic age different from biological age?",
+        "What habits support my metabolic health?"
+      ],
+      "source_ids": [
+        "metsights_inputs",
+        "nia_aging"
+      ],
+      "review_status": "pending_clinical_review",
+      "draft_status": "education_upgrade_2_4",
+      "evidence_status": "pending_claim_verification",
+      "everyday_support": [
+        "Move regularly and include some strength exercise. Activity helps your body use sugar and fats.",
+        "Base meals on vegetables, pulses, whole grains and protein, with fewer sugary and fried foods. This supports steadier blood sugar and blood fats.",
+        "Keep a regular sleep routine. Enough sleep is part of the lifestyle that may help prevent insulin resistance."
+      ],
+      "common_symptoms": [],
+      "influencing_factors": [
+        "Body fat and muscle",
+        "How much you move during the day",
+        "Eating habits",
+        "Blood sugar and blood fat levels",
+        "Age and hormone changes"
+      ],
+      "influencing_factors_note": "These factors can affect how your body uses energy. We do not know which of these MetSights uses to estimate your metabolic age.",
+      "diet_and_lifestyle": [
+        "Activity, eating habits, sleep and weight are general influences on metabolic health. The provider has not said which inputs or weights it uses."
+      ],
+      "long_term_implications": [
+        "Metabolic age is not linked to a specific disease. Metabolic health in general is linked with the risk of diabetes, fatty liver and heart disease."
+      ],
+      "when_to_seek_medical_advice": [
+        "There is no medical treatment for metabolic age itself. Talk to a doctor about any raised blood sugar, cholesterol or other risks shown alongside it."
+      ],
+      "risk_meaning": [
+        "Your metabolic age is another way to look at your health. It is an estimate, not a measurement of how old your body or organs really are."
+      ],
+      "not_applicable": {
+        "symptoms": "A prediction about metabolic patterns; it has no symptoms of its own.",
+        "blood_test_relationships": "The provider has not published which blood tests feed this estimate."
+      },
+      "content_version": "2.3",
+      "content_revision": "2.4",
+      "factor_explanations": [
+        {
+          "factor": "Physical activity",
+          "how_it_acts": "Activity helps the body use sugar and fats well."
+        },
+        {
+          "factor": "Eating habits",
+          "how_it_acts": "Meals built around vegetables, pulses and whole grains support steadier blood sugar and blood fats."
+        },
+        {
+          "factor": "Sleep",
+          "how_it_acts": "Enough sleep is part of the lifestyle that may help prevent insulin resistance."
+        },
+        {
+          "factor": "Body weight",
+          "how_it_acts": "Extra weight, especially around the waist, makes insulin and fat handling less efficient."
+        },
+        {
+          "factor": "Blood sugar and blood fats",
+          "how_it_acts": "These are the measured parts of metabolic health that blood tests can show."
+        }
+      ],
+      "keeping_healthy": [
+        "Regular activity, balanced meals and enough sleep support metabolic health. Your measured results show where attention will help most."
+      ],
+      "definition_question": "What is metabolic age?",
+      "age_comparison_interpretation": {
+        "below_actual_age": "Your estimated metabolic age is lower than your actual age. This does not mean you are free from health problems.",
+        "equal_to_actual_age": "Your estimated metabolic age is the same as your actual age. This alone does not tell you whether your health is good or poor.",
+        "above_actual_age": "Your estimated metabolic age is higher than your actual age. You can use this as a reason to review your health results and daily habits."
+      },
+      "diagnosis_question": "Does this mean my body is really older or younger?"
+    }
+  ]
+}

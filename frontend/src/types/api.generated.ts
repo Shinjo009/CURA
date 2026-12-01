@@ -706,6 +706,63 @@ export interface components {
             /** Status */
             status?: string | null;
         };
+        /**
+         * BioAiExpanded
+         * @description Curated expanded Bio-AI card. Wording is copied from the library, not written by a model.
+         */
+        BioAiExpanded: {
+            /** Clinical Limitations */
+            clinical_limitations?: string[];
+            /**
+             * Definition Question
+             * @default
+             */
+            definition_question: string;
+            /**
+             * Diagnosis Question
+             * @default
+             */
+            diagnosis_question: string;
+            /**
+             * Influence Heading
+             * @default What can influence this risk?
+             */
+            influence_heading: string;
+            /** Influencing Factors */
+            influencing_factors?: string[];
+            /**
+             * Influencing Factors Note
+             * @default
+             */
+            influencing_factors_note: string;
+            /**
+             * Risk Band Limitation
+             * @default
+             */
+            risk_band_limitation: string;
+            /**
+             * Risk Band Text
+             * @default
+             */
+            risk_band_text: string;
+            /**
+             * Risk Heading
+             * @default What does my risk mean?
+             */
+            risk_heading: string;
+            /** Risk Meaning */
+            risk_meaning?: string[];
+            /**
+             * Shared Note
+             * @default
+             */
+            shared_note: string;
+            /**
+             * Short Description
+             * @default
+             */
+            short_description: string;
+        };
         /** BiomarkerResult */
         BiomarkerResult: {
             /** Canonical Id */
@@ -1503,6 +1560,7 @@ export interface components {
         EducationNote: {
             /** Actions */
             actions?: string[];
+            bio_ai_expanded?: components["schemas"]["BioAiExpanded"] | null;
             /**
              * Body
              * @default

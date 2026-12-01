@@ -74,6 +74,11 @@ BIO_ALIASES = {
     "polycystic ovarian": "pcos",
     "polycystic ovary": "pcos",
     "polycystic": "pcos",
+    "cholesterol imbalance": "dyslipidemia",
+    "high blood pressure": "hypertension",
+    "heart health": "cardiac_health",
+    "thyroid health": "thyroid",
+    "oxidative stress": "oxidative_stress",
 }
 
 NAMES = {

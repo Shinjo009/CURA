@@ -41,7 +41,8 @@ def sentences(row):
 
 def main():
     bio = load("content/biomarker_content.json")
-    risks = load("content/bio_ai_content.json")
+    risks = load("content/bio_ai_risk_explanations.json")
+    risks = risks["entries"] if isinstance(risks, dict) else risks
     cats = load("content/health_category_content.json")
     allergens = load("content/allergy_content.json")
     shared = {r["sentence"] for r in load("audit/shared_sentence_register.json")["sentences"]}

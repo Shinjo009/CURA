@@ -49,6 +49,16 @@ _PHRASE_STOP = {"to", "for", "with", "and", "or", "in", "on", "at", "from", "is"
 _FOOD_QUESTION = re.compile(r"\b(?:foods?|meals?|diet|eat|eating|recipes?|snacks?|menu|vegetarian|vegan)\b", re.I)
 
 
+def _bio_score_question(text: str) -> bool:
+    """A score or assessment question names a predicted risk, even when the words also match a blood test."""
+    if not re.search(r"\b(?:score|assessment)\b", text or "", re.I):
+        return False
+    from app.pipeline.intent import extract_topics
+
+    _marker, bio = extract_topics(text)
+    return bool(bio)
+
+
 def _names_own_marker(text: str) -> bool:
     """'my <marker>' for any known marker, including misspellings ('cholestrol'), not a fixed word list.
 
@@ -248,6 +258,10 @@ def build_task_contract(message: str | None) -> TaskContract:
         ops.append(ReasoningOperation.lookup)
         sources.append("blood_report")
         response = "ABNORMAL_LIST"
+    elif _bio_score_question(text):
+        ops.append(ReasoningOperation.explain)
+        sources.append("bio_ai")
+        response = "PERSONAL_RISK_EXPLANATION"
     elif (
         _names_own_marker(text)
         and not _QUOTED_PERSONAL_CONTEXT.search(text)

@@ -70,7 +70,7 @@ class PromptBuilder:
                 f"{_scope_line(context, user_message)}"
                 f"{_presentation_line(context, user_message)}"
                 f"{_adaptive_response_brief(context)}"
-                f"{_asked_task(user_message, context)}{_reading_note(context, user_message)}{_nutrition_opening(user_message)}{_metabolic_age_opening(user_message)}{_lifestyle_opening(user_message, context)}{_bio_ai_opening(user_message)}User question: {user_message}\n"
+                f"{_asked_task(user_message, context)}{_reading_note(context, user_message)}{_nutrition_opening(user_message)}{_metabolic_age_opening(user_message)}{_lifestyle_opening(user_message, context)}{_bio_ai_opening(user_message, context)}User question: {user_message}\n"
             )
         elif personal and uses_answer_evidence(context):
             # Answer director: the model sees the few facts that answer this question, the
@@ -429,21 +429,7 @@ def _clinical_brief_block(context: HealthContext, user_message: str) -> str:
 
 
 def _bio_explain_note(context: HealthContext, user_message: str) -> str:
-    if not getattr(context, "bio_ai_risks", None):
-        return ""
-    if not re.search(r"\b(explain|interpret|what does|what do|mean|understand|report)\b", user_message or "", re.I):
-        return ""
-    if (context.task_contract or {}).get("primary_source") == "blood_report":
-        return ""
-    return (
-        "BIO-AI: say what each assessment estimates before its score, then the score and level once "
-        "(\"Dyslipidemia 84, very high\"), in short bullets, highest first. Name only assessments in the evidence "
-        "(the report can hold Metabolic Syndrome, Dyslipidemia, Cardiac Health, NAFLD, Oxidative Stress, Hypertension, "
-        "Obesity, Thyroid Health, Type 2 Diabetes and, for women, PCOS); never mention absent ones. "
-        "Link related_blood_results as pointing the same way, not as proof. Never say a listed score is unavailable. "
-        "For PCOS, use cycle, hormone, and symptom evidence. Do not explain it through cholesterol unless the question is about blood fats. "
-        "Do not say a fact is missing unless the question asked for it.\n"
-    )
+    return _bio_ai_opening(user_message, context)
 
 
 def _medical_block(context: HealthContext, user_message: str = "") -> str:
@@ -737,8 +723,47 @@ def _lifestyle_opening(message: str, context: HealthContext | None = None) -> st
     )
 
 
-def _bio_ai_opening(message: str) -> str:
-    return ""
+def _bio_ai_opening(message: str, context: HealthContext | None = None) -> str:
+    """Shared Bio-AI briefing. Attached only when the question is about a Bio-AI assessment."""
+    if not _question_is_about_bio_ai(message, context):
+        return ""
+    return (
+        "BIO-AI CONTEXT: Bio-AI is a MetSights health risk assessment. It uses available biological and lifestyle "
+        "information to produce model-generated indicators. Blood results are measured. Bio-AI scores are not. "
+        "Use the numerical score and risk category exactly as supplied. A score of 60 does not mean a 60% chance of "
+        "having or developing a disease. A high score does not confirm a disease. A low score does not rule one out. "
+        "The model weights, prediction timeframe and exact clinical outcome are not established in the available "
+        "documentation. Do not say a biomarker or questionnaire answer caused the score unless MetSights explicitly "
+        "marked that factor as a confirmed contributor. General influencing factors are not personal causes. "
+        "Metabolic age is an age estimate, not a disease risk score. "
+        "The curated library is the educational source for the named assessment. Use it naturally. Do not recite every field. "
+        "say what each assessment estimates before its score, then the person's actual score and category. "
+        "For one assessment, keep a simple answer to about 80 to 130 words unless they ask for more: what the condition is, "
+        "what their category means, any relevant supplied result or habit, and what the score cannot establish. "
+        "Do not repeat how Bio-AI is built unless they ask. Do not say normal blood results prove the assessment, "
+        "or that a low score means the organs are healthy. never mention absent ones. "
+        "Do not say a blood result or habit caused the score, or that the model used a particular input. "
+        "Do not say every other assessment is healthy. Stay on the assessment the person asked about. "
+    )
+
+
+def _question_is_about_bio_ai(message: str, context: HealthContext | None) -> bool:
+    text = message or ""
+    if re.search(r"\b(bio-?ai|metsights|risk score|predicted risk|metabolic age)\b", text, re.I):
+        return True
+    intent = getattr(getattr(context, "intent", None), "value", "") if context is not None else ""
+    if intent in {"bio_ai_score", "bio_ai_explanation", "bio_ai_comparison"}:
+        return True
+    try:
+        from app.biomarkers.medical_registry import bio_ai_content
+
+        for row in bio_ai_content().values():
+            name = str(row.get("display_name") or "")
+            if name and re.search(rf"\b{re.escape(name)}\b", text, re.I):
+                return True
+    except Exception:
+        return False
+    return False
 
 
 def _nutrition_opening(message: str) -> str:

@@ -1,690 +1,690 @@
 [
- {
-  "health_category": "heart_circulation",
-  "display_name": "Heart & circulation",
-  "short_description": "Every heartbeat tells a story. Discover what yours can reveal.",
-  "what_happens_inside_my_body": [
-   "Your heart is a muscle about the size of a fist that pumps blood around your body all day and night.",
-   "Arteries carry oxygen-rich blood out to every organ, and veins bring it back.",
-   "Cholesterol and other fats travel in the blood inside tiny particles. Some kinds, such as LDL, can slowly build up in artery walls and narrow them.",
-   "Narrowed arteries can reduce blood flow to the heart or brain, which is what causes most heart attacks and strokes."
-  ],
-  "why_it_matters": [
-   "Heart disease is a leading cause of death in India and often starts years before any symptom.",
-   "Blood fat tests, blood pressure and blood sugar together show how much strain your arteries are under."
-  ],
-  "associated_biomarkers": [
-   "cholesterol_total",
-   "hdl_cholesterol_direct",
-   "triglycerides",
-   "non_hdl_cholesterol",
-   "chol_hdl_ratio",
-   "ldl_cholesterol_calculated",
-   "vldl_cholesterol",
-   "ldl_hdl_cholesterol",
-   "hdl_ldl_cholesterol_ratio",
-   "lipo_a_lipoprotein_a",
-   "apo_b_apolipoprotein_b"
-  ],
-  "associated_bio_ai_risks": [
-   "cardiac_health",
-   "dyslipidemia",
-   "hypertension"
-  ],
-  "suggested_questions": [
-   "What do my heart & circulation results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [
-   {
-    "risk_id": "cardiac_health",
-    "description": "Over time, high pressure or cholesterol buildup can strain this system."
-   },
-   {
-    "risk_id": "dyslipidemia",
-    "description": "An imbalance in these blood fats may raise the risk of artery disease."
-   },
-   {
-    "risk_id": "hypertension",
-    "description": "Over time, high pressure can damage blood vessels and organs."
-   }
-  ],
-  "evidence_status": "pending_claim_verification",
-  "keeping_healthy": [
-   "Regular movement, not smoking, meals built around vegetables, dal, whole grains and nuts, and modest salt protect your heart and arteries."
-  ],
-  "lowering_risk": [
-   "Blood pressure, blood sugar, cholesterol and smoking add to each other, so improving any one of them lowers overall risk.",
-   "Heart disease in a parent or sibling at a young age is worth telling your doctor about."
-  ],
-  "common_misconceptions": [
-   "Feeling fit does not mean arteries are healthy. High cholesterol and blood pressure usually cause no symptoms."
-  ],
-  "content_revision": "2.4"
- },
- {
-  "health_category": "liver_health",
-  "display_name": "Liver health",
-  "short_description": "From the food you eat to the energy you use, your liver does more than you think.",
-  "what_happens_inside_my_body": [
-   "Your liver sits under your right ribs and is one of the busiest organs in the body.",
-   "Blood from your stomach and intestines passes through it, so it is the first stop for nutrients, medicines and alcohol.",
-   "It stores energy, makes proteins such as albumin, clears old red cells and breaks down medicines and alcohol.",
-   "It also makes bile, a fluid that drains through small tubes called bile ducts into the gut to help digest fat."
-  ],
-  "why_it_matters": [
-   "Liver problems are often silent until late, so blood tests are one of the few early signs.",
-   "About one in three Indian adults has fat in the liver, often without being overweight."
-  ],
-  "associated_biomarkers": [
-   "albumin",
-   "alkaline_phosphatase",
-   "bilirubin_direct",
-   "bilirubin_total",
-   "ggtp",
-   "proteins_serum",
-   "sgot_ast",
-   "sgpt_alt",
-   "bilirubin_indirect",
-   "globulin",
-   "a_g_ratio",
-   "sgot_sgpt_ratio"
-  ],
-  "associated_bio_ai_risks": [
-   "nafld"
-  ],
-  "suggested_questions": [
-   "What do my liver health results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [
-   {
-    "risk_id": "nafld",
-    "description": "In some people, ongoing fat buildup can lead to irritation and scarring."
-   }
-  ],
-  "evidence_status": "pending_claim_verification",
-  "keeping_healthy": [
-   "Little or no alcohol, few sugary drinks and sweets, regular activity and a steady weight protect the liver.",
-   "Ask before starting herbal, weight-loss or bodybuilding supplements, because some can injure the liver."
-  ],
-  "lowering_risk": [
-   "Losing 3 to 5% of body weight can reduce liver fat, and activity helps even when weight does not change."
-  ],
-  "common_misconceptions": [
-   "Normal liver tests do not rule out fatty liver.",
-   "Fatty liver is not only caused by alcohol."
-  ],
-  "content_revision": "2.4"
- },
- {
-  "health_category": "blood_sugar_metabolism",
-  "display_name": "Blood sugar & metabolism",
-  "short_description": "From your morning meals to your daily energy, there's more going on inside than you think.",
-  "what_happens_inside_my_body": [
-   "When you eat, carbohydrates such as rice, roti and sugar are broken down into glucose, a sugar your cells use for energy.",
-   "Insulin, a hormone from the pancreas, moves glucose from the blood into muscle, fat and liver cells.",
-   "When these cells stop responding well to insulin, called insulin resistance, the pancreas has to make more, and blood sugar slowly rises.",
-   "Over years this can lead to prediabetes and type 2 diabetes."
-  ],
-  "why_it_matters": [
-   "Indians tend to develop type 2 diabetes at younger ages and lower weights than many other groups.",
-   "Prediabetes is common and usually silent, and lifestyle change can delay or prevent diabetes."
-  ],
-  "associated_biomarkers": [
-   "fasting_sugar",
-   "hba1c",
-   "fasting_insulin"
-  ],
-  "associated_bio_ai_risks": [
-   "type_2_diabetes",
-   "obesity"
-  ],
-  "suggested_questions": [
-   "What do my blood sugar & metabolism results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [
-   {
-    "risk_id": "type_2_diabetes",
-    "description": "If your body cannot make enough extra insulin, sugar stays high in blood."
-   },
-   {
-    "risk_id": "obesity",
-    "description": "Extra body fat, especially around internal organs, can affect how the body handles sugar and fats."
-   }
-  ],
-  "evidence_status": "pending_claim_verification",
-  "keeping_healthy": [
-   "Regular activity, meals built around vegetables, dal and whole grains, few sugary drinks and enough sleep help keep blood sugar healthy."
-  ],
-  "lowering_risk": [
-   "Waist size matters even if your weight looks normal.",
-   "If a parent or sibling has diabetes, regular blood sugar checks are worth it."
-  ],
-  "common_misconceptions": [
-   "You do not have to eat a lot of sweets to get diabetes. Genes, waist size, inactivity and refined grains all play a part."
-  ],
-  "content_revision": "2.4"
- },
- {
-  "health_category": "kidney_urinary",
-  "display_name": "Kidney & urinary health",
-  "short_description": "Your body's natural cleaning system works around the clock to keep things in balance.",
-  "what_happens_inside_my_body": [
-   "You have two kidneys, each about the size of a fist, in your lower back.",
-   "Together they filter all your blood many times a day through about a million tiny filters, removing waste and extra water as urine.",
-   "They also balance salt, potassium and acid in the blood, help control blood pressure and help make red blood cells and keep bones strong.",
-   "Urine tests show what the kidneys let through, and blood tests such as creatinine and eGFR show how well they filter."
-  ],
-  "why_it_matters": [
-   "Kidney disease is often silent until a lot of function is lost.",
-   "Diabetes and high blood pressure are the commonest causes, so people with either need regular kidney checks."
-  ],
-  "associated_biomarkers": [
-   "bun_urea_nitrogen",
-   "calcium_total",
-   "chlorides",
-   "creatinine",
-   "sodium",
-   "urea",
-   "uric_acid",
-   "bun_creatinine_ratio",
-   "urea_creatinine_ratio",
-   "egfr",
-   "phosphorus_inorganic",
-   "potassium",
-   "urine_ph_urine",
-   "urine_urobilinogen",
-   "urine_colour",
-   "urine_transparency",
-   "urine_sugar",
-   "urine_blood_urine",
-   "urine_rbc",
-   "urine_pus_cells",
-   "urine_epithelial_cells",
-   "urine_crystals",
-   "urine_cast",
-   "urine_bacteria",
-   "urine_yeast_cells",
-   "urine_nitrate",
-   "urine_urine_ketone",
-   "urine_urine_protein",
-   "urine_leukocyte_esterase",
-   "urine_bile_pigments",
-   "urine_specific_gravity",
-   "urine_volume_urine",
-   "urine_others_urine"
-  ],
-  "associated_bio_ai_risks": [],
-  "suggested_questions": [
-   "What do my kidney & urinary health results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [],
-  "evidence_status": "pending_claim_verification",
-  "keeping_healthy": [
-   "Keep blood pressure and blood sugar healthy, drink water through the day and use painkillers such as ibuprofen only as advised."
-  ],
-  "lowering_risk": [
-   "Keeping salt low helps blood pressure and protects the kidney filters."
-  ],
-  "common_misconceptions": [
-   "Drinking huge amounts of water does not clean the kidneys. Enough to keep urine pale yellow is what helps."
-  ],
-  "content_revision": "2.4"
- },
- {
-  "health_category": "blood_iron",
-  "display_name": "Blood & iron",
-  "short_description": "Feeling energetic or running low? Your blood may hold some clues.",
-  "what_happens_inside_my_body": [
-   "Blood is made of red cells, white cells and platelets floating in a fluid called plasma.",
-   "Red cells carry oxygen using haemoglobin, which needs iron, vitamin B12 and folate to be made.",
-   "White cells fight infection, and platelets help blood clot.",
-   "All three are made in the bone marrow, the soft tissue inside bones, and a blood count shows how many of each you have."
-  ],
-  "why_it_matters": [
-   "Anaemia is very common in India, especially in women, and can cause tiredness and breathlessness.",
-   "Blood counts also help spot infection, inflammation and, less often, bone marrow problems."
-  ],
-  "associated_biomarkers": [
-   "absolute_basophils_count",
-   "absolute_eosinophils_count",
-   "absolute_lymphocyte_count",
-   "absolute_monocyte_count",
-   "absolute_neutrophil_count",
-   "esr_automated",
-   "hemoglobin_hb",
-   "mch",
-   "mchc",
-   "mcv",
-   "mpv_mean_platelet_count",
-   "pcv_hematocrit",
-   "platelet_count",
-   "wbc",
-   "rdw",
-   "neutrophils",
-   "eosinophils",
-   "lymphocytes",
-   "monocytes",
-   "basophils",
-   "rdw_cv",
-   "mentzer_index_mcv_rcc",
-   "red_blood_cells",
-   "gk_index",
-   "rdwi",
-   "iron_serum",
-   "tibc",
-   "ubic",
-   "transferrin_saturation"
-  ],
-  "associated_bio_ai_risks": [],
-  "suggested_questions": [
-   "What do my blood & iron results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [],
-  "evidence_status": "pending_claim_verification",
-  "keeping_healthy": [
-   "Iron-rich foods such as dal, chana, green leafy vegetables, eggs or meat, eaten with a vitamin C food, help keep iron up."
-  ],
-  "lowering_risk": [
-   "Heavy periods are the commonest reason women run low on iron and are worth mentioning to a doctor."
-  ],
-  "common_misconceptions": [
-   "Not every anaemia is from low iron. Thalassaemia trait, B12 shortage and long-term illness are common causes too."
-  ],
-  "content_revision": "2.4"
- },
- {
-  "health_category": "vitamins_nutrition",
-  "display_name": "Vitamins & nutrition",
-  "short_description": "Small nutrients make a big difference to the way you feel every day.",
-  "what_happens_inside_my_body": [
-   "Vitamins and minerals are nutrients your body needs in small amounts to make blood, keep nerves and bones healthy and run chemical reactions.",
-   "Most come from food; vitamin D is mainly made in your skin in sunlight.",
-   "Some are stored in the body for months, such as B12 and vitamin D, so shortages build slowly.",
-   "Blood tests show the level in your blood, which does not always match stores inside cells."
-  ],
-  "why_it_matters": [
-   "Low vitamin D and low B12 are very common in India, including in people who eat well.",
-   "Shortages can cause tiredness, weak bones, tingling or anaemia."
-  ],
-  "associated_biomarkers": [
-   "magnesium",
-   "zinc",
-   "vitamin_b12",
-   "vitamin_d_total_25_hydroxy",
-   "vitamin_c"
-  ],
-  "associated_bio_ai_risks": [],
-  "suggested_questions": [
-   "What do my vitamins & nutrition results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [],
-  "evidence_status": "pending_claim_verification",
-  "keeping_healthy": [
-   "A varied diet with vegetables, fruit, dal, whole grains and dairy or eggs if you eat them, plus some daylight, covers most needs."
-  ],
-  "common_misconceptions": [
-   "More is not always better. Very large doses of vitamin D, for example, can cause nausea, kidney stones and kidney damage."
-  ],
-  "content_revision": "2.4"
- },
- {
-  "health_category": "thyroid_health",
-  "display_name": "Thyroid health",
-  "short_description": "A tiny gland with a big influence on your energy, weight and everyday well-being.",
-  "what_happens_inside_my_body": [
-   "Your thyroid is a small butterfly-shaped gland at the front of your neck.",
-   "It makes hormones, T4 and T3, that set how fast your body uses energy, affecting heart rate, temperature, weight, mood and periods.",
-   "The pituitary gland in the brain controls it by releasing TSH: more TSH when thyroid hormone is low, less when it is high.",
-   "The thyroid needs iodine, which iodised salt provides."
-  ],
-  "why_it_matters": [
-   "Thyroid conditions are common, especially in women, and are easy to test for and treat.",
-   "Untreated thyroid problems in pregnancy can affect the baby, so testing in pregnancy matters."
-  ],
-  "associated_biomarkers": [
-   "t3",
-   "t4",
-   "tsh"
-  ],
-  "associated_bio_ai_risks": [
-   "thyroid",
-   "hypothyroidism",
-   "hyperthyroidism"
-  ],
-  "suggested_questions": [
-   "What do my thyroid health results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [
-   {
-    "risk_id": "thyroid",
-    "description": "Too much or too little thyroid hormone can affect many parts of your body."
-   },
-   {
-    "risk_id": "hypothyroidism",
-    "description": "Some people notice tiredness, feeling cold or changes in bowel habits."
-   },
-   {
-    "risk_id": "hyperthyroidism",
-    "description": "Some people notice a fast heartbeat, feeling hot or weight changes."
-   }
-  ],
-  "evidence_status": "pending_claim_verification",
-  "keeping_healthy": [
-   "Thyroid conditions are not usually prevented by habits. Using iodised salt and having tests when you have symptoms, a family history or are pregnant is what helps."
-  ],
-  "common_misconceptions": [
-   "Thyroid problems are not only about weight. Tiredness, feeling cold or hot, hair, mood and periods can all change."
-  ],
-  "content_revision": "2.4"
- },
- {
-  "health_category": "immunity_inflammation",
-  "display_name": "Immunity & inflammation",
-  "short_description": "Your body's natural defence system is always at work. Get to know it better.",
-  "what_happens_inside_my_body": [
-   "Your immune system defends you against germs using white blood cells, antibodies and chemical signals.",
-   "Inflammation is part of that defence: blood flow, white cells and repair proteins rush to an injured or infected area.",
-   "Short-term inflammation helps healing, but low-grade inflammation that lasts for months is linked with heart disease and other long-term conditions.",
-   "Tests such as CRP and ESR show that inflammation may be present, but not where or why."
-  ],
-  "why_it_matters": [
-   "Inflammation markers help doctors follow infections and inflammatory conditions such as arthritis.",
-   "A raised marker during a recent cold is common and usually settles."
-  ],
-  "associated_biomarkers": [
-   "homocysteine",
-   "hs_crp",
-   "esr"
-  ],
-  "associated_bio_ai_risks": [
-   "oxidative_stress"
-  ],
-  "suggested_questions": [
-   "What do my immunity & inflammation results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [
-   {
-    "risk_id": "oxidative_stress",
-    "description": "This process is called oxidative stress."
-   }
-  ],
-  "evidence_status": "pending_claim_verification",
-  "keeping_healthy": [
-   "Regular activity, not smoking, a healthy weight and a diet rich in vegetables, fruit, pulses and whole grains are linked with lower long-term inflammation."
-  ],
-  "common_misconceptions": [
-   "A normal ESR or CRP does not rule out every infection or inflammation."
-  ],
-  "content_revision": "2.4"
- },
- {
-  "health_category": "hormonal_health",
-  "display_name": "Hormonal & Reproductive Health",
-  "short_description": "Your hormones play a bigger role in your periods, skin and overall health than you might realise.",
-  "what_happens_inside_my_body": [
-   "Hormones are chemical messengers released into the blood that control growth, periods, fertility, energy and stress responses.",
-   "The pituitary gland in the brain directs many of them, including the ovaries, testes, thyroid and adrenal glands.",
-   "In women, LH and FSH from the pituitary drive the monthly cycle; in men, they drive testosterone and sperm production.",
-   "Hormone levels change with the time of day, the menstrual cycle, age and pregnancy, so timing matters for many tests."
-  ],
-  "why_it_matters": [
-   "Hormone tests help explain irregular periods, fertility problems, acne or extra hair, and low energy.",
-   "PCOS is one of the most common hormone conditions in Indian women."
-  ],
-  "associated_biomarkers": [
-   "total_testosterone",
-   "dheas",
-   "igf_1",
-   "cortisol",
-   "pth",
-   "prolactin",
-   "lh",
-   "fsh"
-  ],
-  "associated_bio_ai_risks": [
-   "pcos"
-  ],
-  "suggested_questions": [
-   "What do my hormonal & reproductive health results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [
-   {
-    "risk_id": "pcos",
-    "description": "PCOS is a common hormone pattern that can make periods less regular."
-   }
-  ],
-  "evidence_status": "pending_claim_verification",
-  "keeping_healthy": [
-   "Regular sleep, activity and a steady weight support hormone balance."
-  ],
-  "common_misconceptions": [
-   "One hormone result rarely gives a diagnosis on its own; timing and symptoms matter."
-  ],
-  "content_revision": "2.4"
- },
- {
-  "health_category": "bone_mineral",
-  "display_name": "Bone & mineral health",
-  "short_description": "Your bones support your body and store minerals.",
-  "what_happens_inside_my_body": [
-   "Bones are living tissue that is constantly broken down and rebuilt.",
-   "They store most of the body's calcium and phosphate and release them when the blood needs more.",
-   "Vitamin D helps your gut absorb calcium, and parathyroid hormone keeps blood calcium steady.",
-   "Bone strength builds until about age 30, then slowly falls, faster in women after menopause."
-  ],
-  "why_it_matters": [
-   "Blood calcium shows the body's balance, not bone strength; a bone density scan measures strength."
-  ],
-  "associated_biomarkers": [
-   "calcium"
-  ],
-  "associated_bio_ai_risks": [],
-  "suggested_questions": [
-   "What do my bone & mineral health results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [],
-  "evidence_status": "pending_claim_verification",
-  "keeping_healthy": [
-   "Calcium from milk, curd, ragi, sesame and green vegetables, enough vitamin D, and weight-bearing activity such as walking and strength exercise support bones."
-  ],
-  "common_misconceptions": [
-   "A normal blood calcium does not mean bones are strong."
-  ],
-  "content_revision": "2.4"
- },
- {
-  "health_category": "cancer_related",
-  "display_name": "Cancer-related markers",
-  "short_description": "Cells in your body make many different substances.",
-  "what_happens_inside_my_body": [
-   "Some cells, including some cancer cells, release substances into the blood that labs can measure, called tumour markers.",
-   "Many non-cancer conditions, such as inflammation, infection and liver disease, raise these markers too.",
-   "They are mainly used to follow people already being treated for certain cancers, and sometimes to help investigate symptoms."
-  ],
-  "why_it_matters": [
-   "A raised tumour marker needs a doctor's assessment, but it does not mean cancer on its own."
-  ],
-  "associated_biomarkers": [
-   "psa",
-   "cea",
-   "afp_alpha_feto_protein_amniotic_fluid",
-   "ca_19_9",
-   "ca_125",
-   "ca_15_3"
-  ],
-  "associated_bio_ai_risks": [],
-  "suggested_questions": [
-   "What do my cancer-related markers results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [],
-  "evidence_status": "pending_claim_verification",
-  "lowering_risk": [
-   "Not smoking, limiting alcohol, staying active, a healthy weight and recommended cancer screening, such as cervical and breast checks, lower cancer risk more than marker tests do."
-  ],
-  "common_misconceptions": [
-   "Tumour markers are not screening tests for most people. A normal result does not rule out cancer."
-  ],
-  "not_applicable": {
-   "keeping_healthy": "Results in this area follow illness, treatment or sample details rather than everyday habits."
+  {
+    "health_category": "heart_circulation",
+    "display_name": "Heart & circulation",
+    "short_description": "The heart pumps blood, while blood vessels carry it around the body. These results help explain heart and blood vessel health.",
+    "what_happens_inside_my_body": [
+      "The heart is a muscle about the size of a fist. It pumps blood day and night.",
+      "Arteries carry blood rich in oxygen to organs. Veins bring blood back towards the heart.",
+      "Tiny particles carry cholesterol and other fats in the blood. LDL particles can contribute to buildup in artery walls, making them narrower.",
+      "Narrow or blocked arteries can reduce blood flow to the heart or brain. This plays a role in many heart attacks and strokes."
+    ],
+    "why_it_matters": [
+      "Heart disease is a leading cause of death in India. It often develops years before symptoms appear.",
+      "Blood fats, blood pressure and blood sugar help assess the risk of damage to blood vessels."
+    ],
+    "associated_biomarkers": [
+      "cholesterol_total",
+      "hdl_cholesterol_direct",
+      "triglycerides",
+      "non_hdl_cholesterol",
+      "chol_hdl_ratio",
+      "ldl_cholesterol_calculated",
+      "vldl_cholesterol",
+      "ldl_hdl_cholesterol",
+      "hdl_ldl_cholesterol_ratio",
+      "lipo_a_lipoprotein_a",
+      "apo_b_apolipoprotein_b"
+    ],
+    "associated_bio_ai_risks": [
+      "cardiac_health",
+      "dyslipidemia",
+      "hypertension"
+    ],
+    "suggested_questions": [
+      "What do my results say about heart & circulation?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [
+      {
+        "risk_id": "cardiac_health",
+        "description": "High blood pressure and cholesterol buildup can strain the heart and blood vessels over time."
+      },
+      {
+        "risk_id": "dyslipidemia",
+        "description": "Unhealthy levels of fats in the blood may raise the risk of artery disease."
+      },
+      {
+        "risk_id": "hypertension",
+        "description": "High blood pressure can damage blood vessels and organs over time."
+      }
+    ],
+    "evidence_status": "pending_claim_verification",
+    "keeping_healthy": [
+      "Regular activity, avoiding smoking, eating vegetables, dal, whole grains and nuts, and limiting salt help protect the heart and blood vessels."
+    ],
+    "lowering_risk": [
+      "High blood pressure, high blood sugar, unhealthy cholesterol levels and smoking can add to each other’s effects. Improving any of these risk factors can help reduce overall risk.",
+      "Tell a doctor if a parent or sibling developed heart disease at a young age."
+    ],
+    "common_misconceptions": [
+      "Feeling fit does not always mean the arteries are healthy. High cholesterol and high blood pressure often have no symptoms."
+    ],
+    "content_revision": "2.4"
   },
-  "content_revision": "2.4"
- },
- {
-  "health_category": "sleep_recovery",
-  "display_name": "Sleep & recovery",
-  "short_description": "Sleep supports many everyday body processes.",
-  "what_happens_inside_my_body": [
-   "During sleep your body repairs tissue, balances hormones and stores memories.",
-   "Short or poor sleep affects appetite hormones, blood sugar control, mood and blood pressure.",
-   "Blood tests do not measure sleep directly; questionnaire answers about sleep give context."
-  ],
-  "why_it_matters": [
-   "Enough sleep is part of the lifestyle that may help prevent insulin resistance and supports overall health."
-  ],
-  "associated_biomarkers": [],
-  "associated_bio_ai_risks": [],
-  "suggested_questions": [
-   "What do my sleep & recovery results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [],
-  "evidence_status": "pending_claim_verification",
-  "keeping_healthy": [
-   "A regular bedtime and wake time, a dark quiet room and less screen time before bed help sleep."
-  ],
-  "common_misconceptions": [
-   "Catching up on sleep at weekends does not fully undo short sleep during the week."
-  ],
-  "content_revision": "2.4"
- },
- {
-  "health_category": "allergy",
-  "display_name": "Allergy & sensitivity",
-  "short_description": "Your immune system usually protects you from harmful things.",
-  "what_happens_inside_my_body": [
-   "Your immune system usually ignores harmless things such as food, dust and pollen.",
-   "In allergy, it makes an antibody called IgE against one of these, which can trigger sneezing, itching, rashes, swelling or wheezing on contact.",
-   "Having IgE to something, called sensitisation, does not always mean you react to it."
-  ],
-  "why_it_matters": [
-   "Allergy tests help a doctor link symptoms to triggers, but they are read with what actually happens when you are exposed."
-  ],
-  "associated_biomarkers": [],
-  "associated_bio_ai_risks": [],
-  "suggested_questions": [
-   "What do my allergy & sensitivity results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [],
-  "evidence_status": "pending_claim_verification",
-  "common_misconceptions": [
-   "A positive allergy test is not proof of allergy, and cutting foods based on tests alone can harm nutrition, especially in children."
-  ],
-  "not_applicable": {
-   "keeping_healthy": "Results in this area follow illness, treatment or sample details rather than everyday habits."
+  {
+    "health_category": "liver_health",
+    "display_name": "Liver health",
+    "short_description": "The liver processes nutrients, stores energy and helps remove waste. These results help assess liver health.",
+    "what_happens_inside_my_body": [
+      "The liver sits under the ribs on the right side of the body.",
+      "Blood from the stomach and intestines carries nutrients, medicines and alcohol to the liver for processing.",
+      "The liver stores energy, makes proteins such as albumin, helps clear waste from old red blood cells and breaks down medicines and alcohol.",
+      "It makes bile, a fluid that travels through small tubes to the gut and helps digest fat."
+    ],
+    "why_it_matters": [
+      "Liver problems often cause no symptoms until later. Blood tests can provide early clues.",
+      "Fat buildup in the liver affects about one in three Indian adults, including people who are not overweight."
+    ],
+    "associated_biomarkers": [
+      "albumin",
+      "alkaline_phosphatase",
+      "bilirubin_direct",
+      "bilirubin_total",
+      "ggtp",
+      "proteins_serum",
+      "sgot_ast",
+      "sgpt_alt",
+      "bilirubin_indirect",
+      "globulin",
+      "a_g_ratio",
+      "sgot_sgpt_ratio"
+    ],
+    "associated_bio_ai_risks": [
+      "nafld"
+    ],
+    "suggested_questions": [
+      "What do my results say about liver health?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [
+      {
+        "risk_id": "nafld",
+        "description": "In some people, long-term fat buildup can irritate the liver and lead to scarring."
+      }
+    ],
+    "evidence_status": "pending_claim_verification",
+    "keeping_healthy": [
+      "Limiting or avoiding alcohol, having fewer sugary drinks and sweets, staying active and maintaining a steady weight help protect the liver.",
+      "Check with a healthcare professional before taking herbal, weight-loss or bodybuilding supplements. Some can harm the liver."
+    ],
+    "lowering_risk": [
+      "Losing 3 to 5% of body weight can reduce liver fat in people for whom weight loss is appropriate. Activity can help even without weight loss."
+    ],
+    "common_misconceptions": [
+      "Normal liver blood tests do not rule out fatty liver.",
+      "Alcohol is not the only cause of fatty liver."
+    ],
+    "content_revision": "2.4"
   },
-  "content_revision": "2.4"
- },
- {
-  "health_category": "other_unmapped",
-  "display_name": "Other Health Results",
-  "short_description": "There's more to your health story. Explore the other pieces of the puzzle.",
-  "what_happens_inside_my_body": [
-   "These are results on your report that do not fit one of the main health areas, such as sample details or lab notes."
-  ],
-  "why_it_matters": [
-   "They are shown so nothing on your report is hidden, but most need no action on their own."
-  ],
-  "associated_biomarkers": [],
-  "associated_bio_ai_risks": [],
-  "suggested_questions": [
-   "What do my other results results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [],
-  "evidence_status": "pending_claim_verification",
-  "not_applicable": {
-   "keeping_healthy": "Results in this area follow illness, treatment or sample details rather than everyday habits."
+  {
+    "health_category": "blood_sugar_metabolism",
+    "display_name": "Blood sugar & metabolism",
+    "short_description": "Blood sugar and metabolism describe how the body uses food for energy and keeps sugar levels balanced.",
+    "what_happens_inside_my_body": [
+      "Foods such as rice, roti and sugar contain carbohydrates. Digestion breaks them down into glucose, a sugar used for energy.",
+      "The pancreas makes insulin, a hormone that helps move glucose from the blood into muscle, fat and liver cells.",
+      "When cells respond less well to insulin, the pancreas makes more to compensate. This is called insulin resistance. Blood sugar can rise over time.",
+      "Over the years, this can lead to prediabetes or type 2 diabetes."
+    ],
+    "why_it_matters": [
+      "People in India tend to develop type 2 diabetes at younger ages and lower body weights than many other groups.",
+      "Prediabetes often has no symptoms. Changes in daily habits can help delay or prevent diabetes."
+    ],
+    "associated_biomarkers": [
+      "fasting_sugar",
+      "hba1c",
+      "fasting_insulin"
+    ],
+    "associated_bio_ai_risks": [
+      "type_2_diabetes",
+      "obesity"
+    ],
+    "suggested_questions": [
+      "What do my results say about blood sugar & metabolism?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [
+      {
+        "risk_id": "type_2_diabetes",
+        "description": "Blood sugar can stay high if the body cannot make enough extra insulin."
+      },
+      {
+        "risk_id": "obesity",
+        "description": "Extra fat around internal organs can affect how the body handles sugar and fats."
+      }
+    ],
+    "evidence_status": "pending_claim_verification",
+    "keeping_healthy": [
+      "Regular activity, vegetables, dal, whole grains, fewer sugary drinks and enough sleep help support healthy blood sugar levels."
+    ],
+    "lowering_risk": [
+      "Waist size can matter even when body weight is within the expected range.",
+      "Regular blood sugar checks are worth discussing if a parent or sibling has diabetes."
+    ],
+    "common_misconceptions": [
+      "Eating sweets is not the only factor in diabetes. Genes, waist size, low activity and refined grains also play a role."
+    ],
+    "content_revision": "2.4"
   },
-  "content_revision": "2.4"
- },
- {
-  "health_category": "other_risks",
-  "display_name": "Other predicted risks",
-  "short_description": "Some predictions may not fit an existing health category.",
-  "what_happens_inside_my_body": [
-   "These are Bio-AI predictions that do not fit one of the main health areas."
-  ],
-  "why_it_matters": [
-   "Like every Bio-AI result, they are estimates from a prediction model, not diagnoses."
-  ],
-  "associated_biomarkers": [],
-  "associated_bio_ai_risks": [],
-  "suggested_questions": [
-   "What do my other predicted risks results tell me?",
-   "Which tests are most useful to understand this area?"
-  ],
-  "source_ids": [],
-  "review_status": "pending_clinical_review",
-  "draft_status": "education_upgrade_2_4",
-  "bio_ai_context": [],
-  "evidence_status": "pending_claim_verification",
-  "not_applicable": {
-   "keeping_healthy": "Results in this area follow illness, treatment or sample details rather than everyday habits."
+  {
+    "health_category": "kidney_urinary",
+    "display_name": "Kidney & urinary health",
+    "short_description": "The kidneys filter waste from blood and make urine. They also help keep water and minerals in balance.",
+    "what_happens_inside_my_body": [
+      "The two kidneys are each about the size of a fist and sit towards the lower back.",
+      "Tiny filters in the kidneys clean the blood many times a day, removing waste and extra water as urine.",
+      "The kidneys balance salt, potassium and acidity in the blood. They also help control blood pressure, make red blood cells and keep bones strong.",
+      "Urine tests show what passes into urine. Blood tests such as creatinine and eGFR help assess how well the kidneys filter."
+    ],
+    "why_it_matters": [
+      "Kidney disease may cause no symptoms until much of the filtering ability is lost.",
+      "Diabetes and high blood pressure are the most common causes. Regular kidney checks matter for people with either condition."
+    ],
+    "associated_biomarkers": [
+      "bun_urea_nitrogen",
+      "calcium_total",
+      "chlorides",
+      "creatinine",
+      "sodium",
+      "urea",
+      "uric_acid",
+      "bun_creatinine_ratio",
+      "urea_creatinine_ratio",
+      "egfr",
+      "phosphorus_inorganic",
+      "potassium",
+      "urine_ph_urine",
+      "urine_urobilinogen",
+      "urine_colour",
+      "urine_transparency",
+      "urine_sugar",
+      "urine_blood_urine",
+      "urine_rbc",
+      "urine_pus_cells",
+      "urine_epithelial_cells",
+      "urine_crystals",
+      "urine_cast",
+      "urine_bacteria",
+      "urine_yeast_cells",
+      "urine_nitrate",
+      "urine_urine_ketone",
+      "urine_urine_protein",
+      "urine_leukocyte_esterase",
+      "urine_bile_pigments",
+      "urine_specific_gravity",
+      "urine_volume_urine",
+      "urine_others_urine"
+    ],
+    "associated_bio_ai_risks": [],
+    "suggested_questions": [
+      "What do my results say about kidney & urinary health?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [],
+    "evidence_status": "pending_claim_verification",
+    "keeping_healthy": [
+      "Keeping blood pressure and blood sugar healthy, drinking water throughout the day and using painkillers such as ibuprofen only as advised can help protect the kidneys."
+    ],
+    "lowering_risk": [
+      "Limiting salt helps manage blood pressure and protect the tiny kidney filters."
+    ],
+    "common_misconceptions": [
+      "Drinking very large amounts of water does not clean the kidneys. Pale yellow urine can be a general guide to hydration, but individual fluid needs vary."
+    ],
+    "content_revision": "2.4"
   },
-  "content_revision": "2.4"
- }
+  {
+    "health_category": "blood_iron",
+    "display_name": "Blood & iron",
+    "short_description": "Blood carries oxygen, fights infection and helps stop bleeding. Iron is important for making healthy red blood cells.",
+    "what_happens_inside_my_body": [
+      "Blood contains red blood cells, white blood cells and platelets in a liquid called plasma.",
+      "Red blood cells carry oxygen using a protein called haemoglobin. Iron, vitamin B12 and folate help make healthy red blood cells.",
+      "White blood cells fight infection. Platelets help blood clot and stop bleeding.",
+      "These cells and platelets are made in bone marrow, the soft tissue inside bones. A blood count measures how many are present."
+    ],
+    "why_it_matters": [
+      "Anaemia, a condition in which blood cannot carry enough oxygen, is common in India, especially among women. It can cause tiredness and breathlessness.",
+      "Blood counts can also give clues about infection, inflammation and, less often, problems in the bone marrow."
+    ],
+    "associated_biomarkers": [
+      "absolute_basophils_count",
+      "absolute_eosinophils_count",
+      "absolute_lymphocyte_count",
+      "absolute_monocyte_count",
+      "absolute_neutrophil_count",
+      "esr_automated",
+      "hemoglobin_hb",
+      "mch",
+      "mchc",
+      "mcv",
+      "mpv_mean_platelet_count",
+      "pcv_hematocrit",
+      "platelet_count",
+      "wbc",
+      "rdw",
+      "neutrophils",
+      "eosinophils",
+      "lymphocytes",
+      "monocytes",
+      "basophils",
+      "rdw_cv",
+      "mentzer_index_mcv_rcc",
+      "red_blood_cells",
+      "gk_index",
+      "rdwi",
+      "iron_serum",
+      "tibc",
+      "ubic",
+      "transferrin_saturation"
+    ],
+    "associated_bio_ai_risks": [],
+    "suggested_questions": [
+      "What do my results say about blood & iron?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [],
+    "evidence_status": "pending_claim_verification",
+    "keeping_healthy": [
+      "Dal, chana, green leafy vegetables, eggs and meat provide iron. Eating iron-rich foods with a source of vitamin C can help iron absorption."
+    ],
+    "lowering_risk": [
+      "Heavy periods are a common reason for low iron in women. Mention heavy bleeding to a doctor."
+    ],
+    "common_misconceptions": [
+      "Low iron is not the only cause of anaemia. An inherited condition called thalassaemia trait, low B12 and long-term illness can also cause it."
+    ],
+    "content_revision": "2.4"
+  },
+  {
+    "health_category": "vitamins_nutrition",
+    "display_name": "Vitamins & nutrition",
+    "short_description": "Vitamins and minerals help keep blood, bones and nerves healthy. These tests check selected nutrient levels.",
+    "what_happens_inside_my_body": [
+      "Vitamins and minerals are needed in small amounts. They help make blood, support nerves and bones, and help many processes in the body.",
+      "Most come from food. The skin makes vitamin D when exposed to sunlight.",
+      "The body can store some vitamins, such as B12 and vitamin D, for months. A shortage may develop slowly.",
+      "Blood tests measure nutrient levels in blood, which may not always reflect the amount available inside cells."
+    ],
+    "why_it_matters": [
+      "Low vitamin D and B12 are common in India, even among people who eat well.",
+      "Depending on the nutrient, low levels can cause tiredness, weak bones, tingling or anaemia."
+    ],
+    "associated_biomarkers": [
+      "magnesium",
+      "zinc",
+      "vitamin_b12",
+      "vitamin_d_total_25_hydroxy",
+      "vitamin_c"
+    ],
+    "associated_bio_ai_risks": [],
+    "suggested_questions": [
+      "What do my results say about vitamins & nutrition?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [],
+    "evidence_status": "pending_claim_verification",
+    "keeping_healthy": [
+      "A varied diet with vegetables, fruit, dal, whole grains and dairy or eggs if included in the diet, along with some daylight, helps meet many nutrient needs."
+    ],
+    "common_misconceptions": [
+      "More vitamins are not always better. Very large doses of vitamin D can cause nausea, kidney stones and kidney damage."
+    ],
+    "content_revision": "2.4"
+  },
+  {
+    "health_category": "thyroid_health",
+    "display_name": "Thyroid health",
+    "short_description": "The thyroid is a small gland in the neck. Its hormones help control energy use, temperature, weight and heart rate.",
+    "what_happens_inside_my_body": [
+      "The thyroid is a small, butterfly-shaped gland at the front of the neck.",
+      "It makes hormones called T4 and T3. They affect energy use, heart rate, temperature, weight, mood and periods.",
+      "A small gland in the brain releases thyroid-stimulating hormone (TSH) to control the thyroid. TSH usually rises when thyroid hormone is low and falls when it is high.",
+      "The thyroid needs iodine, which is found in iodised salt."
+    ],
+    "why_it_matters": [
+      "Thyroid conditions are common, especially among women. Tests and treatment are available.",
+      "Untreated thyroid problems during pregnancy can affect the baby, so testing during pregnancy matters."
+    ],
+    "associated_biomarkers": [
+      "t3",
+      "t4",
+      "tsh"
+    ],
+    "associated_bio_ai_risks": [
+      "thyroid",
+      "hypothyroidism",
+      "hyperthyroidism"
+    ],
+    "suggested_questions": [
+      "What do my results say about thyroid health?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [
+      {
+        "risk_id": "thyroid",
+        "description": "Too much or too little thyroid hormone can affect many body functions."
+      },
+      {
+        "risk_id": "hypothyroidism",
+        "description": "An underactive thyroid may cause tiredness, feeling cold or changes in bowel habits."
+      },
+      {
+        "risk_id": "hyperthyroidism",
+        "description": "An overactive thyroid may cause a fast heartbeat, feeling hot or weight changes."
+      }
+    ],
+    "evidence_status": "pending_claim_verification",
+    "keeping_healthy": [
+      "Daily habits cannot usually prevent thyroid conditions. Using iodised salt and discussing testing when symptoms, family history or pregnancy are present can help."
+    ],
+    "common_misconceptions": [
+      "Thyroid problems affect more than weight. They can also affect energy, sensitivity to heat or cold, hair, mood and periods."
+    ],
+    "content_revision": "2.4"
+  },
+  {
+    "health_category": "immunity_inflammation",
+    "display_name": "Immunity & inflammation",
+    "short_description": "The immune system fights germs and helps the body heal. These results can provide clues about inflammation.",
+    "what_happens_inside_my_body": [
+      "White blood cells, antibodies and chemical signals help the immune system defend against germs.",
+      "Inflammation is part of this defence. Blood flow increases, and immune cells and repair proteins gather at an injured or infected area.",
+      "Short-term inflammation helps healing. Mild inflammation that lasts for months is linked to heart disease and other long-term conditions.",
+      "Tests called CRP and ESR can suggest inflammation is present. They cannot show exactly where it is or what caused it."
+    ],
+    "why_it_matters": [
+      "Inflammation tests help doctors monitor infections and conditions such as arthritis.",
+      "A recent cold can raise these markers. The rise usually settles."
+    ],
+    "associated_biomarkers": [
+      "homocysteine",
+      "hs_crp",
+      "esr"
+    ],
+    "associated_bio_ai_risks": [
+      "oxidative_stress"
+    ],
+    "suggested_questions": [
+      "What do my results say about immunity & inflammation?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [
+      {
+        "risk_id": "oxidative_stress",
+        "description": "Oxidative stress is a separate process that can be related to inflammation; a predicted score does not measure inflammation directly."
+      }
+    ],
+    "evidence_status": "pending_claim_verification",
+    "keeping_healthy": [
+      "Regular activity, avoiding smoking, maintaining a healthy weight and eating vegetables, fruit, pulses and whole grains are linked with less long-term inflammation."
+    ],
+    "common_misconceptions": [
+      "Normal ESR or CRP results do not rule out every infection or cause of inflammation."
+    ],
+    "content_revision": "2.4"
+  },
+  {
+    "health_category": "hormonal_health",
+    "display_name": "Hormonal & Reproductive Health",
+    "short_description": "Hormones are chemical messages that help control growth, energy, periods, fertility and responses to stress.",
+    "what_happens_inside_my_body": [
+      "Hormones travel in the blood and help control many body functions, including growth, periods, fertility, energy and stress responses.",
+      "The pituitary, a small gland in the brain, sends signals to the ovaries, testes, thyroid and adrenal glands.",
+      "Two hormones called LH and FSH help control the monthly cycle in women. In men, they help control testosterone and sperm production.",
+      "Hormone levels can change with the time of day, menstrual cycle, age and pregnancy. The timing of a test matters."
+    ],
+    "why_it_matters": [
+      "Hormone tests can help explain irregular periods, fertility problems, acne, extra hair growth or low energy.",
+      "PCOS is one of the most common hormone conditions among Indian women."
+    ],
+    "associated_biomarkers": [
+      "total_testosterone",
+      "dheas",
+      "igf_1",
+      "cortisol",
+      "pth",
+      "prolactin",
+      "lh",
+      "fsh"
+    ],
+    "associated_bio_ai_risks": [
+      "pcos"
+    ],
+    "suggested_questions": [
+      "What do my results say about hormonal & reproductive health?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [
+      {
+        "risk_id": "pcos",
+        "description": "PCOS is a common hormone condition that can make periods irregular."
+      }
+    ],
+    "evidence_status": "pending_claim_verification",
+    "keeping_healthy": [
+      "Regular sleep, activity and a steady weight help support hormone balance."
+    ],
+    "common_misconceptions": [
+      "A single hormone result rarely confirms a condition. Symptoms and test timing also matter."
+    ],
+    "content_revision": "2.4"
+  },
+  {
+    "health_category": "bone_mineral",
+    "display_name": "Bone & mineral health",
+    "short_description": "Bones support the body and store minerals such as calcium. Blood tests help assess mineral balance.",
+    "what_happens_inside_my_body": [
+      "Bones are living tissue. Old bone is broken down and replaced with new bone.",
+      "Bones store most of the body’s calcium and phosphate. They can release these minerals when needed in the blood.",
+      "Vitamin D helps the gut absorb calcium. Parathyroid hormone helps keep blood calcium steady.",
+      "Bone strength builds until around age 30 and then gradually declines, often faster in women after menopause."
+    ],
+    "why_it_matters": [
+      "Blood calcium reflects mineral balance, not bone strength. A bone density scan helps assess bone strength."
+    ],
+    "associated_biomarkers": [
+      "calcium"
+    ],
+    "associated_bio_ai_risks": [],
+    "suggested_questions": [
+      "What do my results say about bone & mineral health?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [],
+    "evidence_status": "pending_claim_verification",
+    "keeping_healthy": [
+      "Calcium-rich foods such as milk, curd, ragi, sesame and green vegetables, enough vitamin D and activities such as walking and strength exercise support bones."
+    ],
+    "common_misconceptions": [
+      "Normal blood calcium does not mean bones are strong."
+    ],
+    "content_revision": "2.4"
+  },
+  {
+    "health_category": "cancer_related",
+    "display_name": "Cancer-related markers",
+    "short_description": "These blood markers can help doctors investigate certain symptoms or follow cancer treatment. They cannot confirm cancer on their own.",
+    "what_happens_inside_my_body": [
+      "Some cells, including some cancer cells, release substances into the blood called tumour markers.",
+      "Other conditions, including inflammation, infection and liver disease, can also raise these markers.",
+      "Doctors mainly use these tests to follow treatment for certain cancers. Sometimes they help investigate symptoms."
+    ],
+    "why_it_matters": [
+      "A raised tumour marker needs a doctor’s assessment. It does not mean cancer is present."
+    ],
+    "associated_biomarkers": [
+      "psa",
+      "cea",
+      "afp_alpha_feto_protein_amniotic_fluid",
+      "ca_19_9",
+      "ca_125",
+      "ca_15_3"
+    ],
+    "associated_bio_ai_risks": [],
+    "suggested_questions": [
+      "What do my results say about cancer-related markers?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [],
+    "evidence_status": "pending_claim_verification",
+    "lowering_risk": [
+      "Avoiding smoking, limiting alcohol, staying active and maintaining a healthy weight can help reduce cancer risk. Recommended screening, such as cervical and breast checks, is important; marker tests are not a substitute."
+    ],
+    "common_misconceptions": [
+      "Tumour markers are not suitable screening tests for most people. A normal result does not rule out cancer."
+    ],
+    "not_applicable": {
+      "keeping_healthy": "These results may depend on illness, treatment or sample details rather than daily habits."
+    },
+    "content_revision": "2.4"
+  },
+  {
+    "health_category": "sleep_recovery",
+    "display_name": "Sleep & recovery",
+    "short_description": "Sleep helps the body recover and supports memory, mood and energy. Sleep habits provide useful health context.",
+    "what_happens_inside_my_body": [
+      "During sleep, the body repairs tissue, balances hormones and stores memories.",
+      "Too little sleep or poor sleep can affect appetite, blood sugar, mood and blood pressure.",
+      "Blood tests do not directly measure sleep. Answers to sleep questions provide useful context."
+    ],
+    "why_it_matters": [
+      "Enough sleep supports overall health and may help prevent insulin resistance, when the body responds less well to insulin."
+    ],
+    "associated_biomarkers": [],
+    "associated_bio_ai_risks": [],
+    "suggested_questions": [
+      "What do my sleep habits tell me?",
+      "How might sleep affect my health results?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [],
+    "evidence_status": "pending_claim_verification",
+    "keeping_healthy": [
+      "A regular bedtime and wake time, a dark and quiet room, and less screen time before bed can help sleep."
+    ],
+    "common_misconceptions": [
+      "Extra sleep at weekends does not fully make up for too little sleep during the week."
+    ],
+    "content_revision": "2.4"
+  },
+  {
+    "health_category": "allergy",
+    "display_name": "Allergy & sensitivity",
+    "short_description": "Allergies happen when the immune system reacts to something that is usually harmless. Tests can help identify possible triggers.",
+    "what_happens_inside_my_body": [
+      "The immune system usually ignores harmless things such as foods, dust and pollen.",
+      "In some allergies, it makes an antibody called IgE. Contact with a trigger can cause sneezing, itching, rashes, swelling or wheezing.",
+      "Having IgE against a substance is called sensitisation. It does not always mean exposure causes symptoms."
+    ],
+    "why_it_matters": [
+      "Allergy tests help doctors connect symptoms with possible triggers. The results need to be considered alongside what happens during exposure."
+    ],
+    "associated_biomarkers": [],
+    "associated_bio_ai_risks": [],
+    "suggested_questions": [
+      "What do my results say about allergy & sensitivity?",
+      "Which results are most relevant to this area?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [],
+    "evidence_status": "pending_claim_verification",
+    "common_misconceptions": [
+      "A positive allergy test does not prove an allergy. Avoiding foods based only on test results can harm nutrition, especially in children."
+    ],
+    "not_applicable": {
+      "keeping_healthy": "These results may depend on illness, treatment or sample details rather than daily habits."
+    },
+    "content_revision": "2.4"
+  },
+  {
+    "health_category": "other_unmapped",
+    "display_name": "Other Health Results",
+    "short_description": "This section contains report findings that do not fit the main health categories.",
+    "what_happens_inside_my_body": [
+      "These findings may include sample details, laboratory notes or other results."
+    ],
+    "why_it_matters": [
+      "These details are included so no part of the report is hidden. Most do not require action on their own."
+    ],
+    "associated_biomarkers": [],
+    "associated_bio_ai_risks": [],
+    "suggested_questions": [
+      "What do these other report findings mean?",
+      "Do any of these findings need follow-up?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [],
+    "evidence_status": "pending_claim_verification",
+    "not_applicable": {
+      "keeping_healthy": "These results may depend on illness, treatment or sample details rather than daily habits."
+    },
+    "content_revision": "2.4"
+  },
+  {
+    "health_category": "other_risks",
+    "display_name": "Other predicted risks",
+    "short_description": "This section contains Bio-AI predictions that do not fit the main health categories.",
+    "what_happens_inside_my_body": [
+      "These assessments come from a prediction model and are listed separately from the main health areas."
+    ],
+    "why_it_matters": [
+      "Like other Bio-AI predictions, these are estimates, not diagnoses."
+    ],
+    "associated_biomarkers": [],
+    "associated_bio_ai_risks": [],
+    "suggested_questions": [
+      "What do these other predicted risks mean?",
+      "How should I understand these predictions?"
+    ],
+    "source_ids": [],
+    "review_status": "pending_clinical_review",
+    "draft_status": "education_upgrade_2_4",
+    "bio_ai_context": [],
+    "evidence_status": "pending_claim_verification",
+    "not_applicable": {
+      "keeping_healthy": "These results may depend on illness, treatment or sample details rather than daily habits."
+    },
+    "content_revision": "2.4"
+  }
 ]

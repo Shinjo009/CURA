@@ -49,6 +49,8 @@ def test_bio_ai_prompt_explains_the_assessment_before_the_score():
     _ctx, _system, user = _build("Explain my Bio-AI report.")
     assert "say what each assessment estimates before its score" in user
     assert "never mention absent ones" in user
+    assert "does not mean a 60% chance" in user
+    assert "Metabolic age is an age estimate" in user
 
 
 def test_more_simply_reanswers_the_previous_question():

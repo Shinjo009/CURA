@@ -246,7 +246,7 @@ def main():
     tables = [
         ("biomarker", "content_key", load("content/biomarker_content.json")),
         ("allergen", "content_key", load("content/allergy_content.json")),
-        ("bio_ai", "risk_id", load("content/bio_ai_content.json")),
+        ("bio_ai", "risk_id", (lambda data: data["entries"] if isinstance(data, dict) else data)(load("content/bio_ai_risk_explanations.json"))),
         ("health_category", "health_category", load("content/health_category_content.json")),
     ]
     rel = load("relationships/biomarker_relationships.json")

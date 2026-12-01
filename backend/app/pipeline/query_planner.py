@@ -368,6 +368,9 @@ def _apply_card_context(plan: QueryPlan, ref: ContextRef, message: str) -> Query
     if settings.member_snapshot_enabled:
         named = _named_keys(plan)
         card_key = (ref.marker_code or ref.risk_code or "").strip().lower().replace(" ", "_")
+        from app.biomarkers.medical_registry import canonical_key
+
+        card_key = canonical_key(card_key) or card_key
         if plan.needs_general and not plan.needs_supershyft and not named:
             logger_keys = "general"
             _log_evidence(logger_keys, ref, plan)
@@ -408,6 +411,13 @@ def _log_evidence(entities: str, ref: ContextRef, plan: QueryPlan) -> None:
     )
 
 
+def canonical_risk(code: str | None) -> str:
+    raw = (code or "").lower().replace(" ", "_")
+    from app.biomarkers.medical_registry import canonical_key
+
+    return canonical_key(raw) or raw
+
+
 def _apply_context_ref(plan: QueryPlan, ref: ContextRef) -> QueryPlan:
     update: dict = {"report_id": ref.report_id, "explicit_source_ref": True}
     if ref.type == "blood_marker":
@@ -445,7 +455,7 @@ def _apply_context_ref(plan: QueryPlan, ref: ContextRef) -> QueryPlan:
         update.update(
             intent=IntentType.bio_ai_explanation,
             knowledge_scope=KnowledgeScope.personal,
-            topic=(ref.risk_code or "").lower().replace(" ", "_"),
+            topic=(canonical_risk(ref.risk_code)),
             topic_name=ref.risk_code,
             needs_blood=False,
             needs_bio_ai=True,

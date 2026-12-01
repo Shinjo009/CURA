@@ -11,6 +11,21 @@ import type { HealthView } from "../../lib/api";
 
 type Place = "home" | "overview" | "category" | "marker" | "risk";
 
+type BioAiExpanded = {
+  definition_question?: string;
+  short_description?: string;
+  risk_heading?: string;
+  risk_band_text?: string;
+  risk_band_limitation?: string;
+  risk_meaning?: string[];
+  influence_heading?: string;
+  influencing_factors?: string[];
+  influencing_factors_note?: string;
+  diagnosis_question?: string;
+  clinical_limitations?: string[];
+  shared_note?: string;
+};
+
 type Edu = NonNullable<Finding["education"]> & {
   definition_points?: string[];
   body?: string;
@@ -22,6 +37,7 @@ type Edu = NonNullable<Finding["education"]> & {
   actions?: string[];
   questions?: string[];
   related_markers?: string[];
+  bio_ai_expanded?: BioAiExpanded | null;
 };
 
 
@@ -67,7 +83,43 @@ function sentences(text?: string | null, count = 2): string {
 function InlineFinding({ finding, siblings = [] }: { finding: Finding; siblings?: Finding[] }) {
   const edu = finding.education as Edu | null | undefined;
   const predicted = finding.source_type === "predicted_risk";
+  const expanded = predicted ? edu?.bio_ai_expanded : null;
   const name = friendlyBiomarkerName(finding.name);
+  if (expanded) {
+    const factors = expanded.influencing_factors || [];
+    const meaning = expanded.risk_meaning || [];
+    const limits = expanded.clinical_limitations || [];
+    return (
+      <div className="inline-finding bio-ai-expanded">
+        {expanded.definition_question || expanded.short_description ? (
+          <section>
+            <h3>{`What is ${name.replace(/\b[a-z]/g, (letter) => letter.toUpperCase())}?`}</h3>
+            {expanded.short_description ? <p>{expanded.short_description}</p> : null}
+          </section>
+        ) : null}
+        <section>
+          <h3>{expanded.risk_heading || "What does my risk mean?"}</h3>
+          {expanded.risk_band_text ? <p>{expanded.risk_band_text}</p> : null}
+          {expanded.risk_band_limitation ? <p>{expanded.risk_band_limitation}</p> : null}
+          {meaning.map((line) => <p key={line}>{line}</p>)}
+        </section>
+        {factors.length || expanded.influencing_factors_note ? (
+          <section>
+            <h3>{expanded.influence_heading || "What can influence this risk?"}</h3>
+            {factors.length ? <ul className="bio-ai-factors">{factors.map((line) => <li key={line}>{line}</li>)}</ul> : null}
+            {expanded.influencing_factors_note ? <p className="support">{expanded.influencing_factors_note}</p> : null}
+          </section>
+        ) : null}
+        {expanded.diagnosis_question || limits.length ? (
+          <section>
+            {expanded.diagnosis_question ? <h3>{expanded.diagnosis_question}</h3> : null}
+            {limits.map((line) => <p key={line}>{line}</p>)}
+          </section>
+        ) : null}
+        {expanded.shared_note ? <p className="bio-ai-note">{expanded.shared_note}</p> : null}
+      </div>
+    );
+  }
   const calm = finding.status === "within_range" || finding.status === "risk_healthy";
   const points = (edu?.definition_points || []).slice(0, 3);
   const about = points.length ? "" : sentences(edu?.what_it_is, calm ? 2 : 2);

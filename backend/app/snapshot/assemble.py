@@ -103,6 +103,10 @@ def assemble_snapshot(principal: AuthenticatedPrincipal, registry: ProviderRegis
     overview = build_unified_overview(blood_view, bio_view, None)
     categories = {}
     findings = {}
+    metabolic_direction = None
+    insight = _metabolic_insight(profile, profile_err, latest_bio, getattr(latest_bio, "metabolic_age", None) if isinstance(latest_bio, BioAIReport) else None)
+    if insight is not None:
+        metabolic_direction = insight.direction
     for card in overview.categories or []:
         detail = build_category_detail(card.id, blood_view, bio_view)
         if detail is None:
@@ -120,7 +124,12 @@ def assemble_snapshot(principal: AuthenticatedPrincipal, registry: ProviderRegis
             elif finding.source_type == "predicted_risk":
                 from app.biomarkers.education_notes import risk_note
 
-                note = risk_note(finding.id.split(":", 1)[-1])
+                code = finding.id.split(":", 1)[-1]
+                note = risk_note(
+                    code,
+                    status=finding.classification,
+                    metabolic_direction=metabolic_direction if code == "metabolic_age" else None,
+                )
                 if note is not None:
                     finding.education = note
             findings[finding.id] = finding

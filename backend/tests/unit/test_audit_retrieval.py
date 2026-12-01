@@ -48,7 +48,16 @@ def test_thyroid_results_are_blood_panel_not_bio_ai():
     assert set(retrieval_keys(plan.topic)) == {"tsh", "t3", "t4", "free_t4"}
 
 
-def test_thyroid_score_is_bio_ai():
+def test_score_questions_stay_on_the_predicted_assessment():
+    from app.pipeline.task_contract import build_task_contract
+
+    pressure = build_task_contract("What does my high blood pressure score mean?")
+    cholesterol = build_task_contract("What does my cholesterol imbalance score mean?")
+    assert pressure.response_type == "PERSONAL_RISK_EXPLANATION"
+    assert "bio_ai" in pressure.required_sources
+    assert cholesterol.response_type == "PERSONAL_RISK_EXPLANATION"
+    assert extract_topics("What does my cholesterol imbalance score mean?")[1] == "dyslipidemia"
+    assert extract_topics("What does my high blood pressure score mean?")[1] == "hypertension"
     plan = build_query_plan("What is my thyroid score?")
     assert plan.needs_bio_ai
     assert not plan.needs_blood

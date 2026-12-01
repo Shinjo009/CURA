@@ -78,8 +78,37 @@ def allergy_content() -> dict[str, dict]:
 
 @lru_cache(maxsize=1)
 def bio_ai_content() -> dict[str, dict]:
-    rows = _load("content/bio_ai_content.json")
-    return {row["risk_id"]: row for row in rows if row.get("risk_id")}
+    """Canonical Bio-AI education. The file is an envelope, not a bare list."""
+
+    payload = json.loads((LIBRARY / "content" / "bio_ai_risk_explanations.json").read_text(encoding="utf-8"))
+    rows = payload.get("entries") if isinstance(payload, dict) else payload
+    shared = payload.get("shared_bio_ai_info") if isinstance(payload, dict) else ""
+    index = {}
+    for row in rows or []:
+        if row.get("risk_id"):
+            index[row["risk_id"]] = {**row, "shared_bio_ai_info": shared or ""}
+    return index
+
+
+def content_risk_band(status: object) -> str | None:
+    """Map a report label onto the library band. Unknown labels are not guessed."""
+
+    from app.contracts.risk_status import risk_status_key
+
+    key = risk_status_key(status)
+    if key in {"healthy", "low", "normal", "mild"}:
+        return "healthy"
+    if key in {"increased", "elevated", "moderate", "medium"}:
+        return "increased_risk"
+    if key == "high":
+        return "high_risk"
+    if key in {"very high", "very_high"}:
+        return "very_high_risk"
+    return None
+
+
+def metabolic_age_comparison_key(direction: str | None) -> str | None:
+    return {"lower": "below_actual_age", "equal": "equal_to_actual_age", "higher": "above_actual_age"}.get(direction or "")
 
 
 @lru_cache(maxsize=1)
@@ -168,10 +197,21 @@ def _clean_lines(value) -> list[str]:
     return [str(v).strip() for v in value or [] if str(v).strip()]
 
 
+_RISK_CODES = {
+    "thyroid_health": "thyroid",
+    "diabetes": "type_2_diabetes",
+    "cholesterol_imbalance": "dyslipidemia",
+    "high_blood_pressure": "hypertension",
+    "heart_health": "cardiac_health",
+    "fatty_liver": "nafld",
+}
+
+
 def canonical_key(key: str | None) -> str | None:
     """The library id for a CURA key ("hdl" becomes "hdl_cholesterol_direct"), or the key itself."""
     if not key:
         return key
+    key = _RISK_CODES.get(key, key)
     if key in biomarker_content() or key in bio_ai_content():
         return key
     try:
@@ -321,6 +361,7 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
 
     keys = [canonical_key(k) for k in keys if k]
     used_keys: list[str] = []
+    shared_line = ""
     if not keys or mode == "body":
         for category in categories_named(text):
             name = category.get("display_name") or category["health_category"]
@@ -368,8 +409,18 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
         else:
             add(70 * weight, name, _clean_lines(row.get("short_description")))
 
+        if is_risk and row.get("shared_bio_ai_info"):
+            shared_line = str(row["shared_bio_ai_info"]).strip()
         if is_risk and mode != "definition":
-            add(88 * weight, f"{name}, what a Bio-AI band means", _clean_lines(row.get("risk_meaning"))[:3])
+            band = content_risk_band(actual) if actual else None
+            band_text = ((row.get("risk_band_interpretation") or {}).get(band) if band else None)
+            if band_text:
+                add(90 * weight, f"{name}, reported risk band", _clean_lines(band_text)[:1])
+            elif actual and row.get("risk_id") != "metabolic_age" and not band:
+                add(90 * weight, f"{name}, reported label", [
+                    f"The report label is {actual}. It is not one of the explained risk bands, so no band explanation is added.",
+                ])
+            add(88 * weight, f"{name}, what the assessment means", _clean_lines(row.get("risk_meaning"))[:2])
             if mode in {"possible_causes", "interpretation", "relationship", "improvement"}:
                 note = row.get("influencing_factors_note")
                 if note:
@@ -403,8 +454,12 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
                 add(80 * weight * boost, f"{name}, everyday steps that may help", _clean_lines(row.get("everyday_support"))[:3])
             add(62 * weight * boost, f"{name}, lowering modifiable risk", _clean_lines(row.get("lowering_risk"))[:2])
 
-        if mode in {"interpretation", "possible_causes", "improvement"}:
-            note = row.get("reference_range_note")
+            if is_risk and mode in {"interpretation", "possible_causes"}:
+                question = str(row.get("diagnosis_question") or "").strip()
+                if question:
+                    add(60 * weight, f"{name}, what this does not confirm", [question] + limits[:1])
+            if mode in {"interpretation", "possible_causes", "improvement"}:
+                note = row.get("reference_range_note")
             if note and claim_verified(key if is_risk else row.get("content_key"), "reference_range_note", note):
                 add(78 * weight, f"{name}, lab range and clinical thresholds", [note])
             if not everyday_cause:
@@ -430,6 +485,9 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
                 priority = 90 if (mode == "relationship" or both) else 65
                 add(priority, f"Relationship with {other.replace('_', ' ')}", [rel["user_explanation"]] + _clean_lines(rel.get("reading_together")) + _clean_lines(rel.get("clinical_limitations"))[:1])
                 added += 1
+
+    if shared_line:
+        add(72, "What a Bio-AI score means", [shared_line])
 
     budget = passage_budget(mode, len(used_keys) - 1, broad)
     chosen, spent = [], 0

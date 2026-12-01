@@ -492,7 +492,7 @@ def main():
 
     # Always rebuild from the 2.3 baseline commit, so re-running is safe and never rewrites rewritten text.
     lib = ROOT.relative_to(ROOT.parents[3]).as_posix()
-    for rel in ("content/biomarker_content.json", "content/allergy_content.json", "content/bio_ai_content.json", "evidence/content_sources.json",
+    for rel in ("content/biomarker_content.json", "content/allergy_content.json", "content/bio_ai_risk_explanations.json", "evidence/content_sources.json",
                 "content/health_category_content.json", "relationships/biomarker_relationships.json", "relationships/lifestyle_relationships.json"):
         text = subprocess.run(["git", "show", f"{BASELINE_COMMIT}:{lib}/{rel}"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
         (ROOT / rel).write_text(text, encoding="utf-8")
@@ -513,10 +513,11 @@ def main():
 
     from bio_ai import R
 
-    risks = load("content/bio_ai_content.json")
+    risks = load("content/bio_ai_risk_explanations.json")
+    risks = risks["entries"] if isinstance(risks, dict) else risks
     if {r["risk_id"] for r in risks} != set(R):
         raise SystemExit("Bio-AI content does not cover every assessment")
-    dump("content/bio_ai_content.json", [build_risk(r, R[r["risk_id"]]) for r in risks])
+    dump("content/bio_ai_risk_explanations.json", [build_risk(r, R[r["risk_id"]]) for r in risks])
 
     build_categories()
     build_relationships()

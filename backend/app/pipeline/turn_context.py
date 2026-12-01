@@ -248,6 +248,11 @@ def build_turn_context(
                 flag = str(getattr(m.flag, "value", m.flag))
                 if flag in {"low", "high", "normal"} and m.value is not None:
                     sides[canonical_key(m.key) or m.key] = flag
+            for risk in context.bio_ai_risks or []:
+                code = getattr(risk, "code", None)
+                status = getattr(risk, "status", None)
+                if code and status:
+                    sides[canonical_key(code) or code] = str(status)
             context.medical_passages = chat_passages(message, keys[:8], sides)
         if principal is not None:
             ContextMerger().merge_into(context, plan, principal.subject_id)

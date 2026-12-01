@@ -218,6 +218,18 @@ def test_bio_score_is_not_rewritten_into_a_disease_probability():
     assert "71% chance" not in out
     assert "9.1%" in out
     assert "risk estimate" in out.lower()
+    doubled, doubled_flags = review_clinical_output(
+        "This does not mean a 75% chance of having PCOS.",
+        plan=QueryPlan(intent=IntentType.bio_ai_score, raw_message="Does this mean I have PCOS?"),
+        context=HealthContext(
+            intent=IntentType.bio_ai_score,
+            answer_depth=AnswerDepth.simple,
+            bio_ai_risks=[BioAIRisk(code="pcos", name="PCOS", score=75, status="High")],
+        ),
+    )
+    assert "bio_ai_score_as_probability" in doubled_flags
+    assert "a a " not in doubled
+    assert "75% chance" not in doubled
     chance, chance_flags = review_clinical_output(
         "This score estimates your chance of having unhealthy blood fats. Your HbA1c is 9.1%.",
         plan=plan,

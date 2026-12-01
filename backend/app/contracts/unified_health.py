@@ -31,11 +31,29 @@ FindingStatus = Literal[
 ]
 
 
+class BioAiExpanded(BaseModel):
+    """Curated expanded Bio-AI card. Wording is copied from the library, not written by a model."""
+
+    definition_question: str = ""
+    short_description: str = ""
+    risk_heading: str = "What does my risk mean?"
+    risk_band_text: str = ""
+    risk_band_limitation: str = ""
+    risk_meaning: list[str] = Field(default_factory=list)
+    influence_heading: str = "What can influence this risk?"
+    influencing_factors: list[str] = Field(default_factory=list)
+    influencing_factors_note: str = ""
+    diagnosis_question: str = ""
+    clinical_limitations: list[str] = Field(default_factory=list)
+    shared_note: str = ""
+
+
 class EducationNote(BaseModel):
     """Reviewed plain-language text about a test. General education, never a reading of this result."""
 
     name: str
     what_it_is: str
+    bio_ai_expanded: BioAiExpanded | None = None
     definition_points: list[str] = Field(default_factory=list)
     if_high: str = ""
     if_low: str = ""

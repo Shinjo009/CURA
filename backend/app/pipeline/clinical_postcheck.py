@@ -80,7 +80,10 @@ def _score_probabilities(text: str, context: HealthContext) -> tuple[str, list[s
             continue
         token = f"{score:g}"
         name = getattr(risk, "name", None) or "Bio-AI"
-        pattern = re.compile(_SCORE_AS_PROBABILITY.pattern.format(token=re.escape(token)), re.I)
+        pattern = re.compile(
+            r"(?:\ba\s+)?" + _SCORE_AS_PROBABILITY.pattern.format(token=re.escape(token)),
+            re.I,
+        )
         if pattern.search(out):
             flags.append("bio_ai_score_as_probability")
             out = pattern.sub(

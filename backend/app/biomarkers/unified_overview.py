@@ -105,7 +105,7 @@ def _risk_finding(risk: RiskResult) -> Finding:
     name = risk.display_name or risk.name
     from app.biomarkers.education_notes import risk_explanation
 
-    reviewed = risk_explanation(risk.code)
+    reviewed = risk_explanation(risk.code, risk.status)
     return Finding(
         id=f"risk:{risk.code}",
         source_type="predicted_risk",

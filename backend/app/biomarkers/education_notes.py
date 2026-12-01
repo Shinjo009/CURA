@@ -99,43 +99,85 @@ def note_for(canonical_id: str | None, *names: str | None) -> EducationNote | No
     return _note(library, canonical_id)
 
 
-def risk_note(code: str | None) -> EducationNote | None:
-    """Reviewed text for one Bio-AI assessment, found by the risk code the report uses.
-
-    Nothing is invented: a field the library does not have stays empty and the screen hides it. Lines that
-    describe internal model status ("not confirmed here") are not for the member and are left out.
-    """
-    from app.biomarkers.medical_registry import bio_ai_content, eligible
+def risk_note(code: str | None, status: object | None = None, metabolic_direction: str | None = None) -> EducationNote | None:
+    """Expanded card for one Bio-AI assessment. Text is copied from the library."""
+    from app.contracts.unified_health import BioAiExpanded
+    from app.biomarkers.medical_registry import (
+        bio_ai_content,
+        content_risk_band,
+        eligible,
+        metabolic_age_comparison_key,
+    )
 
     row = bio_ai_content().get((code or "").strip())
     if not eligible(row):
         return None
-    seen: set[str] = set()
-    short = _distinct(_lines(row.get("short_description")), seen)
-    body = _distinct(_lines(row.get("what_happens_inside_my_body")), seen)
-    why = _distinct(_lines(row.get("why_it_matters")), seen)
-    limits = [line for line in _lines(row.get("clinical_limitations")) if "not confirmed" not in line.lower()]
-    limits += _lines(row.get("common_misconceptions"))
+    short = str(row.get("short_description") or "").strip()
+    metabolic = row.get("risk_id") == "metabolic_age"
+    band_text = ""
+    band_limit = ""
+    heading = "What does my metabolic age mean?" if metabolic else "What does my risk mean?"
+    if metabolic:
+        key = metabolic_age_comparison_key(metabolic_direction)
+        band_text = str((row.get("age_comparison_interpretation") or {}).get(key or "") or "").strip()
+    elif status:
+        band = content_risk_band(status)
+        band_text = str((row.get("risk_band_interpretation") or {}).get(band or "") or "").strip()
+        if not band_text:
+            band_limit = f"The report says {status}. That label is not one of the explained risk bands, so no band-specific wording is shown."
+    else:
+        band_limit = "No risk band was reported, so no band-specific wording is shown."
+    meaning = _lines(row.get("risk_meaning"))
+    limits = _lines(row.get("clinical_limitations"))
+    expanded = BioAiExpanded(
+        definition_question=f"What is {row.get('display_name') or code}?",
+        short_description=short,
+        risk_heading=heading,
+        risk_band_text=band_text,
+        risk_band_limitation="" if metabolic else band_limit,
+        risk_meaning=meaning,
+        influencing_factors=_lines(row.get("influencing_factors")),
+        influencing_factors_note=str(row.get("influencing_factors_note") or "").strip(),
+        diagnosis_question=str(row.get("diagnosis_question") or "").strip(),
+        clinical_limitations=limits,
+        shared_note="" if metabolic else str(row.get("shared_bio_ai_info") or "").strip(),
+    )
     return EducationNote(
         name=row.get("display_name") or code or "",
-        what_it_is=short or body,
-        body=body if short else "",
-        why_it_matters=why,
-        limitations=_distinct(limits, seen),
-        factors=_factor_labels(row),
-        actions=_lines(row.get("everyday_support"))[:4],
+        what_it_is=short,
+        bio_ai_expanded=expanded,
+        limitations=" ".join(limits),
+        factors=expanded.influencing_factors,
         questions=_lines(row.get("suggested_questions"))[:4],
-        related_markers=[str(item) for item in row.get("relevant_biomarkers") or []][:8],
         content_version=str(row.get("content_version") or "2.3"),
         review_status=str(row.get("review_status") or ""),
         content_source="medical_knowledge_v2.3",
     )
 
 
-def risk_explanation(code: str | None) -> str:
-    from app.biomarkers.medical_registry import bio_ai_content, eligible
+def risk_explanation(code: str | None, status: object | None = None) -> str:
+    from app.biomarkers.medical_registry import bio_ai_content, content_risk_band, eligible
 
     row = bio_ai_content().get(code or "")
     if not eligible(row):
         return ""
-    return _join(row.get("what_happens_inside_my_body")) or row.get("short_description") or ""
+    parts: list[str] = []
+    question = str(row.get("definition_question") or "").strip()
+    short = str(row.get("short_description") or "").strip()
+    if question:
+        parts.append(question if question.endswith("?") else question)
+    if short:
+        parts.append(short)
+    if row.get("risk_id") != "metabolic_age" and status:
+        band = content_risk_band(status)
+        text = ((row.get("risk_band_interpretation") or {}).get(band) if band else None)
+        if text:
+            parts.append(str(text).strip())
+        else:
+            parts.append(f"The report says {status}. That label is not one of the explained risk bands.")
+    meaning = row.get("risk_meaning")
+    if isinstance(meaning, list):
+        parts.extend(str(item).strip() for item in meaning if str(item).strip())
+    elif meaning:
+        parts.append(str(meaning).strip())
+    return " ".join(parts)

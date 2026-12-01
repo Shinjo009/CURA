@@ -110,6 +110,15 @@ def _metabolic_risk(item) -> bool:
     return _key(getattr(item, "code", None)) in _METABOLIC_RISKS
 
 
+def _metabolic_library_text(direction: str) -> str | None:
+    from app.biomarkers.medical_registry import bio_ai_content, metabolic_age_comparison_key
+
+    key = metabolic_age_comparison_key(direction)
+    row = bio_ai_content().get("metabolic_age") or {}
+    text = (row.get("age_comparison_interpretation") or {}).get(key or "")
+    return str(text).strip() if text else None
+
+
 def _metabolic_comparison(context: HealthContext) -> dict | None:
     from app.biomarkers.metabolic_age_insight import build_metabolic_age_insight
 
@@ -124,8 +133,8 @@ def _metabolic_comparison(context: HealthContext) -> dict | None:
         return {
             "metabolic_age_years": context.metabolic_age,
             "assessed_on": str(context.bio_report_date) if context.bio_report_date else None,
-            "actual_age_years": None,
-            "note": "Metabolic age is on the Bio-AI report. A comparable actual age at that date is not available, so no difference is shown.",
+        "actual_age_years": context.profile_age,
+        "note": "Metabolic age is on the Bio-AI report. A comparable actual age at that date is not available, so no difference is shown.",
         }
     return {
         "metabolic_age_years": insight.metabolic_age_years,
@@ -135,6 +144,7 @@ def _metabolic_comparison(context: HealthContext) -> dict | None:
         "direction": insight.direction,
         "assessed_on": insight.assessed_on,
         "note": "Actual age is estimated because no date of birth is stored. A birthday between the assessment and today can move it by one year.",
+        "library_comparison": _metabolic_library_text(insight.direction),
     }
 
 
@@ -315,6 +325,12 @@ def _select_risks(kind: str, message: str, risks: list) -> list:
         if _key(getattr(item, "code", None)).replace("_", " ") in text
         or (getattr(item, "name", "") or "").lower() in text
     ]
+    if not named:
+        from app.pipeline.intent import extract_topics
+
+        _marker, bio = extract_topics(text)
+        if bio:
+            named = [item for item in chosen if _key(getattr(item, "code", None)) == bio]
     if named:
         return named
     return chosen[:16]
