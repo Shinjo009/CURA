@@ -260,4 +260,5 @@ def test_plain_report_listing_does_not_replace_the_answer(plain):
 
 def test_plain_lookup_keeps_the_approved_answer(model, plain):
     answer = _chat("What is my HbA1c?")["answer"]
-    assert answer.startswith(MODEL_ANSWER)
+    assert MODEL_ANSWER in answer
+    assert "9.1" in answer

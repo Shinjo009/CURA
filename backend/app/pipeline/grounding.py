@@ -290,6 +290,8 @@ def _attribution_issues(sentence: str, catalog: dict) -> list[tuple[str, str]]:
             issues.append((sentence, number))
             continue
         rows = catalog["measured"].get(code) or []
+        if _matches_named_assessment(sentence, normalized, catalog):
+            continue
         if code in catalog["bio"] and normalized in catalog["bio"][code]:
             continue
         if code in catalog["derived"] and any(row["value"] == normalized for row in catalog["derived"][code]):
@@ -348,10 +350,32 @@ def _date_in_sentence(sentence: str, when) -> bool:
     if iso and iso in text:
         return True
     try:
-        label = when.strftime("%d %b %Y").lower()
+        for pattern in ("%d %b %Y", "%d %B %Y"):
+            label = when.strftime(pattern).lower()
+            if label in text or label.lstrip("0") in text:
+                return True
+        month = when.strftime("%B").lower()
+        if month in text and str(when.year) in text and str(when.day) in text:
+            return True
     except AttributeError:
         return False
-    return label in text or label.lstrip("0") in text
+    return False
+
+
+def _matches_named_assessment(sentence: str, normalized: str, catalog: dict) -> bool:
+    """A display name such as Cholesterol Imbalance belongs to its assessment, not the shorter lab word inside it."""
+    from app.biomarkers.medical_registry import bio_ai_content
+
+    text = (sentence or "").lower()
+    for code, row in bio_ai_content().items():
+        names = [row.get("display_name"), row.get("clinical_name"), code.replace("_", " ")]
+        names = [str(name).lower() for name in names if name]
+        if not any(name in text for name in names):
+            continue
+        for key in (code, code.replace(" ", "_")):
+            if normalized in catalog["bio"].get(key, set()):
+                return True
+    return "metabolic age" in text and normalized in catalog["bio"].get("metabolic_age", set())
 
 
 def _canonical_marker(name: str) -> str:

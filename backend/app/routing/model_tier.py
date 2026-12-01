@@ -310,6 +310,9 @@ def infer_answer_model_routing(plan: QueryPlan) -> _Inference:
     )
     if selected == AnswerModelTier.deep_medical_reasoning and not structural:
         selected = AnswerModelTier.standard_medical
+    if selected == AnswerModelTier.standard_medical and not structural and len(mentioned) <= 1:
+        selected = AnswerModelTier.fast_reasoning
+        reasons.append("routine_single_finding")
     if selected == AnswerModelTier.deep_medical_reasoning:
         reasons.append("complexity_score_deep")
         return _Inference(
@@ -416,10 +419,6 @@ def _constrain_tier(
     reasoning: bool,
 ) -> tuple[AnswerModelTier, ReasoningDepth, list[str]]:
     extra: list[str] = []
-    if selected == AnswerModelTier.fast_reasoning and plan.needs_personal_data:
-        selected = AnswerModelTier.standard_medical
-        depth = ReasoningDepth.standard
-        extra.append("fast_reasoning_not_used_for_medical_answers")
     if selected == AnswerModelTier.deterministic and reasoning and plan.knowledge_scope.value == "general":
         selected = AnswerModelTier.standard_medical
         depth = ReasoningDepth.standard
@@ -664,6 +663,18 @@ def assess_answer_complexity(
     if simple_definition:
         reasons.append("simple_general_definition")
         return TierAssessment(1, AnswerModelTier.fast_reasoning, reasons)
+    routine_single = (
+        not _CONTRAST.search(text)
+        and not _BREADTH.search(text)
+        and not _RELATION.search(text)
+        and involved <= 1
+        and not ({"blood", "bio_ai"} <= used and markers and bio_named)
+        and goal not in {"PRIORITIZE", "COMPARE"}
+        and not re.search(r"\b(report|priorit|everything|overall)\b", text, re.I)
+    )
+    if routine_single and score > FAST_MAX_SCORE:
+        reasons.append("routine_single_finding")
+        return TierAssessment(FAST_MAX_SCORE, AnswerModelTier.fast_reasoning, reasons)
     return TierAssessment(score, tier_for_score(score), reasons)
 
 

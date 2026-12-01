@@ -148,7 +148,8 @@ def test_follow_ups_are_the_models_own_and_specific(model):
 
 def test_plain_lookup_is_answered_by_the_model_with_context(model):
     body = _chat(COMPANION, "What is my Vitamin D?")
-    assert body["answer"] == "Model answer."
+    assert body["answer"].endswith("Model answer.")
+    assert "27" in body["answer"]
     user_turn = model[-1][1]["content"]
     start = user_turn.find("ANSWER EVIDENCE JSON:")
     payload = json.loads(user_turn[start + 22: user_turn.find("\n", start + 23)])

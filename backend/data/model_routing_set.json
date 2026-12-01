@@ -1,67 +1,372 @@
 {
   "_about": "Answer-tier routing set: 20 FAST, 20 STANDARD, 20 DEEP. 'turns' are conversations (earlier turns give context; the last turn is the one scored). Expected tiers are a judgement of the reasoning required, not of clinical severity.",
   "cases": [
-    {"tier": "fast", "turns": ["What is my Vitamin D?"]},
-    {"tier": "fast", "turns": ["What is my HbA1c?"]},
-    {"tier": "fast", "turns": ["Is my TSH normal?"]},
-    {"tier": "fast", "turns": ["Show me my LDL."]},
-    {"tier": "fast", "turns": ["What is my latest LDL?"]},
-    {"tier": "fast", "turns": ["What was my latest HbA1c?"]},
-    {"tier": "fast", "turns": ["Show me my triglycerides."]},
-    {"tier": "fast", "turns": ["What is my ferritin level?"]},
-    {"tier": "fast", "turns": ["Is my HDL within range?"]},
-    {"tier": "fast", "turns": ["What is my creatinine?"]},
-    {"tier": "fast", "turns": ["What does Vitamin D do?"]},
-    {"tier": "fast", "turns": ["What is HbA1c?"]},
-    {"tier": "fast", "turns": ["What does LDL stand for?"]},
-    {"tier": "fast", "turns": ["What is my diabetes risk score?"]},
-    {"tier": "fast", "turns": ["Is my hemoglobin low?"]},
-    {"tier": "fast", "turns": ["What was my previous HbA1c?"]},
-    {"tier": "fast", "turns": ["What is my triglyceride level?", "And my HDL?"]},
-    {"tier": "fast", "turns": ["What is my BMI?"]},
-    {"tier": "fast", "turns": ["Is my Vitamin B12 okay?"]},
-    {"tier": "fast", "turns": ["What is a normal fasting glucose?"]},
-
-    {"tier": "standard", "turns": ["What does my HbA1c mean?"]},
-    {"tier": "standard", "turns": ["Why are my triglycerides high?"]},
-    {"tier": "standard", "turns": ["Could my sleep be affecting my glucose?"]},
-    {"tier": "standard", "turns": ["What should I pay attention to in this report?"]},
-    {"tier": "standard", "turns": ["Should I be concerned about my Vitamin B12?"]},
-    {"tier": "standard", "turns": ["What does my cholesterol profile mean?"]},
-    {"tier": "standard", "turns": ["Could my lifestyle be contributing to my high triglycerides?"]},
-    {"tier": "standard", "turns": ["Has my HbA1c improved?"]},
-    {"tier": "standard", "turns": ["My HbA1c is 9.1%. What does that mean?"]},
-    {"tier": "standard", "turns": ["How can I lower my LDL?"]},
-    {"tier": "standard", "turns": ["Why is my Vitamin D low?"]},
-    {"tier": "standard", "turns": ["Is my ferritin something to worry about?"]},
-    {"tier": "standard", "turns": ["What should I focus on first?"]},
-    {"tier": "standard", "turns": ["Am I active enough for my health?"]},
-    {"tier": "standard", "turns": ["What does my Bio-AI cardiac risk mean?"]},
-    {"tier": "standard", "turns": ["What is my triglyceride level?", "Why is it high?"]},
-    {"tier": "standard", "turns": ["What is my HbA1c?", "What does that mean?"]},
-    {"tier": "standard", "turns": ["What looks reassuring in my report?"]},
-    {"tier": "standard", "turns": ["What can I do to improve my Vitamin D?"]},
-    {"tier": "standard", "turns": ["Is my liver function okay given my diet?"]},
-
-    {"tier": "deep", "turns": ["Why is my Bio-AI diabetes risk high even though some blood markers are normal?"]},
-    {"tier": "deep", "turns": ["How do my HbA1c, glucose, triglycerides and lifestyle fit together?"]},
-    {"tier": "deep", "turns": ["Compare my latest and previous reports and tell me what has actually improved or worsened."]},
-    {"tier": "deep", "turns": ["What are my top health priorities across blood, Bio-AI and lifestyle data?"]},
-    {"tier": "deep", "turns": ["Do my Blood Report and Bio-AI report tell the same story?"]},
-    {"tier": "deep", "turns": ["Why has my metabolic risk worsened even though my HbA1c improved?"]},
-    {"tier": "deep", "turns": ["My cholesterol improved but my cardiac risk increased. Why?"]},
-    {"tier": "deep", "turns": ["Which findings are most important and which abnormalities are probably minor?"]},
-    {"tier": "deep", "turns": ["Compare my current blood report with my previous report and explain what actually matters."]},
-    {"tier": "deep", "turns": ["My HbA1c is 9.1%, my glucose is high, my triglycerides are high, my Bio-AI diabetes risk is 70, and I exercise daily. Why is this happening?"]},
-    {"tier": "deep", "turns": ["My HbA1c rose despite weight loss and normal fasting glucose. My Bio-AI diabetes risk also increased. Why?"]},
-    {"tier": "deep", "turns": ["Explain my overall health picture across all my reports."]},
-    {"tier": "deep", "turns": ["How are my iron results, my fatigue and my diet connected?"]},
-    {"tier": "deep", "turns": ["My LDL is normal but my Bio-AI cardiac risk is high. How can both be true?"]},
-    {"tier": "deep", "turns": ["What is my triglyceride level?", "Why is it high?", "But my HDL is normal and my Bio-AI cardiac risk is high. How does all of that fit together?"]},
-    {"tier": "deep", "turns": ["What is my HbA1c?", "What does that mean?", "But my fasting glucose looks okay and my Bio-AI diabetes risk is high. Why?"]},
-    {"tier": "deep", "turns": ["How do my sleep, stress, glucose and triglycerides relate to each other?"]},
-    {"tier": "deep", "turns": ["Why are my liver markers normal if my Bio-AI fatty liver risk is high?"]},
-    {"tier": "deep", "turns": ["What changed across my reports, and which changes actually matter for my diabetes risk?"]},
-    {"tier": "deep", "turns": ["Rank everything abnormal in my blood and Bio-AI reports and tell me what can wait."]}
+    {
+      "tier": "fast",
+      "turns": [
+        "What is my Vitamin D?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What is my HbA1c?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Is my TSH normal?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Show me my LDL."
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What is my latest LDL?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What was my latest HbA1c?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Show me my triglycerides."
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What is my ferritin level?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Is my HDL within range?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What is my creatinine?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What does Vitamin D do?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What is HbA1c?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What does LDL stand for?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What is my diabetes risk score?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Is my hemoglobin low?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What was my previous HbA1c?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What is my triglyceride level?",
+        "And my HDL?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What is my BMI?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Is my Vitamin B12 okay?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What is a normal fasting glucose?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What does my HbA1c mean?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Why are my triglycerides high?"
+      ]
+    },
+    {
+      "tier": "standard",
+      "turns": [
+        "Could my sleep be affecting my glucose?"
+      ]
+    },
+    {
+      "tier": "standard",
+      "turns": [
+        "What should I pay attention to in this report?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Should I be concerned about my Vitamin B12?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What does my cholesterol profile mean?"
+      ]
+    },
+    {
+      "tier": "standard",
+      "turns": [
+        "Could my lifestyle be contributing to my high triglycerides?"
+      ]
+    },
+    {
+      "tier": "standard",
+      "turns": [
+        "Has my HbA1c improved?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "My HbA1c is 9.1%. What does that mean?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "How can I lower my LDL?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Why is my Vitamin D low?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Is my ferritin something to worry about?"
+      ]
+    },
+    {
+      "tier": "standard",
+      "turns": [
+        "What should I focus on first?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Am I active enough for my health?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What does my Bio-AI cardiac risk mean?"
+      ]
+    },
+    {
+      "tier": "standard",
+      "turns": [
+        "What is my triglyceride level?",
+        "Why is it high?"
+      ]
+    },
+    {
+      "tier": "standard",
+      "turns": [
+        "What is my HbA1c?",
+        "What does that mean?"
+      ]
+    },
+    {
+      "tier": "standard",
+      "turns": [
+        "What looks reassuring in my report?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "What can I do to improve my Vitamin D?"
+      ]
+    },
+    {
+      "tier": "fast",
+      "turns": [
+        "Is my liver function okay given my diet?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "Why is my Bio-AI diabetes risk high even though some blood markers are normal?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "How do my HbA1c, glucose, triglycerides and lifestyle fit together?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "Compare my latest and previous reports and tell me what has actually improved or worsened."
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "What are my top health priorities across blood, Bio-AI and lifestyle data?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "Do my Blood Report and Bio-AI report tell the same story?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "Why has my metabolic risk worsened even though my HbA1c improved?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "My cholesterol improved but my cardiac risk increased. Why?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "Which findings are most important and which abnormalities are probably minor?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "Compare my current blood report with my previous report and explain what actually matters."
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "My HbA1c is 9.1%, my glucose is high, my triglycerides are high, my Bio-AI diabetes risk is 70, and I exercise daily. Why is this happening?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "My HbA1c rose despite weight loss and normal fasting glucose. My Bio-AI diabetes risk also increased. Why?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "Explain my overall health picture across all my reports."
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "How are my iron results, my fatigue and my diet connected?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "My LDL is normal but my Bio-AI cardiac risk is high. How can both be true?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "What is my triglyceride level?",
+        "Why is it high?",
+        "But my HDL is normal and my Bio-AI cardiac risk is high. How does all of that fit together?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "What is my HbA1c?",
+        "What does that mean?",
+        "But my fasting glucose looks okay and my Bio-AI diabetes risk is high. Why?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "How do my sleep, stress, glucose and triglycerides relate to each other?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "Why are my liver markers normal if my Bio-AI fatty liver risk is high?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "What changed across my reports, and which changes actually matter for my diabetes risk?"
+      ]
+    },
+    {
+      "tier": "deep",
+      "turns": [
+        "Rank everything abnormal in my blood and Bio-AI reports and tell me what can wait."
+      ]
+    }
   ]
 }

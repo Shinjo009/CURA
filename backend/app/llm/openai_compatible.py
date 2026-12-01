@@ -25,6 +25,7 @@ _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 # gemini-3.8-flash spends most of the completion budget on hidden reasoning.
 # Other gemini-3.x-flash models stay on the normal output cap.
 _REASONING_MODEL_RE = re.compile(r"(gpt-5|o1|o3|o4|gemini-3\.8-flash|gemini-3(?!\.\d+-flash))", re.I)
+diagnostic_call: dict = {}
 _ANSWER_SCHEMA = {
     "type": "json_schema",
     "json_schema": {
@@ -487,6 +488,15 @@ class OpenAICompatibleLLMClient:
         if not parsed.answer.strip():
             raise LLMUnavailableError("LLM returned an empty answer")
         parsed.finish_reason = self.last_finish_reason or None
+        diagnostic_call.update(
+            {
+                "model": self.model,
+                "reasoning": {"effort": settings.llm_reasoning_effort or "low"} if uses_reasoning_tokens(self.model) else None,
+                "finish_reason": self.last_finish_reason or None,
+                "usage": dict(self.last_usage or {}),
+                "messages": messages,
+            }
+        )
         parsed.truncated = self.last_finish_reason in {"length", "max_tokens"}
         return parsed
 

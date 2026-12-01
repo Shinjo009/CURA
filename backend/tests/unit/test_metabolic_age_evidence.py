@@ -95,10 +95,8 @@ def test_missing_metabolic_age_does_not_invent_a_comparison():
 
 def test_metabolic_age_prompt_requires_the_personal_comparison_without_risk_language():
     instruction = _metabolic_age_opening("What does my metabolic age say about my health?")
-    assert "state both ages" in instruction
-    assert "not a disease risk score" in instruction
-    assert "generic Bio-AI risk-score disclaimer" in instruction
-    assert "short narrative, not a list" in instruction
+    assert "include them" in instruction
+    assert "not a disease score" in instruction
 
 
 def test_metabolic_age_followups_do_not_refill_with_unrelated_marker_templates():

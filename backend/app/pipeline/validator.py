@@ -84,7 +84,56 @@ class ResponseValidator:
             flags.append("coverage_repair_withheld")
         if "backend_leak" in flags:
             answer = self.renderer.render(message, context)
+        answer = _keep_requested_value(answer, message, context)
         return answer, list(dict.fromkeys(flags)), list(dict.fromkeys(grounding_flags))
+
+
+def _keep_requested_value(answer: str, message: str, context: HealthContext) -> str:
+    """A direct lookup keeps its verified value even when a later check removed the sentence."""
+    text = message or ""
+    blob = answer or ""
+    if re.search(r"\bwhat does my metabolic age\b", text, re.I) and context.metabolic_age is not None:
+        token = f"{float(context.metabolic_age):g}"
+        if token not in blob:
+            return f"Metabolic age: {token}. {blob}".strip()
+    if not re.search(r"\bwhat is my\b", text, re.I):
+        return answer
+    if re.search(r"\bmetabolic age\b", text, re.I) and context.metabolic_age is not None:
+        token = f"{float(context.metabolic_age):g}"
+        if token not in blob:
+            return f"Metabolic age: {token}. {blob}".strip()
+    if re.search(r"\bscore\b", text, re.I):
+        from app.biomarkers.medical_registry import user_facing_risk_name
+        from app.pipeline.intent import extract_topics
+
+        _marker, code = extract_topics(text)
+        risk = next((item for item in (context.bio_ai_risks or []) if getattr(item, "code", None) == code), None)
+        if risk is None:
+            return answer
+        name = user_facing_risk_name(code, getattr(risk, "name", None)) or code
+        status = getattr(getattr(risk, "status", None), "value", getattr(risk, "status", None))
+        if risk.score is None:
+            if status and str(status).lower() not in blob.lower():
+                return f"{name}: {status}. A numerical score is not available. {blob}".strip()
+            return answer
+        token = f"{float(risk.score):g}"
+        if token in blob or str(risk.score) in blob:
+            return answer
+        label = f"{name}: {token}" + (f" ({status})" if status else "") + "."
+        return f"{label} {blob}".strip()
+    from app.pipeline.lab_parameters import match_lab_keys
+
+    keys = match_lab_keys(text)
+    if len(keys) != 1:
+        return answer
+    marker = next((item for item in (context.markers or []) if getattr(item, "key", None) == keys[0]), None)
+    if marker is None or marker.value is None:
+        return answer
+    token = f"{float(marker.value):g}"
+    if token in blob:
+        return answer
+    unit = f" {marker.unit}" if getattr(marker, "unit", None) else ""
+    return f"{marker.name or marker.key}: {token}{unit}. {blob}".strip()
 
 
 def _entity_coverage(answer: str, plan: QueryPlan, context: HealthContext) -> QualityGateResult:

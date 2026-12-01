@@ -137,11 +137,13 @@ def apply_to_query_plan(plan: QueryPlan, state: ConversationState | None) -> Que
         from app.pipeline.intent import extract_topics
 
         _marker, previous_bio = extract_topics(state.previous_user_question or "")
-        if previous_bio and not re.search(r"\bhow does\b", plan.raw_message or "", re.I):
+        if (state.previous_intent or "") in {"bio_ai_explanation", "bio_ai_score", "bio_ai_comparison"} or previous_bio:
             plan.intent = IntentType.bio_ai_explanation
             plan.needs_bio_ai = True
-            plan.topic = previous_bio
-            plan.topic_name = previous_bio.replace("_", " ")
+            plan.needs_general = False
+            if previous_bio:
+                plan.topic = previous_bio
+                plan.topic_name = previous_bio.replace("_", " ")
     if state.resolved_time_scope == "previous":
         plan.intent = IntentType.previous_result
         plan.history = True

@@ -46,6 +46,6 @@ def test_bio_ai_brief_has_counts_and_the_organ_of_each_assessment():
     brief = build_clinical_evidence_brief(_ctx(risks=risks), primary_source="bio_ai")
     assert brief["report_counts"] == {"assessment_areas": 3, "raised": 1}
     by_name = {a["name"]: a.get("body_system") for a in brief["assessments"]}
-    assert by_name["NAFLD"] == "Liver"
-    assert by_name["Cardiac Health"] == "Heart and blood vessels"
+    assert by_name["Fatty Liver"] == "Liver"
+    assert by_name["Heart Health"] == "Heart and blood vessels"
     assert "Whole body" in by_name["Oxidative Stress"]

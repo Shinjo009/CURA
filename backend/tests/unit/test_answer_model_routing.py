@@ -142,12 +142,12 @@ def test_personal_creatinine_interpretation_retrieves_then_uses_standard_medical
     for message in PERSONAL_EXPLAIN_PARAPHRASES:
         plan = build_query_plan(message)
         assert plan.needs_personal_data or plan.needs_blood
-        assert plan.answer_model_tier == AnswerModelTier.standard_medical, (
+        assert plan.answer_model_tier == AnswerModelTier.fast_reasoning, (
             message,
             plan.answer_model_tier,
             plan.model_selection_reasons,
         )
-        assert plan.reasoning_depth == ReasoningDepth.standard
+        assert plan.reasoning_depth == ReasoningDepth.none
 
 
 def test_trend_is_deterministic_unless_interpretation_is_requested():
@@ -259,8 +259,8 @@ def test_fast_reasoning_is_promoted_off_patient_facing_answers():
         confidence=0.9,
     )
     plan = plan_from_jev(decision, "What does my Vitamin D result mean?")
-    assert plan.answer_model_tier == AnswerModelTier.standard_medical
-    assert "fast_reasoning_not_used_for_medical_answers" in (plan.model_selection_reasons or [])
+    assert plan.answer_model_tier == AnswerModelTier.fast_reasoning
+    assert "fast_reasoning_not_used_for_medical_answers" not in (plan.model_selection_reasons or [])
 
 
 def test_jev_unavailable_still_selects_deterministic_tier(monkeypatch):

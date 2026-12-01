@@ -73,6 +73,16 @@ def test_missing_bio_ai_score_is_rejected_and_the_right_score_is_kept():
     checker = GroundingChecker()
     assert checker.unsupported_number_sentences("Your NAFLD score is 40.", ctx)
     assert checker.unsupported_number_sentences("Your type 2 diabetes score is 19.", ctx) == []
+    lipids = _ctx(
+        markers=[BloodMarker(id="c", key="cholesterol_total", name="Total Cholesterol", value=248, unit="mg/dL", flag=MarkerFlag.high)],
+        bio_ai_risks=[BioAIRisk(code="dyslipidemia", name="Dyslipidemia", score=71, status="high")],
+    )
+    assert GroundingChecker().unsupported_number_sentences(
+        "Your Cholesterol Imbalance score is 71.0, classified as high.", lipids
+    ) == []
+    assert GroundingChecker().unsupported_number_sentences(
+        "Your Cholesterol Imbalance score is 80.", lipids
+    )
 
 
 def test_bmi_without_height_and_weight_is_rejected():

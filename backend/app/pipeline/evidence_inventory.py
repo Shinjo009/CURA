@@ -373,8 +373,10 @@ def assemble_evidence(plan: QueryPlan, context: HealthContext) -> EvidencePackag
     if lifestyle_theme and not metabolic_question:
         markers, risks_kept = _LIFESTYLE_FOCUS[lifestyle_theme]
         measurements = [_measurement(item) for item in context.markers or [] if _key(getattr(item, "key", None)) in markers][:8]
-    elif metabolic_question:
+    elif metabolic_question and re.search(r"\b(blood|result|habit|why|related|review|diet|exercise|hba1c|health)\b", message or "", re.I):
         measurements = [_measurement(item) for item in context.markers or [] if _metabolic_marker(item)][:8]
+    elif metabolic_question:
+        measurements = []
     else:
         measurements = [_measurement(item) for item in _select_measurements(kind, message, context.markers, broad=broad)]
     if kind == "PERSONAL_RISK_EXPLANATION" and measurements:
@@ -387,9 +389,8 @@ def assemble_evidence(plan: QueryPlan, context: HealthContext) -> EvidencePackag
     measurements = _with_history(measurements, context, include=_wants_history(plan, message))
     if (
         getattr(plan.intent, "value", "") == "bio_ai_score"
-        and not requested_marker_keys(message)
+        and not re.search(r"\b(blood|lab|ldl|hdl|triglyceride|panel|result|relate|relationship|why)\b", message or "", re.I)
         and not (contract.get("broad_summary"))
-        and not plan.needs_blood  # a question about both reports keeps its blood results
         and not metabolic_question
         and not lifestyle_theme
     ):
@@ -399,9 +400,11 @@ def assemble_evidence(plan: QueryPlan, context: HealthContext) -> EvidencePackag
         selected_risks = [item for item in selected_risks if _nutrition_relevant_risk(item)]
     if metabolic_question and not re.search(r"\bmetabolic age\b", message or "", re.I):
         selected_risks = []
-    elif metabolic_question:
+    elif metabolic_question and re.search(r"\b(blood|result|habit|why|related|review|diet|exercise|hba1c|health)\b", message or "", re.I):
         matched_risks = [item for item in selected_risks if _metabolic_risk(item)]
         selected_risks = matched_risks[:6]
+    elif metabolic_question:
+        selected_risks = [item for item in selected_risks if _key(getattr(item, "code", None)) == "metabolic_age"][:1]
     elif lifestyle_theme:
         allowed = _LIFESTYLE_FOCUS[lifestyle_theme][1]
         selected_risks = [item for item in selected_risks if _key(getattr(item, "code", None)) in allowed][:6]

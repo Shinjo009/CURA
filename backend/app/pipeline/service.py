@@ -169,10 +169,22 @@ def _write_response_trace(response, payload, eval_turn) -> None:
                 for item in (getattr(context, "missing", None) or [])
             ],
         }
+    from app.llm.openai_compatible import diagnostic_call
+
+    call = dict(diagnostic_call or {})
+    usage = call.get("usage") or {}
     body = {
         "intent": getattr(getattr(plan, "intent", None), "value", None),
-        "model": getattr(eval_turn.get("llm_result"), "model", None),
+        "model": call.get("model") or getattr(eval_turn.get("llm_result"), "model", None),
+        "reasoning": call.get("reasoning"),
+        "finish_reason": call.get("finish_reason") or getattr(eval_turn.get("llm_result"), "finish_reason", None),
+        "input_tokens": usage.get("input_tokens"),
+        "output_tokens": usage.get("output_tokens"),
+        "cached_tokens": usage.get("cached_tokens"),
+        "reasoning_tokens": usage.get("reasoning_tokens"),
+        "messages": call.get("messages"),
         "model_tier": stages.get("model_tier"),
+        "latency_ms": getattr(getattr(response, "meta", None), "medical_llm_latency_ms", None),
         "retrieved_personal_context": personal,
         "retrieved_medical_knowledge": medical or [
             str(line)[:180] for line in (getattr(context, "medical_passages", None) or [])[:8]

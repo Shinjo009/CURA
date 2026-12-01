@@ -63,4 +63,4 @@ def test_blood_brief_is_what_the_answer_prompt_receives():
     )
     assert "CLINICAL EVIDENCE BRIEF" in text
     assert "alt" in text
-    assert "outside the expected range" in text
+    assert "guideline_note" in text
