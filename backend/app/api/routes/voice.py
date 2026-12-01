@@ -7,7 +7,6 @@ from app.voice.contracts import TranscribeResponse
 from app.voice.service import VoiceService
 
 router = APIRouter()
-compat_router = APIRouter()
 
 
 async def run_transcribe(
@@ -37,18 +36,7 @@ async def run_transcribe(
 
 
 @router.post("/voice/transcribe", response_model=TranscribeResponse)
-@router.post("/voice", response_model=TranscribeResponse, include_in_schema=True)
 async def transcribe(
-    principal: AuthenticatedPrincipal = Depends(get_principal),
-    audio: UploadFile = File(...),
-    language: str | None = Form(default=None),
-    language_mode: str = Form(default="auto"),
-) -> TranscribeResponse:
-    return await run_transcribe(principal, audio, language, language_mode)
-
-
-@compat_router.post("/cura/transcribe", response_model=TranscribeResponse)
-async def transcribe_compat(
     principal: AuthenticatedPrincipal = Depends(get_principal),
     audio: UploadFile = File(...),
     language: str | None = Form(default=None),

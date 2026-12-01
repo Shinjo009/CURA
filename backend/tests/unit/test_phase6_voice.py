@@ -256,12 +256,12 @@ def test_too_large_rejected(monkeypatch):
         monkeypatch.setattr(cfg.settings, "stt_max_audio_bytes", 10_000_000)
 
 
-def test_compat_transcribe_alias_and_text_field():
+def test_transcribe_returns_text_and_transcript():
     from app.voice.providers import set_stt_provider
 
     set_stt_provider(FakeSTT(text="Can you explain why my Vitamin D is low?", language="en"))
     res = client.post(
-        "/cura/transcribe",
+        "/api/v1/voice/transcribe",
         headers={"X-Cura-User-Id": "demo-user-001"},
         files={"audio": ("a.wav", BytesIO(_wav_bytes()), "audio/wav")},
         data={"language_mode": "auto"},

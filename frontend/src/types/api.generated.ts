@@ -506,23 +506,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/voice": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Transcribe */
-        post: operations["transcribe_api_v1_voice_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/voice/transcribe": {
         parameters: {
             query?: never;
@@ -568,23 +551,6 @@ export interface paths {
         put?: never;
         /** Cura Chat Stream */
         post: operations["cura_chat_stream_cura_chat_stream_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/cura/transcribe": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Transcribe Compat */
-        post: operations["transcribe_compat_cura_transcribe_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -887,32 +853,8 @@ export interface components {
             systems?: components["schemas"]["SystemSummary"][];
             totals?: components["schemas"]["ReportTotals"];
         };
-        /** Body_transcribe_api_v1_voice_post */
-        Body_transcribe_api_v1_voice_post: {
-            /** Audio */
-            audio: string;
-            /** Language */
-            language?: string | null;
-            /**
-             * Language Mode
-             * @default auto
-             */
-            language_mode: string;
-        };
         /** Body_transcribe_api_v1_voice_transcribe_post */
         Body_transcribe_api_v1_voice_transcribe_post: {
-            /** Audio */
-            audio: string;
-            /** Language */
-            language?: string | null;
-            /**
-             * Language Mode
-             * @default auto
-             */
-            language_mode: string;
-        };
-        /** Body_transcribe_compat_cura_transcribe_post */
-        Body_transcribe_compat_cura_transcribe_post: {
             /** Audio */
             audio: string;
             /** Language */
@@ -981,6 +923,8 @@ export interface components {
             /** Name */
             name: string;
             primary_action: components["schemas"]["PrimaryAction"];
+            /** Risk Highlight */
+            risk_highlight?: ("increased" | "very_high") | null;
             risks?: components["schemas"]["RiskCounts"];
             /**
              * Scenario
@@ -1034,6 +978,7 @@ export interface components {
             findings?: components["schemas"]["Finding"][];
             /** Follow Ups */
             follow_ups?: string[];
+            guidance?: components["schemas"]["CategoryGuidance"] | null;
             /** Icon */
             icon: string;
             /** Id */
@@ -1054,6 +999,8 @@ export interface components {
             provenance?: components["schemas"]["Provenance"];
             /** Relationships */
             relationships?: components["schemas"]["Relationship"][];
+            /** Risk Highlight */
+            risk_highlight?: ("increased" | "very_high") | null;
             risks?: components["schemas"]["RiskCounts"];
             /**
              * Scenario
@@ -1070,6 +1017,13 @@ export interface components {
             story?: components["schemas"]["CategoryStory"] | null;
             /** Summary */
             summary: string;
+        };
+        /** CategoryGuidance */
+        CategoryGuidance: {
+            /** Health Guidance */
+            health_guidance?: components["schemas"]["GuidancePoint"][];
+            /** Influencing Factors */
+            influencing_factors?: components["schemas"]["GuidancePoint"][];
         };
         /** CategoryStory */
         CategoryStory: {
@@ -1547,6 +1501,8 @@ export interface components {
          * @description Reviewed plain-language text about a test. General education, never a reading of this result.
          */
         EducationNote: {
+            /** Actions */
+            actions?: string[];
             /**
              * Body
              * @default
@@ -1567,6 +1523,10 @@ export interface components {
              * @default
              */
             content_version: string;
+            /** Definition Points */
+            definition_points?: string[];
+            /** Factors */
+            factors?: string[];
             /**
              * If High
              * @default
@@ -1589,6 +1549,10 @@ export interface components {
              * @default
              */
             next_step: string;
+            /** Questions */
+            questions?: string[];
+            /** Related Markers */
+            related_markers?: string[];
             /**
              * Review Status
              * @default
@@ -1730,6 +1694,8 @@ export interface components {
              * @default false
              */
             important: boolean;
+            /** Marker Code */
+            marker_code?: string | null;
             /** Measured On */
             measured_on?: string | null;
             /**
@@ -1876,6 +1842,23 @@ export interface components {
             /** Source Group */
             source_group: string;
         };
+        /** GuidancePoint */
+        GuidancePoint: {
+            /**
+             * Basis
+             * @default
+             */
+            basis: string;
+            /** Evidence Ids */
+            evidence_ids?: string[];
+            /**
+             * Purpose
+             * @default
+             */
+            purpose: string;
+            /** Text */
+            text: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1992,6 +1975,7 @@ export interface components {
             measured_count: number;
             /** Metabolic Age */
             metabolic_age?: number | null;
+            metabolic_age_insight?: components["schemas"]["MetabolicAgeInsight"] | null;
             overview: components["schemas"]["UnifiedOverview"];
             /** Previous Bio Ai Date */
             previous_bio_ai_date?: string | null;
@@ -2276,6 +2260,21 @@ export interface components {
             id: string;
             /** Role */
             role: string;
+        };
+        /** MetabolicAgeInsight */
+        MetabolicAgeInsight: {
+            /** Actual Age Years */
+            actual_age_years: number;
+            /** Assessed On */
+            assessed_on: string;
+            /** Comparison */
+            comparison: string;
+            /** Difference Years */
+            difference_years: number;
+            /** Direction */
+            direction: string;
+            /** Metabolic Age Years */
+            metabolic_age_years: number;
         };
         /** NutritionFood */
         NutritionFood: {
@@ -2840,8 +2839,18 @@ export interface components {
             increase?: string[];
             /** Items */
             items?: components["schemas"]["BlockItem"][];
+            /** Lines */
+            lines?: string[];
             /** Reduce */
             reduce?: string[];
+            /** Ref */
+            ref?: string | null;
+            /**
+             * Scope
+             * @default personal
+             * @enum {string}
+             */
+            scope: "personal" | "general";
             /** Text */
             text?: string | null;
             /** Title */
@@ -2850,7 +2859,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "text" | "metric" | "metric_group" | "priority_list" | "risk" | "comparison" | "insight" | "reassurance" | "action_list" | "nutrition" | "warning";
+            type: "text" | "metric" | "metric_group" | "priority_list" | "risk" | "comparison" | "insight" | "reassurance" | "action_list" | "nutrition" | "warning" | "medical_education" | "medical_relationship" | "lifestyle_education";
             /** Values */
             values?: components["schemas"]["ResolvedValue"][];
         };
@@ -4626,39 +4635,6 @@ export interface operations {
             };
         };
     };
-    transcribe_api_v1_voice_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_transcribe_api_v1_voice_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TranscribeResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     transcribe_api_v1_voice_transcribe_post: {
         parameters: {
             query?: never;
@@ -4749,39 +4725,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    transcribe_compat_cura_transcribe_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_transcribe_compat_cura_transcribe_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TranscribeResponse"];
                 };
             };
             /** @description Validation Error */

@@ -794,36 +794,6 @@
         "title": "BodySystemOverview",
         "type": "object"
       },
-      "Body_transcribe_api_v1_voice_post": {
-        "properties": {
-          "audio": {
-            "contentMediaType": "application/octet-stream",
-            "title": "Audio",
-            "type": "string"
-          },
-          "language": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Language"
-          },
-          "language_mode": {
-            "default": "auto",
-            "title": "Language Mode",
-            "type": "string"
-          }
-        },
-        "required": [
-          "audio"
-        ],
-        "title": "Body_transcribe_api_v1_voice_post",
-        "type": "object"
-      },
       "Body_transcribe_api_v1_voice_transcribe_post": {
         "properties": {
           "audio": {
@@ -852,36 +822,6 @@
           "audio"
         ],
         "title": "Body_transcribe_api_v1_voice_transcribe_post",
-        "type": "object"
-      },
-      "Body_transcribe_compat_cura_transcribe_post": {
-        "properties": {
-          "audio": {
-            "contentMediaType": "application/octet-stream",
-            "title": "Audio",
-            "type": "string"
-          },
-          "language": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Language"
-          },
-          "language_mode": {
-            "default": "auto",
-            "title": "Language Mode",
-            "type": "string"
-          }
-        },
-        "required": [
-          "audio"
-        ],
-        "title": "Body_transcribe_compat_cura_transcribe_post",
         "type": "object"
       },
       "Body_upload_document_api_v1_documents_post": {
@@ -1006,6 +946,21 @@
           "primary_action": {
             "$ref": "#/components/schemas/PrimaryAction"
           },
+          "risk_highlight": {
+            "anyOf": [
+              {
+                "enum": [
+                  "increased",
+                  "very_high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Highlight"
+          },
           "risks": {
             "$ref": "#/components/schemas/RiskCounts"
           },
@@ -1126,6 +1081,16 @@
             "title": "Follow Ups",
             "type": "array"
           },
+          "guidance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CategoryGuidance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "icon": {
             "title": "Icon",
             "type": "string"
@@ -1172,6 +1137,21 @@
             },
             "title": "Relationships",
             "type": "array"
+          },
+          "risk_highlight": {
+            "anyOf": [
+              {
+                "enum": [
+                  "increased",
+                  "very_high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Risk Highlight"
           },
           "risks": {
             "$ref": "#/components/schemas/RiskCounts"
@@ -1231,6 +1211,26 @@
           "primary_action"
         ],
         "title": "CategoryDetail",
+        "type": "object"
+      },
+      "CategoryGuidance": {
+        "properties": {
+          "health_guidance": {
+            "items": {
+              "$ref": "#/components/schemas/GuidancePoint"
+            },
+            "title": "Health Guidance",
+            "type": "array"
+          },
+          "influencing_factors": {
+            "items": {
+              "$ref": "#/components/schemas/GuidancePoint"
+            },
+            "title": "Influencing Factors",
+            "type": "array"
+          }
+        },
+        "title": "CategoryGuidance",
         "type": "object"
       },
       "CategoryStory": {
@@ -2952,6 +2952,13 @@
       "EducationNote": {
         "description": "Reviewed plain-language text about a test. General education, never a reading of this result.",
         "properties": {
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
           "body": {
             "default": "",
             "title": "Body",
@@ -2971,6 +2978,20 @@
             "default": "",
             "title": "Content Version",
             "type": "string"
+          },
+          "definition_points": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Definition Points",
+            "type": "array"
+          },
+          "factors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Factors",
+            "type": "array"
           },
           "if_high": {
             "default": "",
@@ -2995,6 +3016,20 @@
             "default": "",
             "title": "Next Step",
             "type": "string"
+          },
+          "questions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "related_markers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Related Markers",
+            "type": "array"
           },
           "review_status": {
             "default": "",
@@ -3412,6 +3447,17 @@
             "default": false,
             "title": "Important",
             "type": "boolean"
+          },
+          "marker_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marker Code"
           },
           "measured_on": {
             "anyOf": [
@@ -3864,6 +3910,36 @@
         "title": "GroupCoverage",
         "type": "object"
       },
+      "GuidancePoint": {
+        "properties": {
+          "basis": {
+            "default": "",
+            "title": "Basis",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "purpose": {
+            "default": "",
+            "title": "Purpose",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "GuidancePoint",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4189,6 +4265,16 @@
               }
             ],
             "title": "Metabolic Age"
+          },
+          "metabolic_age_insight": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MetabolicAgeInsight"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "overview": {
             "$ref": "#/components/schemas/UnifiedOverview"
@@ -4957,6 +5043,44 @@
           "created_at"
         ],
         "title": "MessageOut",
+        "type": "object"
+      },
+      "MetabolicAgeInsight": {
+        "properties": {
+          "actual_age_years": {
+            "title": "Actual Age Years",
+            "type": "integer"
+          },
+          "assessed_on": {
+            "title": "Assessed On",
+            "type": "string"
+          },
+          "comparison": {
+            "title": "Comparison",
+            "type": "string"
+          },
+          "difference_years": {
+            "title": "Difference Years",
+            "type": "integer"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "metabolic_age_years": {
+            "title": "Metabolic Age Years",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "actual_age_years",
+          "metabolic_age_years",
+          "difference_years",
+          "direction",
+          "comparison",
+          "assessed_on"
+        ],
+        "title": "MetabolicAgeInsight",
         "type": "object"
       },
       "NutritionFood": {
@@ -6644,12 +6768,39 @@
             "title": "Items",
             "type": "array"
           },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
           "reduce": {
             "items": {
               "type": "string"
             },
             "title": "Reduce",
             "type": "array"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "scope": {
+            "default": "personal",
+            "enum": [
+              "personal",
+              "general"
+            ],
+            "title": "Scope",
+            "type": "string"
           },
           "text": {
             "anyOf": [
@@ -6685,7 +6836,10 @@
               "reassurance",
               "action_list",
               "nutrition",
-              "warning"
+              "warning",
+              "medical_education",
+              "medical_relationship",
+              "lifestyle_education"
             ],
             "title": "Type",
             "type": "string"
@@ -9943,44 +10097,6 @@
         "summary": "Health Overview"
       }
     },
-    "/api/v1/voice": {
-      "post": {
-        "operationId": "transcribe_api_v1_voice_post",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_transcribe_api_v1_voice_post"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TranscribeResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Transcribe"
-      }
-    },
     "/api/v1/voice/transcribe": {
       "post": {
         "operationId": "transcribe_api_v1_voice_transcribe_post",
@@ -10127,44 +10243,6 @@
           }
         },
         "summary": "Cura Chat Stream"
-      }
-    },
-    "/cura/transcribe": {
-      "post": {
-        "operationId": "transcribe_compat_cura_transcribe_post",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_transcribe_compat_cura_transcribe_post"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TranscribeResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Transcribe Compat"
       }
     },
     "/health": {
