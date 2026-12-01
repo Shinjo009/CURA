@@ -6,9 +6,17 @@ from statistics import median
 
 from app.contracts.blood import BloodReport
 from app.contracts.common import MarkerFlag
-from app.contracts.personalization import LongitudinalClass, PersonalBaseline
+from app.contracts.health_context import HealthContext
+from app.contracts.personalization import (
+    CompactLongitudinal,
+    HealthStory,
+    HealthStoryPattern,
+    LongitudinalClass,
+    PersonalBaseline,
+)
+from app.pipeline.health_domains import domain_for_entity
+from app.pipeline.lab_parameters import display_name_for
 from app.pipeline.personal_selection import measurements_for_key
-from app.pipeline.trend_engine import compute_trend
 
 _ABNORMAL = {MarkerFlag.low, MarkerFlag.high, MarkerFlag.critical}
 
@@ -126,3 +134,185 @@ def build_baselines(reports: list[BloodReport] | None, keys: list[str] | None = 
             )
         )
     return out
+
+from app.contracts.health_context import Comparison
+
+
+def compute_trend(previous: float | None, current: float | None) -> tuple[float | None, float | None, str | None]:
+    if previous is None or current is None:
+        return None, None, "unavailable"
+    try:
+        prev = float(previous)
+        curr = float(current)
+    except (TypeError, ValueError):
+        return None, None, "unavailable"
+    delta = curr - prev
+    if prev == 0:
+        pct = None
+    else:
+        pct = round((delta / prev) * 100, 2)
+    if delta > 0:
+        direction = "increased"
+    elif delta < 0:
+        direction = "decreased"
+    else:
+        direction = "unchanged"
+    return round(delta, 4), pct, direction
+
+
+def comparison(
+    topic: str,
+    previous_value: float | None,
+    current_value: float | None,
+    previous_report_id: str | None = None,
+    current_report_id: str | None = None,
+    previous_date=None,
+    current_date=None,
+) -> Comparison:
+    delta, pct, direction = compute_trend(previous_value, current_value)
+    return Comparison(
+        topic=topic,
+        previous_value=previous_value,
+        current_value=current_value,
+        previous_report_id=previous_report_id,
+        current_report_id=current_report_id,
+        previous_date=previous_date,
+        current_date=current_date,
+        absolute_delta=delta,
+        percentage_change=pct,
+        direction=direction,
+    )
+
+_CHANGE = {
+    LongitudinalClass.newly_abnormal,
+    LongitudinalClass.persistently_abnormal,
+    LongitudinalClass.improved_but_still_abnormal,
+    LongitudinalClass.returned_to_range,
+    LongitudinalClass.worsened,
+    LongitudinalClass.improved,
+}
+
+
+def compact_longitudinal(
+    reports: list[BloodReport] | None,
+    *,
+    keys: list[str] | None = None,
+    baselines: list[PersonalBaseline] | None = None,
+    cap: int = 12,
+) -> CompactLongitudinal:
+    rows = baselines if baselines is not None else build_baselines(reports, keys)
+    ranked = sorted(
+        rows,
+        key=lambda item: (
+            0 if item.classification in _CHANGE else 1,
+            0 if item.latest_flag in {"low", "high", "critical"} else 1,
+            item.entity,
+        ),
+    )[:cap]
+    latest: dict[str, float | str] = {}
+    previous: dict[str, float | str] = {}
+    summary: list[str] = []
+    for item in ranked:
+        if item.latest is not None:
+            latest[item.entity] = item.latest
+        if item.previous is not None:
+            previous[item.entity] = item.previous
+        label = display_name_for(item.entity)
+        summary.append(_line(label, item))
+    return CompactLongitudinal(latest=latest, important_previous=previous, trend_summary=summary)
+
+
+def _line(label: str, item: PersonalBaseline) -> str:
+    cls = item.classification
+    if cls == LongitudinalClass.improved_but_still_abnormal:
+        return f"{label} → improved, still {item.latest_flag}"
+    if cls == LongitudinalClass.persistently_abnormal:
+        return f"{label} → remains {item.latest_flag}"
+    if cls == LongitudinalClass.newly_abnormal:
+        return f"{label} → newly {item.latest_flag}"
+    if cls == LongitudinalClass.returned_to_range:
+        return f"{label} → returned to range"
+    if cls == LongitudinalClass.improved:
+        return f"{label} → improved"
+    if cls == LongitudinalClass.worsened:
+        return f"{label} → worsened"
+    if cls == LongitudinalClass.stable:
+        flag = " and in range" if item.latest_flag == "normal" else ""
+        return f"{label} → stable{flag}"
+    if cls == LongitudinalClass.newly_available:
+        return f"{label} → newly available"
+    return f"{label} → no longitudinal data"
+
+
+_STORY_ABNORMAL = {MarkerFlag.low, MarkerFlag.high, MarkerFlag.critical, "low", "high", "critical"}
+
+
+def build_health_story(
+    context: HealthContext,
+    baselines: list[PersonalBaseline] | None = None,
+) -> HealthStory:
+    rows = baselines if baselines is not None else list(context.baselines or [])
+    by_entity = {item.entity: item for item in rows}
+    groups: dict[str, list[str]] = {}
+    stable: list[str] = []
+    improving: list[str] = []
+    worsening: list[str] = []
+    new_findings: list[str] = []
+    returned: list[str] = []
+    for marker in context.markers or []:
+        key = marker.key
+        if not key:
+            continue
+        domain = domain_for_entity(key)
+        code = domain.code if domain else "other"
+        flag = getattr(getattr(marker, "flag", None), "value", getattr(marker, "flag", None))
+        baseline = by_entity.get(key)
+        if flag in _STORY_ABNORMAL:
+            groups.setdefault(code, []).append(key)
+        elif str(flag) == "normal":
+            if code not in stable:
+                stable.append(code)
+        if baseline:
+            if baseline.classification in {
+                LongitudinalClass.improved,
+                LongitudinalClass.improved_but_still_abnormal,
+                LongitudinalClass.returned_to_range,
+            }:
+                if key not in improving:
+                    improving.append(key)
+            if baseline.classification == LongitudinalClass.worsened:
+                worsening.append(key)
+            if baseline.classification == LongitudinalClass.newly_abnormal:
+                new_findings.append(f"{key}_{baseline.latest_flag or 'abnormal'}")
+            if baseline.classification == LongitudinalClass.returned_to_range:
+                returned.append(key)
+    persistent = [
+        HealthStoryPattern(domain=code, supporting_entities=list(dict.fromkeys(keys))[:6])
+        for code, keys in groups.items()
+        if len(keys) >= 2
+        or any(by_entity.get(key) and by_entity[key].persistent_abnormality for key in keys)
+    ]
+    missing = []
+    profile_keys = {"bmi", "waist", "activity", "sleep", "diet"}
+    for item in context.missing or []:
+        key = getattr(item, "key", None) or ""
+        if key in profile_keys:
+            continue
+        name = getattr(item, "name", None) or key
+        if name:
+            missing.append(str(name))
+    if "ferritin" not in {m.key for m in context.markers or []} and any(
+        m.key in {"hemoglobin", "mcv", "mch", "iron"} and str(getattr(getattr(m, "flag", None), "value", m.flag)) == "low"
+        for m in context.markers or []
+    ):
+        if "ferritin" not in [display_name_for("ferritin")] and "ferritin" not in missing:
+            missing.insert(0, "ferritin")
+    return HealthStory(
+        stable_reassuring=stable[:8],
+        persistent_patterns=persistent[:4],
+        improving=improving[:6],
+        worsening=worsening[:6],
+        new_findings=new_findings[:6],
+        important_missing=list(dict.fromkeys(missing))[:6],
+        returned_to_range=returned[:6],
+    )

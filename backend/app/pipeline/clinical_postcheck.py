@@ -3,10 +3,35 @@
 from __future__ import annotations
 
 import re
+from functools import wraps
 
 from app.contracts.health_context import HealthContext
 from app.contracts.query import QueryPlan
-from app.pipeline.line_safe import per_line
+
+
+def per_line(check):
+    """Wrap check(answer, *args) -> (text, flags) so multi line answers are checked line by line."""
+
+    @wraps(check)
+    def wrapper(answer, *args, **kwargs):
+        if not answer or "\n" not in answer:
+            return check(answer, *args, **kwargs)
+        flags: list[str] = []
+        lines: list[str] = []
+        for line in answer.split("\n"):
+            if not line.strip():
+                lines.append(line)
+                continue
+            text, found = check(line, *args, **kwargs)
+            flags.extend(found)
+            if text.strip():
+                lines.append(text)
+        if not flags:
+            return answer, []
+        return "\n".join(lines), flags
+
+    return wrapper
+
 
 _CAUSAL = re.compile(
     r"\b(caused your|caused the|this proves that|directly caused|is the cause of)\b",

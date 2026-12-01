@@ -159,7 +159,7 @@ def _outside(marker) -> bool:
 
 
 def _gap_field(marker) -> dict:
-    from app.pipeline.gap_words import how_far
+    from app.pipeline.markdown_tidy import how_far
 
     word = how_far(
         getattr(marker, "value", None), getattr(marker, "reference_low", None), getattr(marker, "reference_high", None)
@@ -924,7 +924,7 @@ def classify_marker_trends(message: str | None, markers: list | None, comparison
         if not previous_unit or not current_unit or previous_unit != current_unit:
             incompatible_units.append(key)
             continue
-        from app.pipeline.trend_engine import compute_trend
+        from app.pipeline.baselines import compute_trend
 
         delta, _pct, direction = compute_trend(previous.value, current.value)
         supported.append({

@@ -8,7 +8,7 @@ from app.contracts.common import MarkerFlag
 from app.contracts.evidence import EvidenceRecord
 from app.contracts.lifestyle import LifestyleContext
 from app.contracts.scenario import HealthScenario, ScenarioItem, ScenarioTrend
-from app.pipeline.trend_engine import comparison
+from app.pipeline.baselines import comparison
 
 
 class HealthScenarioEngine:

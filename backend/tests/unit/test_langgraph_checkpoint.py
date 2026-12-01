@@ -10,11 +10,11 @@ def test_pipeline_inventory_covers_every_module():
     rows = inventory()
     names = [row["module"] for row in rows]
     assert names == pipeline_modules()
-    assert len(names) >= 125
+    assert len(names) >= 123
     assert all(row["bucket"] != "unassigned" for row in rows)
     shared = {
         "safety_gate.py", "turn_plan.py", "turn_context.py", "answer_generation.py",
-        "response_preparation.py", "turn_persistence.py", "specialised_turns.py",
+        "response_preparation.py", "turn_persistence.py",
         "document_execution.py", "cross_source_execution.py", "execution_path.py", "observability.py",
         "evaluation_record.py",
     }

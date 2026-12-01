@@ -5,7 +5,7 @@ from app.core.config import settings
 from app.db.models import Message
 from app.db.session import SessionLocal
 from app.orchestration.graph import invoke_chat_graph
-from app.pipeline.specialised_turns import early_reply
+from app.pipeline.execution_path import early_reply
 
 
 def test_casual_and_clarification_skip_the_model(monkeypatch):

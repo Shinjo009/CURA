@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from app.pipeline.gap_words import how_far
+from app.pipeline.markdown_tidy import how_far
 
 from app.contracts.risk_status import risk_status_key
 

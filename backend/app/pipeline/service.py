@@ -67,7 +67,7 @@ from app.pipeline.composer import ResponseComposer
 from app.pipeline.conversation_experience import build_experience_plan
 from app.pipeline.experience_orchestrator import ExperienceOrchestrator
 from app.pipeline.micro_insights import compose_micro_insight
-from app.pipeline.conversation_title import conversation_title
+from app.pipeline.conversation_state import conversation_title
 from app.pipeline.health_sources import has_supershyft_sources, is_lab_source_compare
 from app.pipeline.document_context import resolve_attached_documents
 from concurrent.futures import ThreadPoolExecutor
@@ -757,7 +757,7 @@ class ChatService:
                     meta=meta,
                 )
         if choice.path == "casual":
-            from app.pipeline.specialised_turns import early_reply
+            from app.pipeline.execution_path import early_reply
             from app.pipeline.turn_persistence import save_exchange
 
             answer = early_reply(kind="casual", language=getattr(response_lang, "value", response_lang) or "en")
@@ -778,7 +778,7 @@ class ChatService:
                 ),
             )
         if choice.path == "clarification":
-            from app.pipeline.specialised_turns import early_reply
+            from app.pipeline.execution_path import early_reply
             from app.pipeline.turn_persistence import save_exchange
 
             question = early_reply(kind="clarification", message=payload.message, plan=plan, semantic=semantic, jev_trace=jev_trace)
@@ -815,7 +815,7 @@ class ChatService:
                 budget=eval_turn.get("budget"),
             )
         if choice.path == "early_reply":
-            from app.pipeline.specialised_turns import early_reply
+            from app.pipeline.execution_path import early_reply
             from app.pipeline.turn_persistence import save_exchange
 
             answer = early_reply(kind=choice.reply_kind, plan=plan)

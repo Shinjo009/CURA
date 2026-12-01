@@ -44,7 +44,7 @@ def list_conversations(
 ):
     repo = ConversationRepository(db)
     rows = repo.list_for_subject(principal.subject_id)
-    from app.pipeline.conversation_title import GENERIC_TITLES, conversation_title
+    from app.pipeline.conversation_state import GENERIC_TITLES, conversation_title
 
     changed = False
     for row in rows:

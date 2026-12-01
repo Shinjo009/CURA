@@ -9,7 +9,7 @@ from app.contracts.facts import FactKind, ProvenancedFact
 from app.contracts.health_context import Comparison, HealthContext
 from app.pipeline.clinical_postcheck import drop_unsupported_trends
 from app.pipeline.grounding import GroundingChecker
-from app.pipeline.trend_engine import comparison
+from app.pipeline.baselines import comparison
 
 
 def _ctx(**kwargs) -> HealthContext:

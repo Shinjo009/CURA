@@ -30,7 +30,7 @@ from app.biomarkers.education import education_for, first_sentence
 from app.contracts.blood import BloodMarker
 from app.contracts.risk_status import category_risk_highlight, risk_status_key
 from app.pipeline.clinical_thresholds import clinical_note
-from app.pipeline.gap_words import how_far
+from app.pipeline.markdown_tidy import how_far
 
 STATUS_LABELS: dict[str, str] = {
     "looking_good": "Looking good",

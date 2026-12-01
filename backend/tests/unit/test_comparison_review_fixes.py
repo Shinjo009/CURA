@@ -16,7 +16,7 @@ from app.pipeline.answer_consistency import (
     fix_bio_ai_counts,
 )
 from app.pipeline.evidence_inventory import _expand_family_keys, _measurement, classify_marker_trends
-from app.pipeline.gap_words import how_far
+from app.pipeline.markdown_tidy import how_far
 from app.pipeline.lab_parameters import retrieval_keys
 from app.pipeline.presentation import sanitize_internal_ids
 from app.pipeline.safety import MEDICATION_MISUSE

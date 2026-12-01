@@ -37,7 +37,7 @@ from app.contracts.body_systems import (
     StatusBreakdown,
     SystemSummary,
 )
-from app.pipeline.gap_words import how_far
+from app.pipeline.markdown_tidy import how_far
 from app.pipeline.health_overview import _trend
 
 logger = logging.getLogger(__name__)

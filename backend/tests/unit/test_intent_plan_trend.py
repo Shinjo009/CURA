@@ -1,7 +1,7 @@
 from app.pipeline.intent import classify_intent
 from app.contracts.common import IntentType
 from app.pipeline.query_planner import build_query_plan
-from app.pipeline.trend_engine import compute_trend
+from app.pipeline.baselines import compute_trend
 
 
 def test_intent_examples():

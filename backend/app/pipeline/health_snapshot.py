@@ -15,7 +15,7 @@ from app.pipeline.goal_progress import compute_goal_progress
 from app.pipeline.health_timeline import build_health_timeline
 from app.pipeline.insight_candidates import build_insight_candidates
 from app.pipeline.personal_profile import build_personal_profile
-from app.pipeline.trend_engine import comparison
+from app.pipeline.baselines import comparison
 from app.providers.registry import ProviderRegistry
 
 
@@ -177,7 +177,7 @@ def build_personal_health_snapshot(
         changes=snap.recent_changes,
         missing=snap.profile.missing,
     )
-    from app.pipeline.personalization_layer import attach_personalization_layer
+    from app.pipeline.personalization_context import attach_personalization_layer
 
     overlay = HealthContext(
         intent=IntentType.broad_health_summary,

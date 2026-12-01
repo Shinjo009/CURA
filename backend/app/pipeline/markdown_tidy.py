@@ -416,3 +416,22 @@ def clean_bullet_runs(text: str) -> str:
             continue
         out.append(line)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()
+
+def how_far(value, low, high) -> str | None:
+    """"slightly", "moderately" or "clearly" outside the range, or None when inside it or unknown."""
+    if value is None:
+        return None
+    try:
+        if high is not None and value > high and high:
+            share = (value - high) / abs(high)
+        elif low is not None and value < low and low:
+            share = (low - value) / abs(low)
+        else:
+            return None
+    except (TypeError, ZeroDivisionError):
+        return None
+    if share <= 0.10:
+        return "slightly"
+    if share <= 0.50:
+        return "moderately"
+    return "clearly"

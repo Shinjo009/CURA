@@ -76,7 +76,7 @@ def blocked(state: ConversationState) -> dict:
     conversation_id = None
     if state.get("runtime_persist") and state.get("runtime_db") is not None and state.get("runtime_principal") is not None:
         from app.db.repositories import ConversationRepository
-        from app.pipeline.conversation_title import conversation_title
+        from app.pipeline.conversation_state import conversation_title
         from app.pipeline.turn_persistence import save_exchange
 
         repo = ConversationRepository(state["runtime_db"])
@@ -142,7 +142,7 @@ def source_execution(state: ConversationState) -> dict:
     """Uploaded-document answers and numeric cross-source comparisons. No catch-all chat call."""
     from app.documents.service import DocumentService
     from app.pipeline.execution_path import choose_execution
-    from app.pipeline.specialised_turns import early_reply
+    from app.pipeline.execution_path import early_reply
 
     prepared = state.get("prepared")
     plan = getattr(prepared, "plan", None)
@@ -500,7 +500,7 @@ def _after_join(state: ConversationState) -> str:
 
 def specialised_turn(state: ConversationState) -> dict:
     """Deterministic early replies. No answer model."""
-    from app.pipeline.specialised_turns import early_reply
+    from app.pipeline.execution_path import early_reply
 
     prepared = state.get("prepared")
     plan = getattr(prepared, "plan", None)
@@ -539,7 +539,7 @@ def _after_retrieve(state: ConversationState) -> str:
 def persist_conversation(state: ConversationState) -> dict:
     """Write the validated turn once. Generation is not repeated if this fails."""
     from app.db.repositories import ConversationRepository
-    from app.pipeline.conversation_title import conversation_title
+    from app.pipeline.conversation_state import conversation_title
     db = state.get("runtime_db")
     principal = state.get("runtime_principal")
     if db is None or principal is None or not state.get("answer"):

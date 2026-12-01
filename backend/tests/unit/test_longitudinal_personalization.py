@@ -9,10 +9,10 @@ from app.contracts.query import QueryPlan
 from app.pipeline.baselines import build_baselines, classify_series
 from app.pipeline.clinician_handoff import build_clinician_handoff, format_handoff
 from app.pipeline.context_builder import ContextBuilder
-from app.pipeline.health_story import build_health_story
+from app.pipeline.baselines import build_health_story
 from app.pipeline.operations import classify_operation
 from app.pipeline.personalization_context import goal_code_from_message
-from app.pipeline.personalization_layer import attach_personalization_layer
+from app.pipeline.personalization_context import attach_personalization_layer
 from app.pipeline.quiet_mode import decide_quiet
 from app.pipeline.query_planner import build_query_plan
 from app.pipeline.recent_context import extract_recent_context

@@ -54,7 +54,7 @@ def run_cross_source(
     )
     from app.pipeline.document_context import resolve_attached_documents
     from app.pipeline.intent import NAMES
-    from app.pipeline.specialised_turns import early_reply
+    from app.pipeline.execution_path import early_reply
     from app.contracts.processing import ProcessingStage
     from integrations.supershyft.db import DB_PROVIDER_NOT_CALLED
     logger = logging.getLogger("cura.pipeline")
@@ -74,7 +74,7 @@ def run_cross_source(
         if latest_id:
             resolved = [latest_id]
         else:
-            from app.pipeline.specialised_turns import early_reply
+            from app.pipeline.execution_path import early_reply
 
             answer = early_reply(kind="cross_source_choice", plan=plan)
             return _finish(

@@ -18,7 +18,7 @@ from app.contracts.health_context import (
 )
 from app.contracts.query import QueryPlan
 from app.contracts.user import UserProfile
-from app.pipeline.trend_engine import comparison
+from app.pipeline.baselines import comparison
 from app.pipeline.bio_ai_selection import select_bio_ai_report
 from app.pipeline.personal_selection import (
     latest_bio_report,
@@ -1222,7 +1222,7 @@ class ContextBuilder:
         attach_derived_facts(ctx, plan)
         if plan.intent == IntentType.health_goal_progress and not goals:
             ctx.missing.append(MissingItem(key="health_goals", name="health goals", reason="no_goals"))
-        from app.pipeline.personalization_layer import attach_personalization_layer
+        from app.pipeline.personalization_context import attach_personalization_layer
 
         attach_personalization_layer(
             ctx,

@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.pipeline.conversation_title import conversation_title
+from app.pipeline.conversation_state import conversation_title
 
 client = TestClient(app)
 H = {"X-Cura-User-Id": "demo-user-001"}

@@ -3,7 +3,7 @@ from __future__ import annotations
 from app.contracts.blood import BloodReport
 from app.contracts.facts import FactKind, ProvenancedFact
 from app.contracts.goals import GOAL_LABELS, GOAL_METRICS, GoalProgress, HealthGoal
-from app.pipeline.trend_engine import compute_trend
+from app.pipeline.baselines import compute_trend
 
 
 def compute_goal_progress(
