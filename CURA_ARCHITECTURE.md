@@ -1,6 +1,6 @@
 # CURA architecture
 
-Verified checkpoint: tag `cura-2.0-langgraph-verified` and branch `backup/cura-2.0-langgraph-verified`, both at `2b836e9`. Earlier native checkpoint `cura-2.0-pre-langgraph` and `backup/cura-2.0-native` are unchanged. Production `langgraph_non_document` stays false. The native chat sequence remains because production still calls it.
+Verified checkpoint: tag `cura-2.0-consolidated` at `910e048`. Earlier checkpoints stay where they are: `cura-2.0-langgraph-verified` and `backup/cura-2.0-langgraph-verified` at `2b836e9`, and `cura-2.0-pre-langgraph` and `backup/cura-2.0-native` at `70fbafd`. Production `langgraph_non_document` stays false.
 
 ## Repository
 
@@ -109,10 +109,12 @@ Development meta includes the plan, model, and retrieval fields. Compare `meta.l
 ## Rollback
 
 ```bash
-git switch -c restore-langgraph-verified cura-2.0-langgraph-verified
+git switch -c restore-consolidated cura-2.0-consolidated
 ```
 
-Native-only rollback remains `cura-2.0-pre-langgraph` and `backup/cura-2.0-native`. Do not move those refs.
+The earlier graph checkpoint remains `cura-2.0-langgraph-verified`. Native-only rollback remains `cura-2.0-pre-langgraph` and `backup/cura-2.0-native`. Do not move those refs.
+
+A closed or timed-out stream does not free `chat_capacity` until the worker finishes and closes its database session. The in-flight cap stays 32, so a disconnect cannot start an extra background chat. Model calls use the remaining request budget, which cannot exceed `request_timeout_seconds`.
 
 ## Activation
 
@@ -126,7 +128,7 @@ Native-only rollback remains `cura-2.0-pre-langgraph` and `backup/cura-2.0-nativ
 
 The graph nodes stay `local_safety`, `blocked`, `route_and_plan`, `join_classifier`, `specialised`, `source_execution`, `retrieve_context`, `generate`, and `persist`. Uploaded PDFs stay on the native path.
 
-Watch these after a staging enablement, and roll back to `cura-2.0-langgraph-verified` if any of them move:
+Watch these after a staging enablement, and roll back to `cura-2.0-consolidated` if any of them move:
 
 - Chat error rate and `LLM_UNAVAILABLE` responses.
 - Answer latency against the native path.

@@ -183,3 +183,62 @@ def test_concurrent_members_stay_isolated(monkeypatch):
     metabolic.join(30)
     assert "HbA1c" not in answers["iron"]
     assert answers["iron"] != answers["metabolic"]
+
+
+def test_capacity_stays_held_until_the_worker_closes_its_session(monkeypatch):
+    """A closed stream must not free capacity while its worker is still running."""
+    monkeypatch.setattr(settings, "langgraph_non_document", True)
+    monkeypatch.setattr(settings, "max_in_flight_chats", 1)
+    entered = threading.Event()
+    release = threading.Event()
+    closed = {"n": 0}
+    original = ChatService.chat
+
+    def paused(self, principal, payload, request_id, progress=None):
+        entered.set()
+        release.wait(10)
+        return original(self, principal, payload, request_id, progress=progress)
+
+    monkeypatch.setattr(ChatService, "chat", paused)
+    from sqlalchemy.orm import Session
+
+    real_close = Session.close
+
+    def tracking_close(self):
+        closed["n"] += 1
+        return real_close(self)
+
+    monkeypatch.setattr(Session, "close", tracking_close)
+    headers = {"X-Cura-User-Id": f"cap-{uuid.uuid4().hex[:8]}"}
+
+    def reader():
+        with TestClient(app).stream(
+            "POST", "/api/v1/chat/stream", headers=headers, json={"message": "What is diabetes?"}
+        ) as response:
+            assert response.status_code == 200
+            next(response.iter_lines(), None)
+
+    worker = threading.Thread(target=reader)
+    worker.start()
+    assert entered.wait(10)
+    assert chat_capacity.in_flight == 1
+    shed = TestClient(app, raise_server_exceptions=False).post(
+        "/api/v1/chat", headers=headers, json={"message": "What is diabetes?"}
+    )
+    assert shed.status_code == 429
+    assert chat_capacity.in_flight == 1
+    release.set()
+    worker.join(20)
+    deadline = time.time() + 10
+    while time.time() < deadline and chat_capacity.in_flight:
+        time.sleep(0.05)
+    assert chat_capacity.in_flight == 0
+    assert closed["n"] >= 1
+
+
+def test_model_timeout_cannot_exceed_the_request_budget():
+    from app.core.time_budget import TimeBudget
+
+    budget = TimeBudget(60)
+    assert budget.timeout_for(120) <= 60
+    assert budget.timeout_for(5) == 5

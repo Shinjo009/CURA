@@ -160,3 +160,15 @@ Product behaviour for blood reports, Bio-AI, education, nutrition, questionnaire
 Structural library validation is not clinical readiness. Readiness blockers stay open.
 
 Activation remains blocked until someone explicitly approves production `LANGGRAPH_NON_DOCUMENT=true`. Staging can use the development flag. Rollback criteria are in `CURA_ARCHITECTURE.md`.
+
+## Live conversation check at the consolidated tag
+
+`cura-2.0-consolidated` points at `910e048`. The existing `scripts/live_eval_quality.py` and `scripts/live_eval_nine.py` were run with the flag on, the mock health provider, and the synthetic profiles. No new script was added. Output stayed outside the repository.
+
+`demo-user-001`, ten turns in one conversation, one model call each: wall time 4.9–21.4 seconds. Personal answers named the stored B12 (154 pg/mL), LDL (138 mg/dL), and Vitamin D (12.6 ng/mL). “Explain that more simply” stayed on Vitamin D. Follow-ups stayed member-phrased. “Why is my cardiac risk increased?” returned status `ambiguous` rather than a fabricated score. The safety classifier timed out once and was recorded as degraded; the turn still answered.
+
+`eval-user-iron`: absent B12 and Vitamin D were refused instead of guessed. Nutrition used haemoglobin 10.5 g/dL, serum iron 35 µg/dL, TIBC 450 µg/dL, and ferritin 8 ng/mL. HDL 51 mg/dL was described as in range. The simpler follow-up stayed on the vegetarian meal.
+
+`eval-user-metabolic`: absent B12 was refused. Vitamin D 34 ng/mL was in range, HDL 38 mg/dL and triglycerides 220 mg/dL were used for the activity answer, and the thyroid Bio-AI answer stayed a low predicted risk. The simpler follow-up stayed on the plate. Wall time 2.1–22.0 seconds. Missing markers did not call the model.
+
+Production activation is still off. Uploaded documents stay on the native path.
