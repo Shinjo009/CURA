@@ -81,7 +81,7 @@ class FollowUpMemory:
 
         q_topic = questionnaire_topic(message)
         if q_topic and conversation.follow_up_topic:
-            from app.pipeline.questionnaire_intent import is_questionnaire_topic
+            from app.pipeline.questionnaire_topics import is_questionnaire_topic
 
             if is_questionnaire_topic(conversation.follow_up_topic):
                 return q_topic, NAMES.get(q_topic, q_topic.replace("_", " "))

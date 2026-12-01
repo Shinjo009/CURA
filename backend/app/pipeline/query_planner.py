@@ -13,11 +13,11 @@ from app.pipeline.task_contract import apply_task_contract
 from app.pipeline.conversation_state import apply_to_query_plan, ensure_named_report_metrics
 from app.contracts.conversation_state import ConversationState
 from app.pipeline.lab_parameters import match_lab_keys, primary_lab_key
-from app.pipeline.questionnaire_intent import (
+from app.pipeline.questionnaire_topics import (
     explicit_questionnaire_request,
     is_questionnaire_topic,
+    questionnaire_topic,
 )
-from app.pipeline.questionnaire_topics import questionnaire_topic
 from app.pipeline.general_personalization import attach_general_personalization, enforce_general_only_request
 
 

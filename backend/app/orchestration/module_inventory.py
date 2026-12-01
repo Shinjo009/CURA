@@ -22,7 +22,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
     ),
     "routing": (
         "intent.py", "planner.py", "query_planner.py", "semantic_plan.py", "evidence_planner.py",
-        "response_planner.py", "source_routing.py", "questionnaire_intent.py", "questionnaire_relevance.py",
+        "response_planner.py", "source_routing.py", "questionnaire_relevance.py",
         "questionnaire_topics.py", "health_topics.py", "health_domains.py", "ontology.py", "lab_parameters.py",
         "turn_kinds.py", "task_contract.py", "topic_risk.py", "test_need.py", "package_matcher.py",
         "turn_plan.py", "turn_context.py", "turn_persistence.py", "specialised_turns.py",
@@ -35,7 +35,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
         "recent_context.py", "personal_selection.py", "personal_profile.py", "personal_projection.py",
         "personalization_context.py", "personalization_layer.py", "general_personalization.py",
         "bio_ai_selection.py", "health_gateway.py", "health_sources.py", "health_snapshot.py",
-        "health_timeline.py", "overview_cache.py", "document_context.py", "document_select.py",
+        "health_timeline.py", "overview_cache.py", "document_context.py",
     ),
     "prompts": (
         "prompt_builder.py", "prompt_modules.py", "reasoning.py", "education_answer.py", "document_answer.py",
@@ -53,7 +53,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
     ),
     "domain": (
         "baselines.py", "cross_source.py", "derived.py", "diagnostic_catalog.py", "goal_progress.py",
-        "health_gaps.py", "health_narrative.py", "health_overview.py", "health_patterns.py", "health_scenario.py",
+        "health_gaps.py", "health_overview.py", "health_patterns.py", "health_scenario.py",
         "health_story.py", "insight_candidates.py", "journey.py", "longitudinal.py", "me_service.py",
         "micro_insights.py", "narrative.py", "priority.py", "proactive_insights.py", "report_explainer.py",
         "starters.py", "suggestion_engine.py", "trend_engine.py", "unified_service.py", "unified_wording.py",

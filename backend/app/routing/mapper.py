@@ -4,8 +4,7 @@ from app.contracts.query import QueryPlan
 from app.pipeline.intent import NAMES
 from app.pipeline.ontology import canonicalize_metric_key, normalize_requested_metrics
 from app.pipeline.query_planner import _apply_context_ref
-from app.pipeline.questionnaire_intent import explicit_questionnaire_request
-from app.pipeline.questionnaire_topics import questionnaire_topic
+from app.pipeline.questionnaire_topics import explicit_questionnaire_request, questionnaire_topic
 from app.pipeline.source_routing import annotate_plan
 from app.pipeline.health_sources import sync_plan_sources
 from app.pipeline.general_personalization import attach_general_personalization, enforce_general_only_request

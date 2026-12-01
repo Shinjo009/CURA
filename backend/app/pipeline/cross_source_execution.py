@@ -68,7 +68,7 @@ def run_cross_source(
     if attached.status == "ambiguous":
         latest_id = None
         if re.search(r"latest uploaded", payload.message, re.I):
-            from app.pipeline.document_select import latest_uploaded_by_test_date
+            from app.pipeline.document_context import latest_uploaded_by_test_date
 
             latest_id = latest_uploaded_by_test_date(db, principal.subject_id, completed_docs)
         if latest_id:

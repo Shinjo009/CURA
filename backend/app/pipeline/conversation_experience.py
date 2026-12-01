@@ -20,7 +20,7 @@ from app.contracts.conversation_state import ConversationState, TurnType
 from app.contracts.followup import FollowUpSuggestion
 from app.contracts.health_context import HealthContext
 from app.contracts.query import QueryPlan
-from app.pipeline.health_narrative import HealthNarrativeService
+from app.pipeline.narrative import HealthNarrativeService
 from app.pipeline.lab_parameters import display_name_for
 from app.pipeline.relevant_context import RelevantContextSelector
 

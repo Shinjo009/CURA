@@ -26,7 +26,7 @@ from app.pipeline.conversation_experience import (
     infer_response_depth,
 )
 from app.pipeline.conversation_state import ConversationStateResolver
-from app.pipeline.health_narrative import HealthNarrativeService
+from app.pipeline.narrative import HealthNarrativeService
 from app.pipeline.query_planner import build_query_plan
 from app.pipeline.relevant_context import RelevantContextSelector
 

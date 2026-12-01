@@ -7,12 +7,12 @@ from app.pipeline.lab_parameters import match_lab_keys, parameter_alias_map
 from app.pipeline.language import normalize_for_intent
 from app.pipeline.medical_terms import MARKER_ALIASES_I18N
 from app.pipeline.operations import is_provenance_request
-from app.pipeline.questionnaire_intent import (
+from app.pipeline.questionnaire_topics import (
     explicit_questionnaire_request,
     is_questionnaire_topic,
     questionnaire_follow_up_topic,
+    questionnaire_topic,
 )
-from app.pipeline.questionnaire_topics import questionnaire_topic
 
 MARKER_ALIASES = {
     "vitamin d": "vitamin_d",

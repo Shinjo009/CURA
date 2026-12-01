@@ -11,6 +11,7 @@ from app.providers.registry import build_registry
 
 def test_recorded_requests_and_response_contract_match(monkeypatch):
     monkeypatch.setattr(settings, "enable_llm", True)
+    monkeypatch.setattr(settings, "safety_llm_classifier_enabled", False)
     seen: list[list] = []
     original = OpenAICompatibleLLMClient.complete
 

@@ -714,3 +714,33 @@ def _ground_llm_themes(raw: list[dict], markers: list, findings: list[PresentedF
             )
         )
     return out[:5]
+
+
+class HealthNarrativeService:
+    """Formal entry point for 'how am I doing' / 'what should I focus on' reviews."""
+
+    def applies(self, message: str | None, plan: QueryPlan | None = None) -> bool:
+        return wants_narrative_summary(message, plan)
+
+    def wants_raw_table(self, message: str | None, plan: QueryPlan | None = None) -> bool:
+        return wants_raw_snapshot(message, plan)
+
+    def summary_style(self, message: str | None, plan: QueryPlan | None = None):
+        return summary_style_for(message, plan)
+
+    def build(
+        self,
+        context: HealthContext,
+        *,
+        plan: QueryPlan | None = None,
+        message: str | None = None,
+        llm_overall: str | None = None,
+        llm_themes: list[dict] | None = None,
+    ) -> tuple[str, list[HealthTheme], list[PresentedFinding], str | None]:
+        return build_narrative_summary(
+            context,
+            plan=plan,
+            message=message,
+            llm_overall=llm_overall,
+            llm_themes=llm_themes,
+        )

@@ -6,7 +6,7 @@ import re
 
 from app.contracts.common import HealthSourceType, QuerySource
 from app.contracts.query import QueryPlan
-from app.pipeline.questionnaire_intent import explicit_questionnaire_request
+from app.pipeline.questionnaire_topics import explicit_questionnaire_request
 
 _DATA_SOURCE_NAMES = {
     HealthSourceType.supershyft_blood: "blood_reports",
