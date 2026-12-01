@@ -177,7 +177,13 @@ def build_query_plan(
         if intent == IntentType.questionnaire_lookup:
             intent = IntentType.report_explanation
             history = True
-    if match_lab_keys(message) and intent != IntentType.questionnaire_lookup and (personal or prior_personal):
+    from app.pipeline.intent import _LAB_VALUE_ASK, _assessment_alias
+
+    named_assessment = bool(_assessment_alias(message)) and not _LAB_VALUE_ASK.search(message or "")
+    if named_assessment and intent in {IntentType.bio_ai_explanation, IntentType.bio_ai_score}:
+        needs_blood = False
+        needs_bio_ai = True
+    elif match_lab_keys(message) and intent != IntentType.questionnaire_lookup and (personal or prior_personal):
         needs_blood = True
         if prior_personal and not personal:
             personal = True
@@ -205,7 +211,7 @@ def build_query_plan(
         needs_blood = needs_bio_ai = needs_profile = False
         needs_lifestyle = True
         intent = IntentType.questionnaire_lookup
-    elif theme and not explicit_answer_lookup:
+    elif theme and not explicit_answer_lookup and not named_assessment:
         # "How is my sleep affecting my health?" connects a habit to results. "What did I answer about my
         # sleep?" asks only for the questionnaire answer, so it stays a questionnaire lookup.
         # A question about one named result ("What can I eat to lower my LDL?") needs that result and the
@@ -325,7 +331,16 @@ def build_query_plan(
         if plan.needs_blood or plan.needs_bio_ai:
             plan.source = QuerySource.mixed
             plan.needs_supershyft = True
-    return _own_result_for_test_question(enforce_general_only_request(plan, message), message)
+    plan = _own_result_for_test_question(enforce_general_only_request(plan, message), message)
+    from app.pipeline.intent import _LAB_VALUE_ASK, _assessment_alias
+
+    if _assessment_alias(message) and not _LAB_VALUE_ASK.search(message or "") and plan.intent in {
+        IntentType.bio_ai_explanation,
+        IntentType.bio_ai_score,
+    }:
+        plan.needs_blood = False
+        plan.needs_bio_ai = True
+    return plan
 
 
 _NEED_A_TEST = re.compile(r"\b(?:do i need|should i (?:get|do|have|take)|need an?)\b[^?]{0,30}\btests?\b", re.I)

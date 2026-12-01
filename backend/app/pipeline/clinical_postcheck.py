@@ -265,12 +265,17 @@ _NEGATED = re.compile(
 
 
 def _rewrite_unless_negated(match: re.Match) -> str:
-    """"You have diabetes" claims a diagnosis; "does not confirm that you have diabetes" is
-    the correct caveat and must stay as written."""
-    before = match.string[max(0, match.start() - 60):match.start()]
-    if _NEGATED.search(before):
+    """"You have diabetes" claims a diagnosis. A sentence that already denies it stays intact.
+    The replacement is a complete clause, so a mid-sentence swap cannot leave a fragment."""
+    start = max(
+        match.string.rfind(".", 0, match.start()),
+        match.string.rfind("!", 0, match.start()),
+        match.string.rfind("?", 0, match.start()),
+    )
+    before = match.string[start + 1:match.start()]
+    if re.search(r"\b(not|n't|cannot|never|without|rather than|does not|do not|isn't|is not)\b", before, re.I):
         return match.group(0)
-    return "your Bio-AI Type 2 Diabetes risk score"
+    return "This is a risk assessment, not a diagnosis of type 2 diabetes"
 
 
 def review_clinical_output(answer: str, *, plan: QueryPlan, context: HealthContext) -> tuple[str, list[str]]:

@@ -85,6 +85,13 @@ def _names_own_marker(text: str) -> bool:
     return bool(words) and bool(match_lab_keys(" ".join(words)))
 
 
+def _named_assessment_not_a_lab(text: str) -> bool:
+    """'My high blood pressure' names the assessment, not a request for the cuff reading."""
+    from app.pipeline.intent import _LAB_VALUE_ASK, _assessment_alias
+
+    return bool(_assessment_alias(text)) and not _LAB_VALUE_ASK.search(text)
+
+
 class ReasoningOperation(str, Enum):
     lookup = "LOOKUP"
     interpret = "INTERPRET"
@@ -266,6 +273,7 @@ def build_task_contract(message: str | None) -> TaskContract:
         _names_own_marker(text)
         and not _QUOTED_PERSONAL_CONTEXT.search(text)
         and not re.search(r"\bhow does\b", text, re.I)
+        and not _named_assessment_not_a_lab(text)
     ):
         ops.append(ReasoningOperation.interpret if re.search(r"\b(?:good|bad|mean|normal|high|low|worry)\b", text, re.I) else ReasoningOperation.lookup)
         sources.append("blood_report")

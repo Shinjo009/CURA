@@ -144,6 +144,30 @@ def apply_to_query_plan(plan: QueryPlan, state: ConversationState | None) -> Que
             if previous_bio:
                 plan.topic = previous_bio
                 plan.topic_name = previous_bio.replace("_", " ")
+            process = re.search(
+                r"\b(how does|how do|inside (?:my |the )?body|in the body|happen)\b",
+                plan.raw_message or "",
+                re.I,
+            )
+            if process and not re.search(r"\b(blood|lab|result|score)\b", plan.raw_message or "", re.I):
+                plan.needs_blood = False
+                plan.answer_depth = AnswerDepth.focused
+    message = plan.raw_message or ""
+    prior_bio = (state.previous_intent or "") in {"bio_ai_explanation", "bio_ai_score", "bio_ai_comparison"} or (
+        state.active_source in {"bio_ai", "bio_ai_report"}
+    )
+    if prior_bio and state.turn_type == TurnType.topic_switch:
+        from app.pipeline.intent import _assessment_alias, _LAB_VALUE_ASK
+
+        switched = _assessment_alias(message)
+        if switched and not _LAB_VALUE_ASK.search(message):
+            plan.intent = IntentType.bio_ai_explanation
+            plan.topic = switched
+            plan.topic_name = switched.replace("_", " ")
+            plan.needs_bio_ai = True
+            plan.needs_blood = False
+            plan.needs_general = False
+            plan.knowledge_scope = KnowledgeScope.personal
     if state.resolved_time_scope == "previous":
         plan.intent = IntentType.previous_result
         plan.history = True
@@ -433,12 +457,24 @@ def persistable_state(
         entities.insert(0, plan_topic)
     switched = resolved.turn_type in {TurnType.topic_switch, TurnType.new_question}
     turns = 1 if switched else (resolved.topic_turn_count or 0) + 1
+    concern = None if switched else (current_concern or resolved.current_concern)
+    if re.search(
+        r"\b(already doing|habit|habits|insulin|inside (?:my |the )?body|how does|how do|movement|sitting)\b",
+        user_message or "",
+        re.I,
+    ):
+        concern = (user_message or "")[:160]
+    source = resolved.active_source
+    if plan_intent in {"bio_ai_explanation", "bio_ai_score", "bio_ai_comparison"}:
+        source = "bio_ai"
+    elif plan_intent in {"latest_result", "blood_marker_explanation", "previous_result", "trend"}:
+        source = "blood_report"
     explained = list(dict.fromkeys([*(resolved.explained_entities or []), *(explained_entities or []), *entities]))[:12]
     return ConversationState(
         turn_type=resolved.turn_type,
         active_domain=domain,
         active_entities=entities[:8],
-        active_source=resolved.active_source,
+        active_source=source,
         active_report_id=report_id or resolved.active_report_id,
         previous_user_question=user_message,
         previous_assistant_summary=(assistant_summary or "")[:240] or None,
@@ -460,7 +496,7 @@ def persistable_state(
         recent_context_notes=list(recent_context_notes or resolved.recent_context_notes or [])[:8],
         dismissed_insight_keys=list(resolved.dismissed_insight_keys or [])[:12],
         session_goal_code=session_goal_code or resolved.session_goal_code,
-        current_concern=current_concern or resolved.current_concern,
+        current_concern=concern,
         response_depth=response_depth or resolved.response_depth,
         conversation_goal=conversation_goal or resolved.conversation_goal,
         topic_turn_count=turns,

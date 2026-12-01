@@ -200,7 +200,7 @@ def _finalize_personal_scope(plan: QueryPlan, message: str) -> QueryPlan:
         and not plan.needs_user_uploaded
         and not plan.needs_cross_source
         and not plan.personal_reference
-        and not (plan.needs_bio_ai and plan.follow_up)
+        and not (plan.needs_bio_ai and (plan.follow_up or re.search(r"\b(how does|how do|inside (?:my |the )?body|in the body)\b", message or "", re.I)))
     ):
         plan.knowledge_scope = KnowledgeScope.general
         plan.intent = IntentType.general_health_question

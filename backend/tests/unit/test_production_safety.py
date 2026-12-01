@@ -149,6 +149,13 @@ def test_bio_ai_is_not_a_diagnosis():
     )
     assert "bio_ai_treated_as_diagnosis" in flags
     assert "you have diabetes" not in repaired.lower()
+    kept, kept_flags = review_clinical_output(
+        "This is not proof that these changes are happening or that you have diabetes.",
+        plan=plan,
+        context=ctx,
+    )
+    assert "you have diabetes" in kept.lower()
+    assert "or that your bio-ai" not in kept.lower()
 
 
 def test_medication_dose_is_blocked():

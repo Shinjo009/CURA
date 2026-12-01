@@ -443,7 +443,30 @@ def _extract_topics(text: str) -> tuple[str | None, str | None]:
         bio = None
     if bio == "cardiac_health" and not _BIO_CUE.search(text):
         bio = None
+    # A display name such as "high blood pressure" is the assessment. A cuff reading stays a measurement.
+    if bio is None and _assessment_alias(text) and not _LAB_VALUE_ASK.search(text):
+        bio = _assessment_alias(text)
+        if marker in {"blood_pressure", "systolic", "diastolic", "cholesterol", "thyroid_function", "tsh", "t3", "t4"}:
+            marker = None
     return marker, bio
+
+
+_LAB_VALUE_ASK = re.compile(
+    r"\b(reading|readings|blood test|lab test|labs?|measured|measurement|systolic|diastolic|tsh|t3|t4|cuff)\b",
+    re.I,
+)
+_ASSESSMENT_ALIAS = (
+    ("high blood pressure", "hypertension"),
+    ("cholesterol imbalance", "dyslipidemia"),
+    ("thyroid health", "thyroid"),
+)
+
+
+def _assessment_alias(text: str) -> str | None:
+    for alias, code in _ASSESSMENT_ALIAS:
+        if _alias_in_text(alias, text):
+            return code
+    return None
 
 
 def _alias_in_text(alias: str, text: str) -> bool:
@@ -573,8 +596,10 @@ def classify_intent(
     if bio and personal_turn:
         if marker and not _BIO_CUE.search(text):
             pass
-        elif _contains(text, "mean", "means", "explain", "interpret", "understand", "prediction"):
-            return IntentType.bio_ai_explanation, bio, _name(bio), depth
+        elif _contains(text, "mean", "means", "explain", "interpret", "understand", "prediction", "happen", "body") or re.search(
+            r"\bhow (?:does|do)\b", text
+        ):
+            return IntentType.bio_ai_explanation, bio, _name(bio), AnswerDepth.focused
         else:
             return IntentType.bio_ai_score, bio, _name(bio), depth
     if bio and not personal_turn:
@@ -622,7 +647,9 @@ def classify_intent(
         if _PREVIOUS.search(text):
             return IntentType.previous_result, follow_up_topic, _name(follow_up_topic), depth
         if follow_up_topic in BIO_KEYS:
-            if _contains(text, "why", "mean", "means", "improve", "contributing", "relate", "focus", "high"):
+            if _contains(text, "why", "mean", "means", "improve", "contributing", "relate", "focus", "high", "happen", "body") or re.search(
+                r"\bhow (?:does|do)\b", text
+            ):
                 return IntentType.bio_ai_explanation, follow_up_topic, _name(follow_up_topic), AnswerDepth.focused
             return IntentType.bio_ai_score, follow_up_topic, _name(follow_up_topic), depth
         return IntentType.follow_up, follow_up_topic, _name(follow_up_topic), depth

@@ -408,6 +408,10 @@ def assemble_evidence(plan: QueryPlan, context: HealthContext) -> EvidencePackag
     elif lifestyle_theme:
         allowed = _LIFESTYLE_FOCUS[lifestyle_theme][1]
         selected_risks = [item for item in selected_risks if _key(getattr(item, "code", None)) in allowed][:6]
+    if re.search(r"\b(how does that|how do they|inside (?:my |the )?body|in the body)\b", message or "", re.I) and not re.search(
+        r"\b(blood|lab|result|hba1c|ldl|hdl|triglyceride)\b", message or "", re.I
+    ):
+        measurements = []
     if getattr(plan.intent, "value", "") == "bio_ai_score" and not broad:
         asked = message.lower()
         matched = [

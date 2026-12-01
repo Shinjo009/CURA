@@ -310,7 +310,8 @@ def infer_answer_model_routing(plan: QueryPlan) -> _Inference:
     )
     if selected == AnswerModelTier.deep_medical_reasoning and not structural:
         selected = AnswerModelTier.standard_medical
-    if selected == AnswerModelTier.standard_medical and not structural and len(mentioned) <= 1:
+    organ_review = bool(re.search(r"\bhow (?:is|are) my\b.{0,24}\b(?:liver|kidney|thyroid)\b", message, re.I))
+    if selected == AnswerModelTier.standard_medical and not structural and len(mentioned) <= 1 and not organ_review:
         selected = AnswerModelTier.fast_reasoning
         reasons.append("routine_single_finding")
     if selected == AnswerModelTier.deep_medical_reasoning:
@@ -672,7 +673,9 @@ def assess_answer_complexity(
         and goal not in {"PRIORITIZE", "COMPARE"}
         and not re.search(r"\b(report|priorit|everything|overall)\b", text, re.I)
     )
-    if routine_single and score > FAST_MAX_SCORE:
+    if routine_single and score > FAST_MAX_SCORE and not re.search(
+        r"\bhow (?:is|are) my\b.{0,24}\b(?:liver|kidney|thyroid)\b", text, re.I
+    ):
         reasons.append("routine_single_finding")
         return TierAssessment(FAST_MAX_SCORE, AnswerModelTier.fast_reasoning, reasons)
     return TierAssessment(score, tier_for_score(score), reasons)

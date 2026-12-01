@@ -43,7 +43,7 @@ class PromptBuilder:
                 evidence_block = f"ANSWER EVIDENCE JSON:\n{compact_json(evidence.payload())}\n"
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                "Write the entire answer in English. Keep every verified number exact. Use the display name supplied in the evidence, without adding a technical name in brackets. If they asked for a value, score or classification, state that result and its category first. If they asked what something means, explain it in everyday words and then connect their result.\n"
+                f"{_answer_preamble(user_message)}"
                 "VERIFIED PATIENT EVIDENCE is the only source of this member's measurements and scores; add no other value. "
                 "Answer the task's response type only. "
                 "Each entry under missing has a status. NOT_PRESENT means the report was checked and does not include it: say so only if the "
@@ -82,7 +82,7 @@ class PromptBuilder:
             trace("ANSWER EVIDENCE", **{k: v for k, v in evidence.trace.items() if not isinstance(v, list)})
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                "Write the entire answer in English. Keep every verified number exact. Use the display name supplied in the evidence, without adding a technical name in brackets. If they asked for a value, score or classification, state that result and its category first. If they asked what something means, explain it in everyday words and then connect their result.\n"
+                f"{_answer_preamble(user_message)}"
                 "ANSWER EVIDENCE was selected from the member's full record for this question. Facts that are not "
                 "listed were left out on purpose: do not mention, guess or ask about them.\n"
                 "SOURCE BOUNDARIES: each fact carries its source. Measured blood results are the only lab values. "
@@ -114,7 +114,7 @@ class PromptBuilder:
             # follow-up turns share a long prefix that providers can cache (plan 6, lever 3).
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                "Write the entire answer in English. Keep every verified number exact. Use the display name supplied in the evidence, without adding a technical name in brackets. If they asked for a value, score or classification, state that result and its category first. If they asked what something means, explain it in everyday words and then connect their result.\n"
+                f"{_answer_preamble(user_message)}"
                 "DISPLAY_ENTITIES were asked for; REASONING_CONTEXT is background, used only when it changes the answer.\n"
                 f"Data source: {context.data_source}\n"
                 + _fact_kind_blocks(context)
@@ -693,6 +693,22 @@ def _lifestyle_notes(context: HealthContext | None) -> list[str]:
     return notes[:4]
 
 
+_PROCESS_QUESTION = re.compile(r"\b(how does that|how do they|inside (?:my |the )?body|in the body)\b", re.I)
+
+
+def _answer_preamble(message: str) -> str:
+    if _PROCESS_QUESTION.search(message or ""):
+        return (
+            "Write the entire answer in English. Explain the body process in this question. "
+            "Do not restate a score, classification, report date, or disclaimer unless they asked for it.\n"
+        )
+    return (
+        "Write the entire answer in English. Keep every verified number exact. Use the display name supplied in the evidence, without adding a technical name in brackets. "
+        "If they asked for a value, score or classification, state that result and its category first. "
+        "If they asked what something means, explain it in everyday words and then connect their result.\n"
+    )
+
+
 def _lifestyle_opening(message: str, context: HealthContext | None = None) -> str:
     habits = bool(re.search(r"\b(already doing|doing right|doing well|healthy habits|what am i doing)\b", message or "", re.I))
     food = bool(re.search(r"\b(eat|food|foods|meal|meals|diet)\b", message or "", re.I))
@@ -702,10 +718,11 @@ def _lifestyle_opening(message: str, context: HealthContext | None = None) -> st
     if habits:
         if not notes:
             return "This question is about habits. Use verified lifestyle notes and questionnaire answers when they are present. Do not infer habits from normal blood results.\n"
-        return (
-            "This question is about habits. Start with these verified lifestyle notes: "
+            return (
+            "This question asks what already helps. Answer that first, using only these verified notes: "
             + "; ".join(notes)
-            + ". Mention in-range results only after that. Do not infer extra habits from normal blood results, and do not claim a habit caused a measurement.\n"
+            + ". Name a habit as helpful only when the note supports that. Do not call short or uncertain sleep an unequivocally healthy habit. "
+            "Mention changes only after the helpful habits. Do not invent habits, and do not claim a habit caused a score.\n"
         )
     if not notes:
         return ""
@@ -720,6 +737,11 @@ def _bio_ai_opening(message: str, context: HealthContext | None = None) -> str:
     """Shared Bio-AI briefing. Attached only when the question is about a Bio-AI assessment."""
     if not _question_is_about_bio_ai(message, context):
         return ""
+    if _PROCESS_QUESTION.search(message or ""):
+        return (
+            "BIO-AI CONTEXT: Continue the process already being discussed. "
+            "Explain that process in everyday words. Do not restart with the score, classification, date, or disclaimer.\n"
+        )
     asked_for_score = bool(
         re.search(r"\bwhat is my\b", message or "", re.I)
         and re.search(r"\bscore\b", message or "", re.I)
