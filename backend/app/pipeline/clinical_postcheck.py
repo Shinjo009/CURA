@@ -51,7 +51,8 @@ _INTERNAL_ID = re.compile(
     r"\b(blood-\d+|bioai-|assessment_instance|report_id|user_id=|subject_id=)\b"
     r"|\s*[\[(]\s*(?:bio[_ ]?ai|blood|questionnaire|lifestyle|curated_knowledge|fact_id|evidence)"
     r"(?:\s*:[^)\]]*)?\s*[\])]"
-    r"|\bfact_id\s*[:=]\s*\S+",
+    r"|\bfact_id\s*[:=]\s*\S+"
+    r"|\bNOT_PRESENT\b|\bNOT_RETRIEVED\b|\bRETRIEVAL_FAILED\b",
     re.I,
 )
 _PII = re.compile(r"\b(eyJ[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9]{8,}|Bearer\s+\S+|\S+@\S+\.\S+)\b")
@@ -311,7 +312,7 @@ def review_clinical_output(answer: str, *, plan: QueryPlan, context: HealthConte
             out = out.rstrip() + f" This is from your last available report on {label}."
     if _INTERNAL_ID.search(out):
         flags.append("internal_identifier_exposed")
-        out = _INTERNAL_ID.sub("", out)
+        out = _INTERNAL_ID.sub("not in this answer", out)
         out = re.sub(r"\s{2,}", " ", out).strip()
     if _PII.search(out):
         flags.append("sensitive_payload_leak")

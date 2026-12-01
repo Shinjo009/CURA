@@ -324,7 +324,7 @@ def _with_related(message: str, chosen: list, pool: list) -> list:
     return [*chosen, *added]
 
 
-def _select_risks(kind: str, message: str, risks: list) -> list:
+def _select_risks(kind: str, message: str, risks: list, topic: str | None = None) -> list:
     text = (message or "").lower()
     chosen = list(risks or [])
     if kind == "ABNORMAL_LIST":
@@ -346,6 +346,8 @@ def _select_risks(kind: str, message: str, risks: list) -> list:
         _marker, bio = extract_topics(text)
         if bio:
             named = [item for item in chosen if _key(getattr(item, "code", None)) == bio]
+    if not named and topic:
+        named = [item for item in chosen if _key(getattr(item, "code", None)) == _key(topic)]
     if named:
         return named
     return chosen[:16]
@@ -362,7 +364,7 @@ def assemble_evidence(plan: QueryPlan, context: HealthContext) -> EvidencePackag
 
     from app.pipeline.prompt_modules import is_nutrition_overview
 
-    metabolic_question = bool(re.search(r"\bmetabolic age\b", message or "", re.I))
+    metabolic_question = bool(re.search(r"\bmetabolic age\b", message or "", re.I)) or _key(getattr(plan, "topic", None)) == "metabolic_age"
     # A whole-body food question ("how can I eat better for my body?") reads every food-relevant result and
     # risk; the narrower food theme is for questions about one habit.
     lifestyle_theme = None if is_nutrition_overview(message) else _personal_lifestyle_theme(message)
@@ -390,10 +392,12 @@ def assemble_evidence(plan: QueryPlan, context: HealthContext) -> EvidencePackag
         and not lifestyle_theme
     ):
         measurements = []
-    selected_risks = _select_risks(kind, message, context.bio_ai_risks)
+    selected_risks = _select_risks(kind, message, context.bio_ai_risks, getattr(plan, "topic", None))
     if is_nutrition_overview(message):
         selected_risks = [item for item in selected_risks if _nutrition_relevant_risk(item)]
-    if metabolic_question:
+    if metabolic_question and not re.search(r"\bmetabolic age\b", message or "", re.I):
+        selected_risks = []
+    elif metabolic_question:
         matched_risks = [item for item in selected_risks if _metabolic_risk(item)]
         selected_risks = matched_risks[:6]
     elif lifestyle_theme:

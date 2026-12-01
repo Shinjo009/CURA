@@ -82,13 +82,25 @@ def apply_to_query_plan(plan: QueryPlan, state: ConversationState | None) -> Que
                 plan.requested_metrics = list(plan.requested_metrics or []) + extra[:2]
         return plan
     if not named_now:
-        labs = [item for item in state.active_entities if is_lab_key(item)]
-        if labs:
-            plan.topic = labs[0]
-            plan.topic_name = labs[0].replace("_", " ")
-        elif not plan.topic and state.active_entities:
-            plan.topic = state.active_entities[0]
-            plan.topic_name = plan.topic_name or state.active_entities[0].replace("_", " ")
+        from app.pipeline.intent import BIO_KEYS
+
+        bio = [item for item in state.active_entities if item in BIO_KEYS]
+        prior_bio = (state.previous_intent or "") in {"bio_ai_score", "bio_ai_explanation", "bio_ai_comparison"}
+        if prior_bio and bio:
+            prev = (state.previous_user_question or "").lower()
+            match = next((item for item in bio if item.replace("_", " ") in prev), None)
+            plan.topic = match or bio[0]
+            plan.topic_name = plan.topic.replace("_", " ")
+            plan.intent = IntentType.bio_ai_explanation
+            plan.needs_bio_ai = True
+        else:
+            labs = [item for item in state.active_entities if is_lab_key(item)]
+            if labs:
+                plan.topic = labs[0]
+                plan.topic_name = labs[0].replace("_", " ")
+            elif not plan.topic and state.active_entities:
+                plan.topic = state.active_entities[0]
+                plan.topic_name = plan.topic_name or state.active_entities[0].replace("_", " ")
     if not plan.domains and state.active_domain:
         plan.domains = [state.active_domain]
     if state.active_entities:
@@ -109,12 +121,27 @@ def apply_to_query_plan(plan: QueryPlan, state: ConversationState | None) -> Que
             plan.needs_supershyft = True
         plan.needs_general = False
     if state.turn_type == TurnType.answer_to_assistant:
-        if (state.previous_intent or "") in {"bio_ai_explanation", "bio_ai_score"}:
+        from app.pipeline.intent import extract_topics
+
+        _marker, previous_bio = extract_topics(state.previous_user_question or "")
+        if (state.previous_intent or "") in {"bio_ai_explanation", "bio_ai_score", "bio_ai_comparison"} or previous_bio:
             plan.intent = IntentType.bio_ai_explanation
             plan.needs_bio_ai = True
+            if previous_bio:
+                plan.topic = previous_bio
+                plan.topic_name = previous_bio.replace("_", " ")
         else:
             plan.intent = IntentType.blood_marker_explanation
         plan.answer_depth = AnswerDepth.focused
+    elif state.turn_type in {TurnType.follow_up_question, TurnType.reference_resolution}:
+        from app.pipeline.intent import extract_topics
+
+        _marker, previous_bio = extract_topics(state.previous_user_question or "")
+        if previous_bio and not re.search(r"\bhow does\b", plan.raw_message or "", re.I):
+            plan.intent = IntentType.bio_ai_explanation
+            plan.needs_bio_ai = True
+            plan.topic = previous_bio
+            plan.topic_name = previous_bio.replace("_", " ")
     if state.resolved_time_scope == "previous":
         plan.intent = IntentType.previous_result
         plan.history = True

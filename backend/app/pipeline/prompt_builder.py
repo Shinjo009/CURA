@@ -43,7 +43,7 @@ class PromptBuilder:
                 evidence_block = f"ANSWER EVIDENCE JSON:\n{compact_json(evidence.payload())}\n"
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                "Write the entire answer in English. Keep medical terms and numbers unchanged.\n"
+                "Write the entire answer in English. Keep every verified number exact. Explain medical terms in everyday words. For an explanation, do not open with the score or the date.\n"
                 "VERIFIED PATIENT EVIDENCE is the only source of this member's measurements and scores; add no other value. "
                 "Answer the task's response type only. "
                 "Each entry under missing has a status. NOT_PRESENT means the report was checked and does not include it: say so only if the "
@@ -82,7 +82,7 @@ class PromptBuilder:
             trace("ANSWER EVIDENCE", **{k: v for k, v in evidence.trace.items() if not isinstance(v, list)})
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                "Write the entire answer in English. Keep medical terms and numbers unchanged.\n"
+                "Write the entire answer in English. Keep every verified number exact. Explain medical terms in everyday words. For an explanation, do not open with the score or the date.\n"
                 "ANSWER EVIDENCE was selected from the member's full record for this question. Facts that are not "
                 "listed were left out on purpose: do not mention, guess or ask about them.\n"
                 "SOURCE BOUNDARIES: each fact carries its source. Measured blood results are the only lab values. "
@@ -114,7 +114,7 @@ class PromptBuilder:
             # follow-up turns share a long prefix that providers can cache (plan 6, lever 3).
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                "Write the entire answer in English. Keep medical terms and numbers unchanged.\n"
+                "Write the entire answer in English. Keep every verified number exact. Explain medical terms in everyday words. For an explanation, do not open with the score or the date.\n"
                 "DISPLAY_ENTITIES were asked for; REASONING_CONTEXT is background, used only when it changes the answer.\n"
                 f"Data source: {context.data_source}\n"
                 + _fact_kind_blocks(context)
@@ -150,7 +150,7 @@ class PromptBuilder:
             personal_context = {} if teach_only else _general_personal_context(context)
             user = (
                 "Mode: GENERAL_HEALTH\n"
-                "Write the entire answer in English. Keep medical terms and numbers unchanged.\n"
+                "Write the entire answer in English. Keep every verified number exact. Explain medical terms in everyday words. For an explanation, do not open with the score or the date.\n"
                 + "Answer from the retrieved medical evidence below when present. "
                 "Do not invent personal SuperShyft values. "
                 "Do not name any organization that is not in the retrieved evidence. "
@@ -656,7 +656,7 @@ def _metabolic_age_opening(message: str) -> str:
     return (
         "Metabolic age is an age-based estimate, not a disease risk score. Do not attach the generic Bio-AI risk-score disclaimer to it. "
         "Use metabolic_comparison in the evidence for the ages, the difference, the direction and the assessment date. "
-        "When both actual_age_years and metabolic_age_years are supplied, state both ages and their comparison plainly; do not omit them. "
+        "When both ages are supplied, state them after the everyday explanation. Do not open with the number. "
         "If this idea has not already been explained, say in everyday words that the body turns food into energy, manages blood sugar and handles fats, and that this is metabolic health. "
         "It is not how fast someone burns calories. Then interpret their comparison and connect only the most relevant supplied measurements and habits in a short narrative, not a list. "
         "Acknowledge an existing healthy habit before suggesting a meaningful improvement. A higher age is not accelerated ageing. A lower age does not prove the organs are younger. "
@@ -678,7 +678,7 @@ def _reading_note(context: HealthContext, message: str) -> str:
             "If the relevant result is inside its report range, say that this is encouraging and talk about keeping it there. Do not treat it as a problem to correct. A small change that stays inside the range is not a meaningful clinical change."
         )
     if re.search(r"\b(?:high|elevated|raised)\b", message or "", re.I) and risks:
-        lines.append("If the question assumes a risk is high, say the actual status first.")
+        lines.append("If the question assumes the wrong category, correct it after the explanation, not as the first words.")
     if re.search(r"\bwhy\b", message or "", re.I) and not re.search(
         r"\b(in detail|mechanism|anaemia|anemia|intrinsic|pernicious|homocysteine|methylmalonic)\b", message or "", re.I
     ):
