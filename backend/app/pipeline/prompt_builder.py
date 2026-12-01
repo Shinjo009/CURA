@@ -357,7 +357,7 @@ def _general_personal_context(context: HealthContext) -> dict:
                 1,
                 "bio_ai",
                 {
-                    "name": risk.name,
+                    "name": __import__("app.biomarkers.medical_registry", fromlist=["user_facing_risk_name"]).user_facing_risk_name(risk.code, risk.name),
                     "canonical_id": risk.code,
                     "score": risk.score,
                     "category": risk.status,
@@ -732,7 +732,8 @@ def _bio_ai_opening(message: str, context: HealthContext | None = None) -> str:
         "Then connect that to the supplied score and classification. For a direct score lookup, give the score immediately. "
         "A score estimates risk. It is not a diagnosis or a percentage chance. A score of 60 does not mean a 60% chance. Say this once. "
         "Do not add lifestyle advice, extra measurements or tests unless the question asks. "
-        "Do not say a result or habit caused the score unless provider attribution confirms it. "
+        "Call the assessment by the display name in the evidence. "
+        "Do not say a measured result explains why the model produced the score unless a confirmed contributor is supplied. "
         "Metabolic age is an age estimate, not a disease score. State both ages when both are supplied. "
         "On a follow-up, continue the same assessment. never mention absent ones. "
         "Do not say every other assessment is healthy, or that a low score means the organs are healthy. "

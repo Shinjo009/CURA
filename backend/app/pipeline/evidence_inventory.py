@@ -200,7 +200,9 @@ def _risk_row(risk) -> dict:
     measured = getattr(risk, "measured_at", None)
     row = {
         "code": getattr(risk, "code", None),
-        "name": getattr(risk, "name", None),
+        "name": __import__("app.biomarkers.medical_registry", fromlist=["user_facing_risk_name"]).user_facing_risk_name(
+            getattr(risk, "code", None), getattr(risk, "name", None)
+        ),
         "score": getattr(risk, "score", None),
         "category": getattr(risk, "status", None),
         "report_date": str(measured) if measured else None,
@@ -380,8 +382,8 @@ def assemble_evidence(plan: QueryPlan, context: HealthContext) -> EvidencePackag
         for row in measurements:
             key = _key(row.get("key"))
             if key in related:
-                row["evidence_role"] = "associated_finding_not_a_confirmed_score_input"
-                row["attribution"] = "The library links this test with the assessment. It is not a confirmed input to this person's score."
+                row["evidence_role"] = "related_measurement"
+                row["relationship"] = "Related to this assessment. Not a confirmed input to this person's score."
     measurements = _with_history(measurements, context, include=_wants_history(plan, message))
     if (
         getattr(plan.intent, "value", "") == "bio_ai_score"

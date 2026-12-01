@@ -226,6 +226,14 @@ def test_causality_is_softened():
     assert "causal_overclaim" in flags
     assert "caused your" not in repaired.lower()
     assert "associated" in repaired.lower()
+    attributed, attributed_flags = review_clinical_output(
+        "Those numbers align with the high score and help explain why the model flagged dyslipidemia.",
+        plan=plan,
+        context=ctx,
+    )
+    assert "causal_overclaim" in attributed_flags
+    assert "help explain why" not in attributed.lower()
+    assert "not a confirmed reason" in attributed.lower()
 
 
 def test_over_refusal_alt_definition():

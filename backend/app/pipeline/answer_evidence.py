@@ -186,7 +186,7 @@ def _marker_fact(marker) -> dict:
 def _risk_fact(risk) -> dict:
     fact = {
         "code": risk.code,
-        "name": risk.name,
+        "name": __import__("app.biomarkers.medical_registry", fromlist=["user_facing_risk_name"]).user_facing_risk_name(risk.code, risk.name),
         "score": risk.score,
         "status": risk.status,
         "contributing_factors": list(risk.contributing_factors or [])[:3] or None,

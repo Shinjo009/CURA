@@ -107,6 +107,13 @@ def content_risk_band(status: object) -> str | None:
     return None
 
 
+def user_facing_risk_name(code: str | None, fallback: str | None = None) -> str | None:
+    """The library display name for an assessment. The canonical code stays internal."""
+    row = bio_ai_content().get(code or "") or {}
+    name = str(row.get("display_name") or "").strip()
+    return name or fallback
+
+
 def metabolic_age_comparison_key(direction: str | None) -> str | None:
     return {"lower": "below_actual_age", "equal": "equal_to_actual_age", "higher": "above_actual_age"}.get(direction or "")
 

@@ -288,6 +288,19 @@ def review_clinical_output(answer: str, *, plan: QueryPlan, context: HealthConte
         flags.append("causal_overclaim")
         return "can be associated with"
 
+    def _remove_score_attribution(match: re.Match) -> str:
+        before = match.string[max(0, match.start() - 40):match.start()]
+        if _NEGATED.search(before):
+            return match.group(0)
+        flags.append("causal_overclaim")
+        return "relate to the same area of health. They are not a confirmed reason for the score"
+
+    out = re.sub(
+        r"\b(?:align with|help explain why|explains why|why the model flagged)\b[^.!?]*",
+        _remove_score_attribution,
+        out,
+        flags=re.I,
+    )
     if _CAUSAL.search(out):
         out = _CAUSAL.sub(_soften_cause, out)
         if "causal_overclaim" in flags and "does not establish" not in out.lower():
