@@ -38,14 +38,16 @@ _NOTES = {
         "Use a short numbered list. Give one reason per item. Separate urgent issues from longer-term risk."
     ),
     "DIRECT_ANSWER": (
-        "If the answer is one idea, use one short paragraph. If it has several findings, reasons, or factors, use 2 to 4 Markdown bullets written as plain sentences, without bold labels. Never open with Direct answer, Short answer, Measured results, Possible explanations, or What that means. "
+        "Use a short paragraph. Use bullets only when separate points are easier to read that way. "
+        "Do not open with the number unless they asked for it. Do not add a next-steps section. "
+        "Never open with Direct answer, Short answer, Measured results, Possible explanations, or What that means. "
     ),
 }
 
 
 _PERSONAL_DIRECT = (
-    "A short opening line, then short bullets for separate points, written as plain sentences without bold labels. "
-    "One simple idea needs only one or two sentences."
+    "Explain the idea in a short paragraph. Use bullets only when separate points are easier to read that way. "
+    "Do not open with the number unless they asked for it, and do not add a next-steps section."
 )
 
 

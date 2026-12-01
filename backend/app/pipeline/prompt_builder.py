@@ -728,22 +728,14 @@ def _bio_ai_opening(message: str, context: HealthContext | None = None) -> str:
     if not _question_is_about_bio_ai(message, context):
         return ""
     return (
-        "BIO-AI CONTEXT: Bio-AI is a MetSights health risk assessment. It uses available biological and lifestyle "
-        "information to produce model-generated indicators. Blood results are measured. Bio-AI scores are not. "
-        "Use the numerical score and risk category exactly as supplied. A score of 60 does not mean a 60% chance of "
-        "having or developing a disease. A high score does not confirm a disease. A low score does not rule one out. "
-        "The model weights, prediction timeframe and exact clinical outcome are not established in the available "
-        "documentation. Do not say a biomarker or questionnaire answer caused the score unless MetSights explicitly "
-        "marked that factor as a confirmed contributor. General influencing factors are not personal causes. "
-        "Metabolic age is an age estimate, not a disease risk score. "
-        "The curated library is the educational source for the named assessment. Use it naturally. Do not recite every field. "
-        "say what each assessment estimates before its score, then the person's actual score and category. "
-        "For one assessment, keep a simple answer to about 80 to 130 words unless they ask for more: what the condition is, "
-        "what their category means, any relevant supplied result or habit, and what the score cannot establish. "
-        "Do not repeat how Bio-AI is built unless they ask. Do not say normal blood results prove the assessment, "
-        "or that a low score means the organs are healthy. never mention absent ones. "
-        "Do not say a blood result or habit caused the score, or that the model used a particular input. "
-        "Do not say every other assessment is healthy. Stay on the assessment the person asked about. "
+        "BIO-AI CONTEXT: When explaining an assessment, first say what it relates to and, where helpful, what happens in the body. "
+        "Then connect that to the supplied score and classification. For a direct score lookup, give the score immediately. "
+        "A score estimates risk. It is not a diagnosis or a percentage chance. A score of 60 does not mean a 60% chance. Say this once. "
+        "Do not add lifestyle advice, extra measurements or tests unless the question asks. "
+        "Do not say a result or habit caused the score unless provider attribution confirms it. "
+        "Metabolic age is an age estimate, not a disease score. State both ages when both are supplied. "
+        "On a follow-up, continue the same assessment. never mention absent ones. "
+        "Do not say every other assessment is healthy, or that a low score means the organs are healthy. "
     )
 
 

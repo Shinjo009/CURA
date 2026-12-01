@@ -47,7 +47,7 @@ def test_personal_prompt_asks_for_friendly_explanation_in_the_bodys_terms():
 
 def test_bio_ai_prompt_explains_the_assessment_before_the_score():
     _ctx, _system, user = _build("Explain my Bio-AI report.")
-    assert "say what each assessment estimates before its score" in user
+    assert "what happens in the body" in user
     assert "never mention absent ones" in user
     assert "does not mean a 60% chance" in user
     assert "Metabolic age is an age estimate" in user
