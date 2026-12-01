@@ -153,7 +153,16 @@ def _write_response_trace(response, payload, eval_turn) -> None:
     if context is not None:
         personal = {
             "marker_count": len(getattr(context, "markers", None) or []),
-            "risk_count": len(getattr(context, "risks", None) or []),
+            "risk_count": len(getattr(context, "bio_ai_risks", None) or []),
+            "marker_keys": [getattr(item, "key", None) for item in (getattr(context, "markers", None) or [])],
+            "risks": [
+                {
+                    "code": getattr(item, "code", None),
+                    "status": getattr(item, "status", None),
+                    "score": getattr(item, "score", None),
+                }
+                for item in (getattr(context, "bio_ai_risks", None) or [])
+            ],
             "questionnaire_count": len(getattr(context, "questionnaire", None) or []),
             "missing": [
                 {"key": getattr(item, "key", None), "reason": getattr(item, "reason", None)}
@@ -670,7 +679,9 @@ class ChatService:
                 eval_turn["conv"] = conv
                 eval_turn["context"] = context
                 eval_turn["llm_result"] = result.get("llm_result")
-                eval_turn["answer_stages"] = {"path": result.get("llm_mode")}
+                eval_turn["answer_stages"] = dict(result.get("answer_stages") or {"path": result.get("llm_mode")})
+                if result.get("model_follow_ups"):
+                    eval_turn["model_follow_ups"] = result.get("model_follow_ups")
                 eval_turn["medical"] = []
                 if result.get("user_message_id"):
                     eval_turn["user_message_id"] = result.get("user_message_id")

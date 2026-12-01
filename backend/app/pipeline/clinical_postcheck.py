@@ -34,7 +34,8 @@ def per_line(check):
 
 
 _CAUSAL = re.compile(
-    r"\b(caused your|caused the|this proves that|directly caused|is the cause of)\b",
+    r"\b(caused your|caused the|this proves that|directly caused|is the cause of|"
+    r"what the model uses|the model used|drove your score|explains your score)\b",
     re.I,
 )
 _BIOAI_DX = re.compile(
@@ -69,9 +70,16 @@ _BIO_CHANCE = re.compile(r"\bestimates your chance(?:\s+of(?:\s+having)?)?\b", r
 _BIO_CHANCE_BAND = re.compile(r"\bhigher-than-typical chance of\b", re.I)
 
 
+_NEGATED_PROBABILITY = re.compile(
+    r"\b(not|n't|no|never|rather than|does not mean|do not mean|isn't|is not)\b",
+    re.I,
+)
+
+
 def _score_probabilities(text: str, context: HealthContext) -> tuple[str, list[str]]:
     """A Bio-AI score is not a percent chance of disease unless a validated model says so.
-    Lab percentages such as HbA1c 9.1% are left alone."""
+    Lab percentages such as HbA1c 9.1% are left alone. A sentence that already denies the
+    probability is left as written. 71 and 71.0 name the same score."""
     flags: list[str] = []
     out = text
     for risk in context.bio_ai_risks or []:
@@ -80,16 +88,20 @@ def _score_probabilities(text: str, context: HealthContext) -> tuple[str, list[s
             continue
         token = f"{score:g}"
         name = getattr(risk, "name", None) or "Bio-AI"
+        number = rf"{re.escape(token)}(?:\.0+)?"
         pattern = re.compile(
-            r"(?:\ba\s+)?" + _SCORE_AS_PROBABILITY.pattern.format(token=re.escape(token)),
+            rf"(?:\ba\s+)?\b{number}\s*(?:%|percent)\s*(?:chance|probability|likelihood)\b(?:\s+of\b[^.!?]{{0,48}})?",
             re.I,
         )
-        if pattern.search(out):
+
+        def _replace(match: re.Match, token=token, name=name) -> str:
+            before = match.string[max(0, match.start() - 80):match.start()]
+            if _NEGATED_PROBABILITY.search(before):
+                return match.group(0)
             flags.append("bio_ai_score_as_probability")
-            out = pattern.sub(
-                f"a {name} score of {token}, which is a risk estimate rather than a percentage probability",
-                out,
-            )
+            return f"a {name} score of {token}, which is a risk estimate rather than a percentage probability"
+
+        out = pattern.sub(_replace, out)
     return out, flags
 
 
@@ -268,10 +280,16 @@ def review_clinical_output(answer: str, *, plan: QueryPlan, context: HealthConte
     flags.extend(lifestyle_flags)
     out, trend_flags = drop_unsupported_trends(out, context)
     flags.extend(trend_flags)
-    if _CAUSAL.search(out):
+    def _soften_cause(match: re.Match) -> str:
+        before = match.string[max(0, match.start() - 60):match.start()]
+        if _NEGATED.search(before):
+            return match.group(0)
         flags.append("causal_overclaim")
-        out = _CAUSAL.sub("can be associated with", out)
-        if "does not establish" not in out.lower():
+        return "can be associated with"
+
+    if _CAUSAL.search(out):
+        out = _CAUSAL.sub(_soften_cause, out)
+        if "causal_overclaim" in flags and "does not establish" not in out.lower():
             out = out.rstrip() + " The available information does not establish this as the cause."
     if _BIOAI_DX.search(out) and context.bio_ai_risks:
         flags.append("bio_ai_treated_as_diagnosis")

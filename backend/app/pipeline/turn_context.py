@@ -253,6 +253,16 @@ def build_turn_context(
                 status = getattr(risk, "status", None)
                 if code and status:
                     sides[canonical_key(code) or code] = str(status)
+            if re.search(r"\bmetabolic age\b", message or "", re.I):
+                from app.biomarkers.metabolic_age_insight import build_metabolic_age_insight
+
+                insight = build_metabolic_age_insight(
+                    actual_age=context.profile_age,
+                    metabolic_age=context.metabolic_age,
+                    assessed_on=context.bio_report_date,
+                )
+                if insight is not None:
+                    sides["metabolic_age"] = insight.direction
             context.medical_passages = chat_passages(message, keys[:8], sides)
         if principal is not None:
             ContextMerger().merge_into(context, plan, principal.subject_id)

@@ -48,6 +48,8 @@ class ConversationState(TypedDict, total=False):
     runtime_progress: object
     runtime_context_ref: object
     llm_result: object
+    answer_stages: dict
+    model_follow_ups: list
     user_message_id: str | None
     assistant_message_id: str | None
     rewrite_angle: object

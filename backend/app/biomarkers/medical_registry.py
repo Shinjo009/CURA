@@ -257,12 +257,50 @@ BASE_BUDGET = {"definition": 220, "body": 380, "interpretation": 520, "possible_
 PER_EXTRA_RESULT = 200
 MAX_BUDGET = 1600
 _HOW_BODY = re.compile(r"\b(how does|how do|what does .* do|work|works|role|function|in my body|in the body)\b")
-_IMPROVE = re.compile(r"\b(improve|lower|raise|reduce|increase|bring (it )?down|keep|maintain|prevent|protect|what can i do|healthy|risk)\b")
+_IMPROVE = re.compile(
+    r"\b(improve|lower my|raise my|reduce|bring (it )?down|what can i do|what should i do|how can i)\b"
+)
+_FACTORS = re.compile(r"\b(why|cause|causes|factor|factors|affect|affects|influenc)\b")
+_SCALE = re.compile(r"\b(scale|bands|categories|what counts as|difference between)\b")
 _BROAD = re.compile(r"\b(my results|my report|overall|everything|whole report|all my|summary|summar)\b")
 
 
 def _tokens(text: str) -> int:
     return max(1, len(text) // 4)
+
+
+def _named_spans(row: dict) -> list[str]:
+    names = [row.get("display_name"), row.get("clinical_name"), *(row.get("aliases") or [])]
+    spans = []
+    for name in names:
+        if not name:
+            continue
+        base = str(name).lower().split(" (")[0].strip()
+        if len(base) >= 3:
+            spans.append(base)
+    return spans
+
+
+def _claimed_result_side(text: str, row: dict | None) -> str:
+    """A word such as high inside an assessment name is the condition, not a claimed result.
+
+    The side counts only when the person is talking about their score, risk or result.
+    """
+    scrubbed = text or ""
+    extra = [row.get("definition_question") if row else None, row.get("diagnosis_question") if row else None]
+    for span in [*_named_spans(row or {}), *[str(item) for item in extra if item]]:
+        scrubbed = re.sub(rf"\b{re.escape(span.lower())}\b", " ", scrubbed)
+    match = re.search(
+        r"\b(?:score|risk|result|level|reading)\s+(?:is\s+|was\s+)?(high|low|elevated|raised)\b"
+        r"|\b(high|low|elevated|raised)\s+(?:score|risk|result|level|reading)\b"
+        r"|\b(?:is|was)\s+(high|low|elevated|raised)\b"
+        r"|\bwhy\b[^.?]{0,48}\b(high|low|elevated|raised)\b",
+        scrubbed,
+    )
+    if not match:
+        return ""
+    word = next(group for group in match.groups() if group)
+    return "low" if word == "low" else "high"
 
 
 def _mentioned(row: dict, key: str, text: str) -> bool:
@@ -344,7 +382,7 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
     detailed = bool(re.search(r"\b(in detail|mechanism|anaemia|anemia|intrinsic|pernicious|homocysteine|methylmalonic)\b", text))
     everyday_cause = mode == "possible_causes" and not detailed
     broad = bool(_BROAD.search(text))
-    side = "low" if re.search(r"\blow(er)?\b|\bbelow\b|\bdeficien", text) else "high" if re.search(r"\bhigh(er)?\b|\babove\b|\braised\b|\belevated\b", text) else ""
+    side = ""
     sides = sides or {}
     candidates: list[tuple[float, int, str]] = []  # (priority, order, line)
     seen: set[str] = set()
@@ -386,8 +424,10 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
         name = row.get("display_name") or row.get("clinical_name") or key
         explanations = row.get("result_explanations") or {}
         limits = _clean_lines(row.get("clinical_limitations"))
-        state = (side if primary else "") or actual or ""
         is_risk = risk is not None and row is risk
+        if primary:
+            side = _claimed_result_side(text, row)
+        state = (side if primary else "") or actual or ""
 
         if primary and actual == "normal" and mode in {"improvement", "nutrition"} and re.search(
             r"\b(?:improv\w*|raise|lower|fix|better)\b", text
@@ -408,20 +448,37 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
                 add(60 * weight, f"{name}, why it matters", _clean_lines(row.get("why_this_test_matters") or row.get("why_it_matters"))[:1])
         else:
             add(70 * weight, name, _clean_lines(row.get("short_description")))
+            if is_risk and mode in {"interpretation", "possible_causes"}:
+                add(84 * weight, f"{name}, what happens in the body", _clean_lines(row.get("what_happens_inside_my_body"))[:3])
 
-        if is_risk and row.get("shared_bio_ai_info"):
+        if is_risk and key != "metabolic_age" and row.get("shared_bio_ai_info"):
             shared_line = str(row["shared_bio_ai_info"]).strip()
-        if is_risk and mode != "definition":
-            band = content_risk_band(actual) if actual else None
-            band_text = ((row.get("risk_band_interpretation") or {}).get(band) if band else None)
-            if band_text:
-                add(90 * weight, f"{name}, reported risk band", _clean_lines(band_text)[:1])
-            elif actual and row.get("risk_id") != "metabolic_age" and not band:
-                add(90 * weight, f"{name}, reported label", [
-                    f"The report label is {actual}. It is not one of the explained risk bands, so no band explanation is added.",
-                ])
-            add(88 * weight, f"{name}, what the assessment means", _clean_lines(row.get("risk_meaning"))[:2])
-            if mode in {"possible_causes", "interpretation", "relationship", "improvement"}:
+        if is_risk and key == "metabolic_age":
+            direction = actual if actual in {"lower", "equal", "higher"} else None
+            comparison = (row.get("age_comparison_interpretation") or {}).get(metabolic_age_comparison_key(direction) or "")
+            if comparison:
+                add(90 * weight, f"{name}, age comparison", _clean_lines(comparison)[:2])
+            add(80, "MetSights inputs, not a formula", _clean_lines(row.get("product_inputs"))[:1])
+            limits = _clean_lines(row.get("clinical_limitations"))
+            if limits:
+                add(70, f"{name}, limits", limits[:1])
+        elif is_risk and mode != "definition":
+            bands = row.get("risk_band_interpretation") or {}
+            if _SCALE.search(text):
+                for label, band_text in bands.items():
+                    add(80 * weight, f"{name}, {label.replace('_', ' ')}", _clean_lines(band_text)[:1])
+            else:
+                band = content_risk_band(actual) if actual else None
+                band_text = bands.get(band) if band else None
+                if band_text:
+                    add(90 * weight, f"{name}, reported risk band", _clean_lines(band_text)[:1])
+                elif actual and not band:
+                    add(90 * weight, f"{name}, reported label", [
+                        f"The report label is {actual}. It is not one of the explained risk bands, so no band explanation is added.",
+                    ])
+            if mode in {"interpretation", "body", "possible_causes"}:
+                add(88 * weight, f"{name}, what the assessment means", _clean_lines(row.get("risk_meaning"))[:2])
+            if mode in {"possible_causes", "relationship"} or _FACTORS.search(text):
                 note = row.get("influencing_factors_note")
                 if note:
                     add(86 * weight, f"{name}, these factors are not a score breakdown", _clean_lines(note)[:1])
@@ -435,8 +492,9 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
                     linked.append(reason)
                 if linked:
                     add(87 * weight, f"{name}, related blood tests, not a direct measurement", linked[:4])
-            if key == "metabolic_age":
-                add(80, "MetSights inputs, not a formula", _clean_lines(row.get("product_inputs")))
+            question = str(row.get("diagnosis_question") or "").strip()
+            if question and mode in {"interpretation", "possible_causes"}:
+                add(60 * weight, f"{name}, what this does not confirm", [question] + _clean_lines(row.get("clinical_limitations"))[:1])
         if state and mode != "definition" and not everyday_cause:
             label = "an in-range" if state == "normal" else f"a {state}"
             add(92 * weight, f"{name}, what {label} result may reflect", _clean_lines(explanations.get(state)))
@@ -446,7 +504,7 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
         elif mode in {"interpretation", "improvement"}:
             add(55 * weight, f"{name}, how influencing factors act", _factor_lines(row, 4))
 
-        if mode in {"nutrition", "improvement", "possible_causes"} or (mode == "interpretation" and state):
+        if mode in {"nutrition", "improvement"}:
             boost = 1.0 if mode in {"nutrition", "improvement"} else 0.75
             if state == "normal" or not state:
                 add(80 * weight * boost, f"{name}, keeping it healthy", _clean_lines(row.get("keeping_healthy"))[:2])
@@ -454,13 +512,9 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
                 add(80 * weight * boost, f"{name}, everyday steps that may help", _clean_lines(row.get("everyday_support"))[:3])
             add(62 * weight * boost, f"{name}, lowering modifiable risk", _clean_lines(row.get("lowering_risk"))[:2])
 
-            if is_risk and mode in {"interpretation", "possible_causes"}:
-                question = str(row.get("diagnosis_question") or "").strip()
-                if question:
-                    add(60 * weight, f"{name}, what this does not confirm", [question] + limits[:1])
-            if mode in {"interpretation", "possible_causes", "improvement"}:
-                note = row.get("reference_range_note")
-            if note and claim_verified(key if is_risk else row.get("content_key"), "reference_range_note", note):
+        if mode in {"interpretation", "possible_causes", "improvement"} and not is_risk:
+            note = row.get("reference_range_note")
+            if note and claim_verified(row.get("content_key"), "reference_range_note", note):
                 add(78 * weight, f"{name}, lab range and clinical thresholds", [note])
             if not everyday_cause:
                 add(50 * weight, f"{name}, a common misunderstanding", _clean_lines(row.get("common_misconceptions"))[:1])

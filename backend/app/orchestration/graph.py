@@ -413,6 +413,17 @@ def generate_answer(state: ConversationState) -> dict:
                 state["runtime_conversation_id"], state["runtime_principal"].subject_id
             )
         payload = SimpleNamespace(message=state.get("message") or "", language=None, language_mode=None)
+        eval_turn = {
+            "answer_stages": {
+                "path": reasoned.llm_mode,
+                "llm_called": bool(reasoned.llm_called),
+                "model_tier": plan.answer_model_tier.value if plan.answer_model_tier else None,
+                "raw_llm_answer": reasoned.llm_result.answer if reasoned.llm_result else None,
+                "reasoner_answer": reasoned.answer,
+            },
+            "model_follow_ups": list(getattr(reasoned.llm_result, "follow_ups", None) or []),
+            "llm_result": reasoned.llm_result,
+        }
         validated = prepare_validated_response(
             service,
             payload=payload,
@@ -427,7 +438,7 @@ def generate_answer(state: ConversationState) -> dict:
             tone=getattr(prepared_turn, "tone", None),
             rewrite_angle=state.get("rewrite_angle"),
             principal=state.get("runtime_principal"),
-            eval_turn={},
+            eval_turn=eval_turn,
             reasoned=reasoned,
             medical_hits=[],
         )
@@ -461,6 +472,8 @@ def generate_answer(state: ConversationState) -> dict:
         "llm_mode": reasoned.llm_mode,
         "llm_result": reasoned.llm_result,
         "reasoned": reasoned,
+        "answer_stages": eval_turn.get("answer_stages") or {},
+        "model_follow_ups": eval_turn.get("model_follow_ups") or [],
         "answer": response.answer,
         "chat_response": response,
         "turn_bundle": {

@@ -227,9 +227,22 @@ def test_bio_score_is_not_rewritten_into_a_disease_probability():
             bio_ai_risks=[BioAIRisk(code="pcos", name="PCOS", score=75, status="High")],
         ),
     )
-    assert "bio_ai_score_as_probability" in doubled_flags
-    assert "a a " not in doubled
-    assert "75% chance" not in doubled
+    assert "bio_ai_score_as_probability" not in doubled_flags
+    assert doubled == "This does not mean a 75% chance of having PCOS."
+    decimal, decimal_flags = review_clinical_output(
+        "A score of 71.0 means a 71.0% chance of disease.",
+        plan=plan,
+        context=ctx,
+    )
+    assert "bio_ai_score_as_probability" in decimal_flags
+    assert "71.0% chance" not in decimal
+    denied, denied_flags = review_clinical_output(
+        "71.0 does not mean a 71.0% chance of disease.",
+        plan=plan,
+        context=ctx,
+    )
+    assert "bio_ai_score_as_probability" not in denied_flags
+    assert "71.0% chance" in denied
     chance, chance_flags = review_clinical_output(
         "This score estimates your chance of having unhealthy blood fats. Your HbA1c is 9.1%.",
         plan=plan,

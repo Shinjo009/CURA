@@ -276,8 +276,13 @@ def _select_measurements(kind: str, message: str, markers: list, *, broad: bool 
         ]
     elif kind == "ABNORMAL_LIST":
         chosen = [item for item in chosen if _outside(item)]
-    elif kind == "PERSONAL_RISK_EXPLANATION" and "diabetes" in text:
-        chosen = [item for item in chosen if _key(getattr(item, "key", None)) in _GLYCEMIC or _key(getattr(item, "name", None)) in _GLYCEMIC]
+    elif kind == "PERSONAL_RISK_EXPLANATION" and not broad:
+        related = _assessment_related_markers(text)
+        asks_labs = bool(re.search(r"\b(why|cause|factor|factors|blood|lab|labs|marker|markers|related)\b", text))
+        if related and asks_labs:
+            chosen = [item for item in chosen if _key(getattr(item, "key", None)) in related or _key(getattr(item, "name", None)) in related]
+        else:
+            chosen = []
     elif kind == "CROSS_SOURCE_EXPLANATION" and "liver" in text:
         chosen = [item for item in chosen if _key(getattr(item, "key", None)) in _LIVER or _key(getattr(item, "name", None)) in _LIVER]
     elif kind == "SYMPTOM_CONTEXT":
@@ -289,6 +294,16 @@ def _select_measurements(kind: str, message: str, markers: list, *, broad: bool 
         unrelated = {"mcv", "mch", "rdw", "basophils", "eosinophils", "calcium", "bilirubin"}
         chosen = [item for item in chosen if _key(getattr(item, "key", None)) not in unrelated]
     return chosen if (broad and (kind == "" or kind == "BLOOD_REPORT_OVERVIEW") and len(chosen) <= 60) else chosen[:24]
+
+
+def _assessment_related_markers(text: str) -> set[str]:
+    """Marker ids the library already links to the named assessment. Not a new relationship map."""
+    from app.biomarkers.medical_registry import bio_ai_content
+    from app.pipeline.intent import extract_topics
+
+    _markers, bio = extract_topics(text or "")
+    row = bio_ai_content().get(bio or "") or {}
+    return {_key(item) for item in (row.get("relevant_biomarkers") or []) if item}
 
 
 def _with_related(message: str, chosen: list, pool: list) -> list:
@@ -358,6 +373,13 @@ def assemble_evidence(plan: QueryPlan, context: HealthContext) -> EvidencePackag
         measurements = [_measurement(item) for item in context.markers or [] if _metabolic_marker(item)][:8]
     else:
         measurements = [_measurement(item) for item in _select_measurements(kind, message, context.markers, broad=broad)]
+    if kind == "PERSONAL_RISK_EXPLANATION" and measurements:
+        related = _assessment_related_markers(message)
+        for row in measurements:
+            key = _key(row.get("key"))
+            if key in related:
+                row["evidence_role"] = "associated_finding_not_a_confirmed_score_input"
+                row["attribution"] = "The library links this test with the assessment. It is not a confirmed input to this person's score."
     measurements = _with_history(measurements, context, include=_wants_history(plan, message))
     if (
         getattr(plan.intent, "value", "") == "bio_ai_score"
