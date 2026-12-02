@@ -379,7 +379,60 @@ def requires_personal_record(
         return True
     if prior_personal and follow_up_topic and _PREVIOUS.search(text):
         return True
+    if prior_personal and _continues_named_record(text):
+        return True
     return False
+
+
+def _continues_named_record(text: str) -> bool:
+    """A named finding in an ongoing personal conversation is still that person's record.
+
+    Educational questions stay general. A value word or a recognised assessment name does not.
+    """
+    if is_educational_utterance(text) or is_generic_health_advice(text):
+        return False
+    if re.search(r"without using my reports", text or "", re.I):
+        return False
+    marker, _bio = extract_topics(text)
+    asks_value = bool(
+        _LAB_VALUE_ASK.search(text)
+        or re.search(r"\b(number|figure|value|level|result|actual|latest)\b", text or "", re.I)
+    )
+    if marker and asks_value:
+        return True
+    from app.pipeline.ontology import match_bio_keys
+
+    if match_bio_keys(text) and not _LAB_VALUE_ASK.search(text or ""):
+        return True
+    return False
+
+
+def continues_personal_record(message: str, *, conversation_state) -> bool:
+    """Keep a personal source when this turn names a record the conversation is already using."""
+    if conversation_state is None:
+        return False
+    personal_context = bool(
+        getattr(conversation_state, "prior_personal", False)
+        or getattr(conversation_state, "active_source", None)
+    )
+    if not personal_context:
+        return False
+    text = normalize_for_intent(message).lower()
+    if not _continues_named_record(text):
+        return False
+    from app.pipeline.ontology import match_bio_keys
+
+    marker, _bio = extract_topics(text)
+    asks_value = bool(
+        _LAB_VALUE_ASK.search(text)
+        or re.search(r"\b(number|figure|value|level|result|actual|latest)\b", text, re.I)
+    )
+    if marker and asks_value:
+        return True
+    source = getattr(conversation_state, "active_source", None) or ""
+    previous = getattr(conversation_state, "previous_intent", None) or ""
+    on_bio = source in {"bio_ai", "bio_ai_report"} or previous.startswith("bio_ai")
+    return bool(on_bio and match_bio_keys(text) and not _LAB_VALUE_ASK.search(text))
 
 
 def is_hypothetical_health_question(message: str) -> bool:

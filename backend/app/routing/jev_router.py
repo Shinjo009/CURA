@@ -64,6 +64,10 @@ def resolve_plan(
     context_ref: ContextRef | None = None,
     conversation_state: ConversationState | None = None,
 ) -> tuple[QueryPlan, JevTrace]:
+    from app.pipeline.intent import continues_personal_record
+
+    if continues_personal_record(message, conversation_state=conversation_state):
+        prior_personal = True
     deterministic = build_query_plan(
         message,
         follow_up_topic,

@@ -51,6 +51,10 @@ def build_query_plan(
     context_ref: ContextRef | None = None,
     conversation_state: ConversationState | None = None,
 ) -> QueryPlan:
+    from app.pipeline.intent import continues_personal_record
+
+    if continues_personal_record(message, conversation_state=conversation_state):
+        prior_personal = True
     intent, topic, name, depth = classify_intent(message, follow_up_topic, prior_personal=prior_personal)
     if intent == IntentType.follow_up and topic:
         if topic in BIO_KEYS:

@@ -72,6 +72,27 @@ def apply_to_query_plan(plan: QueryPlan, state: ConversationState | None) -> Que
     contract["concept_already_explained"] = bool(state.explained_entities) and continuing and same_topic
     contract["measurement_already_stated"] = bool(state.biomarkers_already_discussed) and continuing and same_topic
     plan.task_contract = contract
+    from app.pipeline.intent import _LAB_VALUE_ASK, is_educational_utterance, is_generic_health_advice
+    from app.pipeline.ontology import match_bio_keys
+
+    on_bio = state.active_source in {"bio_ai", "bio_ai_report"} or (state.previous_intent or "").startswith("bio_ai")
+    named_assessment = match_bio_keys(plan.raw_message or "")
+    if (
+        on_bio
+        and named_assessment
+        and not _LAB_VALUE_ASK.search(plan.raw_message or "")
+        and not is_educational_utterance(plan.raw_message or "")
+        and not is_generic_health_advice(plan.raw_message or "")
+        and "without using my reports" not in (plan.raw_message or "").lower()
+    ):
+        plan.intent = IntentType.bio_ai_score
+        plan.topic = named_assessment[0]
+        plan.topic_name = named_assessment[0].replace("_", " ")
+        plan.needs_bio_ai = True
+        plan.needs_blood = False
+        plan.needs_general = False
+        plan.needs_supershyft = True
+        plan.knowledge_scope = KnowledgeScope.personal
     if state.turn_type == TurnType.topic_switch:
         from app.pipeline.intent import _LAB_VALUE_ASK, _assessment_alias
 
