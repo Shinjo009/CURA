@@ -86,6 +86,52 @@ def test_purge_removes_expired_documents_and_conversations(db, monkeypatch):
     assert db.get(Conversation, fresh_conv.id) is not None
 
 
+def test_default_retention_is_sixty_days_and_keeps_the_boundary(db):
+    assert settings.document_retention_days == 60
+    assert settings.conversation_retention_days == 60
+    assert settings.health_data_cache_seconds == 1200
+    assert settings.member_snapshot_ttl_seconds == 1200
+    subject = f"ret-{uuid.uuid4().hex[:8]}"
+    now = datetime.now(timezone.utc)
+    exact = _conversation(db, subject, updated_at=now - timedelta(days=60))
+    older = _conversation(db, subject, updated_at=now - timedelta(days=61))
+    touched = _conversation(db, subject, updated_at=now - timedelta(days=61))
+    touched.updated_at = now
+    db.commit()
+    doc_exact = Document(
+        id=str(uuid.uuid4()), user_id=subject, original_filename="a.pdf", content_type="application/pdf",
+        file_size=1, storage_key="exact", created_at=now - timedelta(days=60),
+    )
+    doc_old = Document(
+        id=str(uuid.uuid4()), user_id=subject, original_filename="b.pdf", content_type="application/pdf",
+        file_size=1, storage_key="old", created_at=now - timedelta(days=61),
+    )
+    db.add_all([doc_exact, doc_old])
+    db.commit()
+
+    class Store:
+        deleted: list[str] = []
+
+        def delete(self, key):
+            self.deleted.append(key)
+
+    purge_expired(db, now=now, store=Store())
+    assert db.get(Conversation, exact.id) is not None
+    assert db.get(Conversation, older.id) is None
+    assert db.get(Conversation, touched.id) is not None
+    assert db.get(Document, doc_exact.id) is not None
+    assert db.get(Document, doc_old.id) is None
+
+
+def test_memory_cache_expires_without_waiting(monkeypatch):
+    monkeypatch.setattr(settings, "redis_url", "")
+    store = RequestControlStore()
+    store._set("cura:probe", "v", 1200)
+    assert store._get("cura:probe") == "v"
+    store._memory["cura:probe"].expires_at = 0
+    assert store._get("cura:probe") is None
+
+
 def test_operational_retention_is_disabled_until_explicitly_configured(db, monkeypatch):
     now = datetime.now(timezone.utc)
     old_job = ProcessingJob(

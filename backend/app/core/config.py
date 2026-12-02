@@ -178,7 +178,7 @@ class Settings(BaseSettings):
     # Production /chat responses carry only a small public meta; full meta stays in logs.
     public_meta_only: bool | None = None
     # Consent: chat requires an accepted consent record at this version when enforced.
-    consent_version: str = "2026-10-v1"
+    consent_version: str = "2026-12-v1"
     consent_required: bool | None = None
     # Languages Cura answers in (English pivot + translation). Plan suggests en,hi for the pilot.
     answer_languages: str = "en,hi,hinglish"
@@ -193,7 +193,7 @@ class Settings(BaseSettings):
     # principal, so this is not tenant-isolated beyond the member id.
     # SuperShyft writes happen outside CURA. A new report is picked up when this TTL
     # expires or when invalidate_health_data is called. Nothing here deletes keys on save.
-    health_data_cache_seconds: int = 600
+    health_data_cache_seconds: int = 1200
     health_data_cache_lock_seconds: int = 20
     health_data_cache_wait_seconds: float = 5.0
     health_data_cache_version: str = "1"
@@ -201,7 +201,7 @@ class Settings(BaseSettings):
     # including model wording. On builds a deterministic snapshot and serves exploration
     # from that cache. In-process request_controls is the development fallback only.
     member_snapshot_enabled: bool = False
-    member_snapshot_ttl_seconds: int = 600
+    member_snapshot_ttl_seconds: int = 1200
     member_snapshot_lock_seconds: int = 20
     member_snapshot_wait_seconds: float = 5.0
     member_snapshot_schema_version: str = "1"
@@ -210,9 +210,9 @@ class Settings(BaseSettings):
         False, validation_alias=AliasChoices("RESPONSE_DIAGNOSTICS", "CURA_RESPONSE_DIAGNOSTICS", "response_diagnostics")
     )
     document_encryption_key: str = ""
-    document_retention_days: int = 90
+    document_retention_days: int = 60
     # Conversations untouched for this many days are purged with their derived rows. 0 disables.
-    conversation_retention_days: int = 365
+    conversation_retention_days: int = 60
     # Disabled until operations/legal approve explicit policies. When enabled, only
     # terminal document jobs and operational audit rows older than the window are removed.
     processing_job_retention_days: int = 0

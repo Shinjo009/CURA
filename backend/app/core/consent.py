@@ -22,8 +22,9 @@ CONSENT_NOTICE = (
     "health questions. To do this, the relevant parts of your data are sent, without your name or contact "
     "details, to AI model providers through OpenRouter under zero data retention terms, so they are not "
     "stored or used for training. Cura gives general health information, not a diagnosis or prescription. "
-    "Your conversations and uploaded documents are kept for a limited time and you can delete them at any "
-    "time. You can withdraw this consent at any time from your settings; Cura will then stop processing "
+    "Your conversations are kept for 60 days after the last message, and uploaded documents for 60 days after "
+    "upload. You can delete them sooner. A short-lived cache of your health records expires after about 20 minutes. "
+    "You can withdraw this consent at any time from your settings; Cura will then stop processing "
     "your data for new questions."
 )
 

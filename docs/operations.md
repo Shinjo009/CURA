@@ -65,7 +65,47 @@ Set these from the load test (`scripts/load/chat_mix.js`, run with k6), not by g
 
 ## Scheduled jobs
 
-- Run `python scripts/purge_expired.py` daily.
+Documents are eligible 60 days after creation. Conversations are eligible 60 days after `updated_at`. A new message moves `updated_at` forward. The purge deletes the CURA row, cascaded messages, extracted document facts, page chunks, feedback, and the stored file. It does not delete SuperShyft records, Redis idempotency keys, application logs, or provider logs. A row exactly 60 days old is kept, because the comparison is strictly older than the cutoff.
+
+Run the existing script once a day at 02:00 in the server timezone. It is not running in production until this timer is enabled on that machine.
+
+```
+sudo useradd --system --home /opt/cura --shell /usr/sbin/nologin cura || true
+sudo tee /etc/systemd/system/cura-purge.service >/dev/null <<'EOF'
+[Unit]
+Description=CURA daily retention purge
+After=network.target
+
+[Service]
+Type=oneshot
+User=cura
+Group=cura
+WorkingDirectory=/opt/cura/backend
+EnvironmentFile=/opt/cura/backend/.env
+ExecStart=/opt/cura/backend/.venv/bin/python scripts/purge_expired.py
+NoNewPrivileges=true
+PrivateTmp=true
+EOF
+sudo tee /etc/systemd/system/cura-purge.timer >/dev/null <<'EOF'
+[Unit]
+Description=Run CURA retention purge daily at 02:00
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+Unit=cura-purge.service
+
+[Install]
+WantedBy=timers.target
+EOF
+sudo systemctl daemon-reload
+sudo systemctl enable --now cura-purge.timer
+systemctl status cura-purge.timer
+journalctl -u cura-purge.service -n 50
+```
+
+`Persistent=true` runs a missed job after the machine was off. `Type=oneshot` does not overlap with itself. Adjust `WorkingDirectory`, `User`, and `EnvironmentFile` to the real deploy paths. The same `.env` as the API supplies the database URL and the 60-day settings.
+
 - Document and conversation retention use `DOCUMENT_RETENTION_DAYS` and
   `CONVERSATION_RETENTION_DAYS`.
 - Terminal processing-job and operational-audit retention are disabled by
