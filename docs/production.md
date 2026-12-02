@@ -39,6 +39,10 @@ SUPERSHYFT_DATABASE_URL=postgresql+psycopg://read_only:...@supershyft-db/supersh
 REDIS_URL=redis://redis:6379/0
 REDIS_REQUIRED=true
 ENABLE_LLM=true
+# Required for Explore My Health. The code default is false. Tests keep it false.
+MEMBER_SNAPSHOT_ENABLED=true
+# Non-document chat uses LangGraph only when this is true. The code default is false.
+LANGGRAPH_NON_DOCUMENT=true
 LLM_PROVIDER=openrouter
 OPENROUTER_API_KEY=use-a-secret-manager
 OPENROUTER_BASE_URL=https://openrouter.ai/api
@@ -93,7 +97,12 @@ Before traffic, check `/health/live`, `/health/ready`, authentication, an
 authorised member read, one chat, and the document worker. See operations and
 security. `LANGGRAPH_NON_DOCUMENT` selects the non-document LangGraph path.
 Uploaded-document turns keep their existing execution path. Do not infer the
-live flag from a checkout.
+live flag from a checkout. The code defaults for `ENABLE_LLM`,
+`LANGGRAPH_NON_DOCUMENT`, and `MEMBER_SNAPSHOT_ENABLED` are false. A developer
+`.env` is not the production process. Inspect the server environment before
+calling those flags enabled. Explore My Health stays empty when
+`MEMBER_SNAPSHOT_ENABLED` is false, because `GET /api/health-explanation/view`
+returns 404.
 
 Before traffic is enabled, verify the production configuration, image build,
 migration status, readiness, authentication, authorised member data access,
@@ -157,6 +166,52 @@ Application-level `SELECT`-only checks are defense in depth. Production credenti
 ## Document retention
 
 Uploaded PDFs are owner-scoped. `DOCUMENT_RETENTION_DAYS` (default 90) is the intended retention window. Production local storage requires `DOCUMENT_ENCRYPTION_KEY`. Durable extraction jobs are stored in `processing_jobs` and drained on startup.
+
+## API inventory
+
+Product routes are under `/api`. Older chat aliases remain.
+
+| Method | Path | Used by |
+| --- | --- | --- |
+| POST | `/api/auth/session` | SuperShyft host, optional cookie |
+| GET, POST | `/api/consent` | Chat, after consent is required |
+| POST | `/api/chat`, `/api/chat/stream` | Load tests; the web app uses stream |
+| POST | `/cura/chat`, `/cura/chat/stream` | Older clients; same handlers |
+| POST, GET | `/api/conversations` | New chat and the sidebar |
+| GET, DELETE | `/api/conversations/{id}` | Open and delete a thread |
+| POST | `/api/conversations/{id}/rewind` | Edit a sent message |
+| POST | `/api/feedback` | Answer rating |
+| GET | `/api/me` | Home profile and capabilities |
+| GET | `/api/me/overview` | Marker sheet |
+| GET | `/api/me/health-overview` | Fallback when the snapshot view is absent |
+| GET | `/api/me/health-overview/{category_id}` | Same fallback, one category |
+| GET | `/api/health-explanation/view` | Explore My Health |
+| POST | `/api/health-explanation/refresh` | Rebuild the snapshot overview |
+| POST, GET | `/api/documents` | Upload and list |
+| GET, DELETE | `/api/documents/{id}` | Status and delete |
+| GET | `/api/documents/{id}/facts` | Review extracted values |
+| GET | `/api/documents/{id}/pages/{page}` | Source page |
+| POST | `/api/voice/transcribe` | Microphone |
+| GET | `/api/context/{type}/{id}` | Host validation of a tapped card |
+| GET | `/api/health`, `/health` | Configuration probes |
+| GET | `/health/live`, `/health/ready` | Process checks |
+| GET | `/metrics` | Prometheus, bearer token when `METRICS_TOKEN` is set |
+
+These routes were removed in `9c56185` and are not part of the web app. Confirm with the SuperShyft team before treating that as safe for every deployed client:
+
+- `GET /api/capabilities`
+- `GET /api/health-snapshot`
+- `GET /api/me/body-systems`
+- `GET /api/me/bio-ai-risks`
+- `GET /api/me/goals`
+- `PUT /api/me/goals`
+- `GET /api/health-explanation/overview`
+- `GET /api/health-explanation/categories/{category_id}`
+- `GET /api/health-explanation/findings/{finding_id}`
+
+## Rollback
+
+Do not move existing tags. To return the API surface to the pre-cleanup commit, check out `cura-2.0-pre-api-cleanup` (`db1f375`) and redeploy that commit. `cura-2.0-production-release` remains the earlier native-deploy tag. `cura-2.0-post-api-cleanup` is the cleanup commit.
 
 ## Streaming
 

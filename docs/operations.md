@@ -19,7 +19,7 @@ cd backend
 .venv/bin/python scripts/document_worker.py
 ```
 
-Run the API as a supervised process (systemd or an equivalent). Restart the process after a deploy. Wire the reverse proxy to `GET /health/live` and `GET /health/ready`. Terminate HTTPS at the proxy. Proxy `POST /api/chat/stream` without buffering, and allow the request to run at least as long as `LLM_TIMEOUT_SECONDS`. Logs go to the process supervisor.
+Run the API as a supervised process (systemd or an equivalent). Restart the process after a deploy. Wire the reverse proxy to `GET /health/live` and `GET /health/ready`. Terminate HTTPS at the proxy. Proxy `POST /api/chat/stream` without buffering, and allow the request to run at least as long as `LLM_TIMEOUT_SECONDS`. Logs go to the process supervisor. The production environment file must set `ENABLE_LLM=true`, `LANGGRAPH_NON_DOCUMENT=true`, and `MEMBER_SNAPSHOT_ENABLED=true`. Those three default to false in code. Explore My Health needs the snapshot flag. Confirm the values on the server. A local `.env` does not prove them.
 Dependencies are pinned in `backend/requirements.lock`. To update them, edit
 `requirements.txt` and run `pip-compile --strip-extras --no-header --output-file=requirements.lock requirements.txt`.
 
