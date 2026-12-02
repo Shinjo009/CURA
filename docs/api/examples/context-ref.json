@@ -1,0 +1,8 @@
+{
+  "type": "blood_marker",
+  "source": "supershyft",
+  "marker_code": "ldl",
+  "report_id": "report_example",
+  "entry_point": null,
+  "displayed_sections": ["your_result"]
+}

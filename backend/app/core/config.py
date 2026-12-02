@@ -178,7 +178,7 @@ class Settings(BaseSettings):
     # Production /chat responses carry only a small public meta; full meta stays in logs.
     public_meta_only: bool | None = None
     # Consent: chat requires an accepted consent record at this version when enforced.
-    consent_version: str = "2026-12-v1"
+    consent_version: str = "2026-12-v2"
     consent_required: bool | None = None
     # Languages Cura answers in (English pivot + translation). Plan suggests en,hi for the pilot.
     answer_languages: str = "en,hi,hinglish"

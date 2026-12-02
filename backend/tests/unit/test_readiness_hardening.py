@@ -73,6 +73,7 @@ def test_upload_and_voice_limits(monkeypatch):
 def test_per_ip_limit_returns_429(monkeypatch):
     from app.core import request_controls as rc
 
+    monkeypatch.setattr(settings, "redis_url", "")
     monkeypatch.setattr(settings, "ip_rate_limit", 2)
     monkeypatch.setattr(rc, "request_controls", RequestControlStore())
     import app.main as main

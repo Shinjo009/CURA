@@ -1,0 +1,11 @@
+event: status
+data: {"state":"started","request_id":"req_example","streaming":"status"}
+
+event: progress
+data: {"stage":"READING","message_key":"reading","family":"general","follow_up":false}
+
+event: complete
+data: {"conversation_id":"conv_example","answer":"LDL cholesterol is a measured blood fat. This is general information, not a diagnosis.","evidence":[],"follow_ups":[{"text":"How is LDL usually measured?"}],"recommendations":[],"meta":{"status":"ok","llm_called":true},"provenance":{"type":"none","sources":[]}}
+
+event: answer
+data: {"conversation_id":"conv_example","answer":"LDL cholesterol is a measured blood fat. This is general information, not a diagnosis.","evidence":[],"follow_ups":[{"text":"How is LDL usually measured?"}],"recommendations":[],"meta":{"status":"ok","llm_called":true},"provenance":{"type":"none","sources":[]}}

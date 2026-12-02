@@ -63,6 +63,16 @@ Set these from the load test (`scripts/load/chat_mix.js`, run with k6), not by g
 | `cura_stage_seconds` | breakdown by stage (jev, retrieval, llm, validation, compose) |
 | `cura_llm_cost_usd_total` | daily spend above budget (monthly spend alert, plan 6.7) |
 
+## Logs
+
+Uvicorn writes to standard output. Production keeps those lines in the service journal (`journalctl -u cura`). There is no separate application log file or log-rotation setting in this repository. Journal retention is a server decision (`journald.conf`, `SystemMaxUse` and `MaxRetentionSec`) and needs infrastructure approval.
+
+Production chat lines record a hash of the member id, the conversation id, intent, and timings. They do not record the question, the answer, measurements, or the raw member id. The development trace (`cura.trace`) and response-trace files are written only when `APP_ENV=development` and, for the files, `RESPONSE_DIAGNOSTICS=true`. Both default off. Leave `RESPONSE_DIAGNOSTICS` and `CURA_MODEL_ROUTING_DEBUG` unset in production.
+
+## Backups
+
+Deleting a row in CURA does not delete that row from a database backup. How long backups are kept, and whether they are encrypted, is an infrastructure decision. Do not delete production backups from this application.
+
 ## Scheduled jobs
 
 Documents are eligible 60 days after creation. Conversations are eligible 60 days after `updated_at`. A new message moves `updated_at` forward. The purge deletes the CURA row, cascaded messages, extracted document facts, page chunks, feedback, and the stored file. It does not delete SuperShyft records, Redis idempotency keys, application logs, or provider logs. A row exactly 60 days old is kept, because the comparison is strictly older than the cutoff.
@@ -105,6 +115,8 @@ journalctl -u cura-purge.service -n 50
 ```
 
 `Persistent=true` runs a missed job after the machine was off. `Type=oneshot` does not overlap with itself. Adjust `WorkingDirectory`, `User`, and `EnvironmentFile` to the real deploy paths. The same `.env` as the API supplies the database URL and the 60-day settings.
+
+Before calling automated deletion active, on the server: confirm `User=cura`, confirm `EnvironmentFile` is the production env, run `sudo systemctl start cura-purge.service` once, then `systemctl status cura-purge.service` and `journalctl -u cura-purge.service` show success. A failed run stays in the journal; it does not page anyone by itself. Automated deletion is not active until that check has been done on the production host. Redis persistence (`appendonly`, RDB snapshots) is also a server setting. Keys expire on their TTL, but a Redis dump can hold a copy until the next rewrite.
 
 - Document and conversation retention use `DOCUMENT_RETENTION_DAYS` and
   `CONVERSATION_RETENTION_DAYS`.

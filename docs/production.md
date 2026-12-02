@@ -167,7 +167,7 @@ Application-level `SELECT`-only checks are defense in depth. Production credenti
 
 Uploaded PDFs are owner-scoped. `DOCUMENT_RETENTION_DAYS` defaults to 60, counted from upload. `CONVERSATION_RETENTION_DAYS` defaults to 60, counted from the last update. `HEALTH_DATA_CACHE_SECONDS` and `MEMBER_SNAPSHOT_TTL_SECONDS` default to 1200 (20 minutes). Those caches expire; they do not delete SuperShyft records. Production local storage requires `DOCUMENT_ENCRYPTION_KEY`. Durable extraction jobs are stored in `processing_jobs` and drained on startup.
 
-The daily purge is not active until operations install and enable the timer in `docs/operations.md`. Do not enable it until the retention values on the server have been checked and a dry review of eligible rows is done. Database backups, OpenRouter logs, and Redis persistence files are outside this purge.
+The daily purge is not active until operations install and enable the timer in `docs/operations.md` and a successful run is visible in `journalctl -u cura-purge.service`. Do not enable it until the retention values on the server have been checked and a dry review of eligible rows is done. Database backups, OpenRouter logs, and Redis persistence files are outside this purge. The member notice for this policy is consent version `2026-12-v2`. It does not claim provider zero-retention.
 
 ## API inventory
 

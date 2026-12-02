@@ -20,10 +20,15 @@ from app.db.models import ConsentRecord
 CONSENT_NOTICE = (
     "Cura uses your Supershyft health records, the reports you upload and your messages to answer your "
     "health questions. To do this, the relevant parts of your data are sent, without your name or contact "
-    "details, to AI model providers through OpenRouter under zero data retention terms, so they are not "
-    "stored or used for training. Cura gives general health information, not a diagnosis or prescription. "
+    "details, to AI model providers through OpenRouter. CURA asks those providers not to use the prompts for "
+    "training. That request is not a guarantee that every provider deletes the prompt immediately. "
+    "Cura gives general health information, not a diagnosis or prescription. "
     "Your conversations are kept for 60 days after the last message, and uploaded documents for 60 days after "
-    "upload. You can delete them sooner. A short-lived cache of your health records expires after about 20 minutes. "
+    "upload. A daily job deletes those CURA records after that period once it is enabled on the server. "
+    "You can delete them sooner. Health details already written into a conversation stay until that conversation "
+    "is deleted. A temporary cache of your SuperShyft records expires after about 20 minutes and does not delete "
+    "the original records or the conversation. Database backups and provider logs can keep older copies until "
+    "their own retention rules remove them. "
     "You can withdraw this consent at any time from your settings; Cura will then stop processing "
     "your data for new questions."
 )
