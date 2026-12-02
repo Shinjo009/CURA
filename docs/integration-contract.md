@@ -19,4 +19,4 @@ Cura will not query SuperShyft SQL, recreate Healthians normalization, or recomp
 
 ## Chat
 
-`POST /api/v1/chat` is the product surface. Evidence and follow-ups are first-class response fields, not LLM-authored SOURCE lines.
+`POST /api/chat` is the product surface. Evidence and follow-ups are first-class response fields, not LLM-authored SOURCE lines.

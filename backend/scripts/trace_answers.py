@@ -161,7 +161,7 @@ def main() -> int:
             payload = {"message": question}
             if conversation_id:
                 payload["conversation_id"] = conversation_id
-            body = client.post("/api/v1/chat", headers={"X-Cura-User-Id": args.user}, json=payload).json()
+            body = client.post("/api/chat", headers={"X-Cura-User-Id": args.user}, json=payload).json()
             conversation_id = body.get("conversation_id")
             meta = body.get("meta") or {}
             debug = meta.get("debug") or {}

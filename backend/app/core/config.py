@@ -9,6 +9,22 @@ load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=True)
 load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=True)
 
 
+def provider_root(url: str) -> str:
+    """OpenRouter is configured as https://openrouter.ai/api. A stored /v1 suffix is ignored."""
+    value = (url or "").rstrip("/")
+    if value.endswith("/v1"):
+        value = value[:-3]
+    return value
+
+
+def provider_chat_url(base: str) -> str:
+    return f"{provider_root(base)}/v1/chat/completions"
+
+
+def provider_audio_url(base: str) -> str:
+    return f"{provider_root(base)}/v1/audio/transcriptions"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[1] / ".env",
@@ -33,10 +49,10 @@ class Settings(BaseSettings):
     llm_provider: str = "openrouter"
     llm_api_key: str = ""
     openrouter_api_key: str = ""
-    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_base_url: str = "https://openrouter.ai/api"
     openrouter_http_referer: str = ""
     openrouter_app_title: str = "Cura"
-    llm_base_url: str = "https://openrouter.ai/api/v1"
+    llm_base_url: str = "https://openrouter.ai/api"
     llm_model: str = ""
     medical_llm_model: str = "google/gemini-3.8-flash"
     jev_model: str = "typesafe/jev-1.13"
@@ -270,7 +286,7 @@ class Settings(BaseSettings):
     def resolved_stt_base_url(self) -> str:
         provider = (self.stt_provider or "").strip().lower()
         if provider in {"openrouter", "openai_compatible", "openai", "api"}:
-            return (self.openrouter_base_url or self.llm_base_url or "https://openrouter.ai/api/v1").rstrip("/")
+            return provider_root(self.openrouter_base_url or self.llm_base_url or "https://openrouter.ai/api")
         if (self.stt_api_key or "").strip():
             return (self.stt_base_url or "http://127.0.0.1:8001/v1").rstrip("/")
         return (self.openrouter_base_url or self.llm_base_url or self.stt_base_url).rstrip("/")
@@ -348,7 +364,7 @@ class Settings(BaseSettings):
         return "openrouter"
 
     def active_llm_base_url(self) -> str:
-        return (self.openrouter_base_url or self.llm_base_url or "https://openrouter.ai/api/v1").rstrip("/")
+        return provider_root(self.openrouter_base_url or self.llm_base_url or "https://openrouter.ai/api")
 
     def active_llm_model(self) -> str:
         return (self.medical_llm_model or self.llm_model or self.answer_model_standard_medical).strip()

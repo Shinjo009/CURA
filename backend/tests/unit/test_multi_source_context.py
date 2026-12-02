@@ -46,7 +46,7 @@ ALT_PDF = make_text_pdf(
 
 def _upload(user="demo-user-001", data=LDL_PDF, filename="Max_Lab_Report.pdf"):
     return client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": user},
         files={"file": (filename, io.BytesIO(data), "application/pdf")},
     ).json()["document_id"]
@@ -61,7 +61,7 @@ def test_pdf_only_ldl_in_this_report(tmp_path, monkeypatch):
     assert not plan.needs_bio_ai
     assert "ldl" in (plan.requested_metrics or [plan.topic])
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is my LDL in this report?", "document_ids": [did]},
     ).json()
@@ -74,7 +74,7 @@ def test_supershyft_only_metabolic_age_ignores_last_pdf(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "document_storage_path", str(tmp_path / "uploads"))
     did = _upload()
     first = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is my LDL in this report?", "document_ids": [did]},
     ).json()
@@ -83,7 +83,7 @@ def test_supershyft_only_metabolic_age_ignores_last_pdf(tmp_path, monkeypatch):
     assert HealthSourceType.supershyft_bio_ai in plan.sources
     assert HealthSourceType.uploaded_document not in plan.sources
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is my metabolic age?", "conversation_id": cid},
     ).json()
@@ -104,7 +104,7 @@ def test_pdf_plus_supershyft_blood_compare(tmp_path, monkeypatch):
     assert HealthSourceType.supershyft_blood in plan.sources
     assert is_lab_source_compare(plan)
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={
             "message": "Compare my LDL in this report with my previous SuperShyft report.",
@@ -130,7 +130,7 @@ def test_pdf_plus_bio_ai_uses_both_sources(tmp_path, monkeypatch):
     assert HealthSourceType.supershyft_bio_ai in plan.sources
     assert not is_lab_source_compare(plan)
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "demo-user-002"},
         json={
             "message": "Considering this report and my Bio-AI results, what should I improve?",
@@ -153,7 +153,7 @@ def test_pdf_plus_questionnaire_and_lifestyle(tmp_path, monkeypatch):
     assert HealthSourceType.supershyft_questionnaire in plan.sources
     assert HealthSourceType.supershyft_lifestyle in plan.sources
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={
             "message": "Considering this report, my questionnaire and lifestyle, what should I focus on?",
@@ -171,7 +171,7 @@ def test_medical_knowledge_only_hba1c_meaning():
     assert not plan.needs_personal_data
     docs = CuratedMedicalKnowledgeProvider().query("What does HbA1c mean?", plan.topic, limit=1)
     assert docs
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What does HbA1c mean?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What does HbA1c mean?"}).json()
     assert body["meta"]["supershyft_called"] is False
     assert body["meta"].get("documents_queried") in {False, None}
     names = [s["name"] for s in body["provenance"]["sources"]]
@@ -184,7 +184,7 @@ def test_personal_value_plus_medical_knowledge():
     assert plan.needs_blood or plan.needs_personal_data
     assert plan.needs_medical_knowledge or plan.medical_evidence_required
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is my HbA1c and what does that mean?"},
     ).json()
@@ -249,7 +249,7 @@ def test_multiple_uploaded_pdfs_do_not_guess(tmp_path, monkeypatch):
     _upload(filename="a.pdf")
     _upload(data=ALT_PDF, filename="b.pdf")
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is my LDL in this report?"},
     ).json()
@@ -268,7 +268,7 @@ def test_explicit_document_id_takes_precedence(tmp_path, monkeypatch):
     )
     assert attached.document_ids == [first]
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is my LDL in this report?", "document_ids": [first]},
     ).json()
@@ -280,7 +280,7 @@ def test_this_report_without_uploads_means_the_supershyft_report():
     # Nothing uploaded: "this report" is the member's SuperShyft report, so CURA answers
     # from structured data instead of "I don't have an uploaded report".
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "eval-user-metabolic"},  # no uploads
         json={"message": "What is my LDL in this report?"},
     ).json()
@@ -369,7 +369,7 @@ def test_user_cannot_retrieve_another_users_uploaded_document(tmp_path, monkeypa
     finally:
         db.close()
     denied = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "user-b"},
         json={"message": "What is my LDL in this report?", "document_ids": [did]},
     )

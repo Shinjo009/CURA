@@ -54,7 +54,7 @@ def model(monkeypatch):
 
 
 def _chat(user, message, **extra):
-    return client.post("/api/v1/chat", headers={"X-Cura-User-Id": user}, json={"message": message, **extra}).json()
+    return client.post("/api/chat", headers={"X-Cura-User-Id": user}, json={"message": message, **extra}).json()
 
 
 def _evidence(user, message):

@@ -33,13 +33,13 @@ function languageFields(): Record<string, string> {
 type ConsentStatus = { version: string; notice: string; required: boolean; accepted: boolean };
 
 export async function getConsent(): Promise<ConsentStatus> {
-  const res = await fetch(`${API}/api/v1/consent`, { headers: authHeaders(), credentials: "include" });
+  const res = await fetch(`${API}/api/consent`, { headers: authHeaders(), credentials: "include" });
   if (!res.ok) throw new Error("The data notice isn't available right now.");
   return (await res.json()) as ConsentStatus;
 }
 
 export async function acceptConsent(version: string, accepted = true): Promise<ConsentStatus> {
-  const res = await fetch(`${API}/api/v1/consent`, {
+  const res = await fetch(`${API}/api/consent`, {
     method: "POST",
     headers: authHeaders(),
     credentials: "include",
@@ -104,7 +104,7 @@ export function fallbackMe(): MeResponse {
 
 export async function getCurrentUser(): Promise<MeResponse> {
   try {
-    const res = await fetch(`${API}/api/v1/me`, { headers: authHeaders() });
+    const res = await fetch(`${API}/api/me`, { headers: authHeaders() });
     const data = await parseJson(res);
     if (!res.ok) return fallbackMe();
     return data as unknown as MeResponse;
@@ -114,21 +114,21 @@ export async function getCurrentUser(): Promise<MeResponse> {
 }
 
 export async function getOverview(): Promise<HealthOverview> {
-  const res = await fetch(`${API}/api/v1/me/overview`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/me/overview`, { headers: authHeaders() });
   if (!res.ok) throw new Error("Your health overview isn't available right now.");
   return (await res.json()) as HealthOverview;
 }
 
 export async function getBodySystems(reportId?: string | null): Promise<BodySystemOverview> {
   const query = reportId ? `?report_id=${encodeURIComponent(reportId)}` : "";
-  const res = await fetch(`${API}/api/v1/me/body-systems${query}`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/me/body-systems${query}`, { headers: authHeaders() });
   if (!res.ok) throw new Error("Your blood report overview isn't available right now.");
   return (await res.json()) as BodySystemOverview;
 }
 
 export async function getRiskOverview(reportId?: string | null): Promise<RiskOverview> {
   const query = reportId ? `?report_id=${encodeURIComponent(reportId)}` : "";
-  const res = await fetch(`${API}/api/v1/me/bio-ai-risks${query}`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/me/bio-ai-risks${query}`, { headers: authHeaders() });
   if (!res.ok) throw new Error("Your Bio-AI report overview isn't available right now.");
   return (await res.json()) as RiskOverview;
 }
@@ -154,20 +154,20 @@ export type HealthView = {
 };
 
 export async function getHealthView(): Promise<HealthView | null> {
-  const res = await fetch(`${API}/api/v1/health-explanation/view`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/health-explanation/view`, { headers: authHeaders() });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error("Your health overview isn't available right now.");
   return (await res.json()) as HealthView;
 }
 
 export async function getHealthOverview(): Promise<UnifiedOverview> {
-  const res = await fetch(`${API}/api/v1/me/health-overview`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/me/health-overview`, { headers: authHeaders() });
   if (!res.ok) throw new Error("Your health overview isn't available right now.");
   return (await res.json()) as UnifiedOverview;
 }
 
 export async function getHealthCategory(categoryId: string): Promise<CategoryDetail> {
-  const res = await fetch(`${API}/api/v1/me/health-overview/${encodeURIComponent(categoryId)}`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/me/health-overview/${encodeURIComponent(categoryId)}`, { headers: authHeaders() });
   if (!res.ok) throw new Error("This part of your health overview isn't available right now.");
   return (await res.json()) as CategoryDetail;
 }
@@ -183,7 +183,7 @@ export async function transcribeVoice(
   else if (import.meta.env.DEV && USER) headers["X-Cura-User-Id"] = USER;
   let res: Response;
   try {
-    res = await fetch(`${API}/api/v1/voice/transcribe`, { method: "POST", headers, body: form });
+    res = await fetch(`${API}/api/voice/transcribe`, { method: "POST", headers, body: form });
   } catch {
     throw new Error("Can't reach the Cura API for voice. You can continue by typing.");
   }
@@ -270,7 +270,7 @@ export async function sendChat(
 ): Promise<ChatResponse> {
   const headers = authHeaders() as Record<string, string>;
   headers["Idempotency-Key"] = crypto.randomUUID();
-  const res = await postWithRetry(`${API}/api/v1/chat`, {
+  const res = await postWithRetry(`${API}/api/chat`, {
     method: "POST",
     headers,
     credentials: "include",
@@ -305,7 +305,7 @@ export async function streamChat(
     body: JSON.stringify(chatPayload(message, conversationId, documentIds, contextRef)),
   };
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const res = await postWithRetry(`${API}/api/v1/chat/stream`, init);
+    const res = await postWithRetry(`${API}/api/chat/stream`, init);
     if (!res.ok || !res.body) {
       const data = await parseJson(res);
       const err = data.error as { message?: string } | undefined;
@@ -386,7 +386,7 @@ export async function uploadDocument(file: File, conversationId: string | null):
   const form = new FormData();
   form.append("file", file, file.name);
   if (conversationId) form.append("conversation_id", conversationId);
-  const res = await fetch(`${API}/api/v1/documents`, {
+  const res = await fetch(`${API}/api/documents`, {
     method: "POST",
     headers: authHeadersMultipart(),
     body: form,
@@ -400,7 +400,7 @@ export async function uploadDocument(file: File, conversationId: string | null):
 }
 
 export async function getDocument(documentId: string): Promise<UploadedDocument> {
-  const res = await fetch(`${API}/api/v1/documents/${documentId}`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/documents/${documentId}`, { headers: authHeaders() });
   const data = await parseJson(res);
   if (!res.ok) throw new Error("Document not found.");
   return data as unknown as UploadedDocument;
@@ -416,7 +416,7 @@ export type DocumentPage = {
 };
 
 export async function getDocumentPage(documentId: string, page: number): Promise<DocumentPage> {
-  const res = await fetch(`${API}/api/v1/documents/${documentId}/pages/${page}`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/documents/${documentId}/pages/${page}`, { headers: authHeaders() });
   if (!res.ok) throw new Error("That page isn't available.");
   return (await res.json()) as DocumentPage;
 }
@@ -438,13 +438,13 @@ export type DocumentFact = {
 export type DocumentFacts = { document_id: string; filename: string; ready: boolean; facts: DocumentFact[] };
 
 export async function getDocumentFacts(documentId: string): Promise<DocumentFacts> {
-  const res = await fetch(`${API}/api/v1/documents/${documentId}/facts`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/documents/${documentId}/facts`, { headers: authHeaders() });
   if (!res.ok) throw new Error("Those values aren't available.");
   return (await res.json()) as DocumentFacts;
 }
 
 export async function listDocuments(): Promise<UploadedDocument[]> {
-  const res = await fetch(`${API}/api/v1/documents`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/documents`, { headers: authHeaders() });
   const data = await parseJson(res);
   if (!res.ok) return [];
   const docs = data.documents as UploadedDocument[] | undefined;
@@ -452,7 +452,7 @@ export async function listDocuments(): Promise<UploadedDocument[]> {
 }
 
 export async function deleteDocument(documentId: string): Promise<void> {
-  await fetch(`${API}/api/v1/documents/${documentId}`, {
+  await fetch(`${API}/api/documents/${documentId}`, {
     method: "DELETE",
     headers: authHeaders(),
   });
@@ -472,7 +472,7 @@ export type ConversationDetail = {
 };
 
 export async function createConversation(): Promise<ConversationDetail> {
-  const res = await fetch(`${API}/api/v1/conversations`, { method: "POST", headers: authHeaders() });
+  const res = await fetch(`${API}/api/conversations`, { method: "POST", headers: authHeaders() });
   if (!res.ok) throw new Error("Could not start a conversation.");
   return (await res.json()) as ConversationDetail;
 }
@@ -485,7 +485,7 @@ export async function listConversations(): Promise<ConversationSummary[]> {
 /** Distinguishes an empty history from a failed request. A failure must not look like a first visit. */
 export async function listConversationState(): Promise<{ ok: boolean; items: ConversationSummary[] }> {
   try {
-    const res = await fetch(`${API}/api/v1/conversations`, { headers: authHeaders() });
+    const res = await fetch(`${API}/api/conversations`, { headers: authHeaders() });
     if (!res.ok) return { ok: false, items: [] };
     return { ok: true, items: (await res.json()) as ConversationSummary[] };
   } catch {
@@ -494,20 +494,20 @@ export async function listConversationState(): Promise<{ ok: boolean; items: Con
 }
 
 export async function getConversation(id: string): Promise<ConversationDetail> {
-  const res = await fetch(`${API}/api/v1/conversations/${id}`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/conversations/${id}`, { headers: authHeaders() });
   if (!res.ok) throw new Error("Conversation not found.");
   return (await res.json()) as ConversationDetail;
 }
 
 export async function deleteConversation(id: string): Promise<void> {
-  await fetch(`${API}/api/v1/conversations/${id}`, {
+  await fetch(`${API}/api/conversations/${id}`, {
     method: "DELETE",
     headers: authHeaders(),
   });
 }
 
 export async function rewindConversation(id: string, keep: number): Promise<void> {
-  const res = await fetch(`${API}/api/v1/conversations/${id}/rewind`, {
+  const res = await fetch(`${API}/api/conversations/${id}/rewind`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify({ keep }),
@@ -520,7 +520,7 @@ export async function sendFeedback(
   rating: "up" | "down",
   comment?: string
 ): Promise<void> {
-  const res = await fetch(`${API}/api/v1/feedback`, {
+  const res = await fetch(`${API}/api/feedback`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify({

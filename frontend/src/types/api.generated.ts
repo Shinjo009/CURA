@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/v1/auth/session": {
+    "/api/auth/session": {
         parameters: {
             query?: never;
             header?: never;
@@ -14,14 +14,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Create Session */
-        post: operations["create_session_api_v1_auth_session_post"];
+        post: operations["create_session_api_auth_session_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/capabilities": {
+    "/api/capabilities": {
         parameters: {
             query?: never;
             header?: never;
@@ -29,7 +29,7 @@ export interface paths {
             cookie?: never;
         };
         /** Capabilities */
-        get: operations["capabilities_api_v1_capabilities_get"];
+        get: operations["capabilities_api_capabilities_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -38,7 +38,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/chat": {
+    "/api/chat": {
         parameters: {
             query?: never;
             header?: never;
@@ -48,14 +48,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Chat */
-        post: operations["chat_api_v1_chat_post"];
+        post: operations["chat_api_chat_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/chat/stream": {
+    "/api/chat/stream": {
         parameters: {
             query?: never;
             header?: never;
@@ -70,14 +70,14 @@ export interface paths {
          *     progress reaches the client through an asyncio queue, so a stream no longer holds an
          *     extra raw thread plus a pool thread blocked on a queue (readiness plan 5.3).
          */
-        post: operations["chat_stream_api_v1_chat_stream_post"];
+        post: operations["chat_stream_api_chat_stream_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/consent": {
+    "/api/consent": {
         parameters: {
             query?: never;
             header?: never;
@@ -85,17 +85,17 @@ export interface paths {
             cookie?: never;
         };
         /** Get Consent */
-        get: operations["get_consent_api_v1_consent_get"];
+        get: operations["get_consent_api_consent_get"];
         put?: never;
         /** Post Consent */
-        post: operations["post_consent_api_v1_consent_post"];
+        post: operations["post_consent_api_consent_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/context/{context_type}/{object_id}": {
+    "/api/context/{context_type}/{object_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -106,7 +106,7 @@ export interface paths {
          * Context Reference
          * @description Returns an owned, validated reference—never client-provided medical values.
          */
-        get: operations["context_reference_api_v1_context__context_type___object_id__get"];
+        get: operations["context_reference_api_context__context_type___object_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -115,7 +115,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/conversations": {
+    "/api/conversations": {
         parameters: {
             query?: never;
             header?: never;
@@ -123,17 +123,17 @@ export interface paths {
             cookie?: never;
         };
         /** List Conversations */
-        get: operations["list_conversations_api_v1_conversations_get"];
+        get: operations["list_conversations_api_conversations_get"];
         put?: never;
         /** Create Conversation */
-        post: operations["create_conversation_api_v1_conversations_post"];
+        post: operations["create_conversation_api_conversations_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/conversations/{conversation_id}": {
+    "/api/conversations/{conversation_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -141,17 +141,17 @@ export interface paths {
             cookie?: never;
         };
         /** Get Conversation */
-        get: operations["get_conversation_api_v1_conversations__conversation_id__get"];
+        get: operations["get_conversation_api_conversations__conversation_id__get"];
         put?: never;
         post?: never;
         /** Delete Conversation */
-        delete: operations["delete_conversation_api_v1_conversations__conversation_id__delete"];
+        delete: operations["delete_conversation_api_conversations__conversation_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/conversations/{conversation_id}/rewind": {
+    "/api/conversations/{conversation_id}/rewind": {
         parameters: {
             query?: never;
             header?: never;
@@ -161,14 +161,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Rewind Conversation */
-        post: operations["rewind_conversation_api_v1_conversations__conversation_id__rewind_post"];
+        post: operations["rewind_conversation_api_conversations__conversation_id__rewind_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/documents": {
+    "/api/documents": {
         parameters: {
             query?: never;
             header?: never;
@@ -176,17 +176,17 @@ export interface paths {
             cookie?: never;
         };
         /** List Documents */
-        get: operations["list_documents_api_v1_documents_get"];
+        get: operations["list_documents_api_documents_get"];
         put?: never;
         /** Upload Document */
-        post: operations["upload_document_api_v1_documents_post"];
+        post: operations["upload_document_api_documents_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/documents/{document_id}": {
+    "/api/documents/{document_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -194,17 +194,17 @@ export interface paths {
             cookie?: never;
         };
         /** Get Document */
-        get: operations["get_document_api_v1_documents__document_id__get"];
+        get: operations["get_document_api_documents__document_id__get"];
         put?: never;
         post?: never;
         /** Delete Document */
-        delete: operations["delete_document_api_v1_documents__document_id__delete"];
+        delete: operations["delete_document_api_documents__document_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/documents/{document_id}/facts": {
+    "/api/documents/{document_id}/facts": {
         parameters: {
             query?: never;
             header?: never;
@@ -212,7 +212,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Document Facts */
-        get: operations["get_document_facts_api_v1_documents__document_id__facts_get"];
+        get: operations["get_document_facts_api_documents__document_id__facts_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -221,7 +221,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/documents/{document_id}/pages/{page}": {
+    "/api/documents/{document_id}/pages/{page}": {
         parameters: {
             query?: never;
             header?: never;
@@ -229,7 +229,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Document Page */
-        get: operations["get_document_page_api_v1_documents__document_id__pages__page__get"];
+        get: operations["get_document_page_api_documents__document_id__pages__page__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -238,7 +238,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/feedback": {
+    "/api/feedback": {
         parameters: {
             query?: never;
             header?: never;
@@ -248,14 +248,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Create Feedback */
-        post: operations["create_feedback_api_v1_feedback_post"];
+        post: operations["create_feedback_api_feedback_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health": {
+    "/api/health": {
         parameters: {
             query?: never;
             header?: never;
@@ -263,7 +263,7 @@ export interface paths {
             cookie?: never;
         };
         /** Api Health */
-        get: operations["api_health_api_v1_health_get"];
+        get: operations["api_health_api_health_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -272,7 +272,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-explanation/categories/{category_id}": {
+    "/api/health-explanation/categories/{category_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -280,7 +280,7 @@ export interface paths {
             cookie?: never;
         };
         /** Category */
-        get: operations["category_api_v1_health_explanation_categories__category_id__get"];
+        get: operations["category_api_health_explanation_categories__category_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -289,7 +289,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-explanation/findings/{finding_id}": {
+    "/api/health-explanation/findings/{finding_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -297,7 +297,7 @@ export interface paths {
             cookie?: never;
         };
         /** Finding */
-        get: operations["finding_api_v1_health_explanation_findings__finding_id__get"];
+        get: operations["finding_api_health_explanation_findings__finding_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -306,7 +306,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-explanation/overview": {
+    "/api/health-explanation/overview": {
         parameters: {
             query?: never;
             header?: never;
@@ -314,7 +314,7 @@ export interface paths {
             cookie?: never;
         };
         /** Overview */
-        get: operations["overview_api_v1_health_explanation_overview_get"];
+        get: operations["overview_api_health_explanation_overview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -323,7 +323,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-explanation/refresh": {
+    "/api/health-explanation/refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -333,14 +333,14 @@ export interface paths {
         get?: never;
         put?: never;
         /** Refresh */
-        post: operations["refresh_api_v1_health_explanation_refresh_post"];
+        post: operations["refresh_api_health_explanation_refresh_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-explanation/view": {
+    "/api/health-explanation/view": {
         parameters: {
             query?: never;
             header?: never;
@@ -348,7 +348,7 @@ export interface paths {
             cookie?: never;
         };
         /** Health View */
-        get: operations["health_view_api_v1_health_explanation_view_get"];
+        get: operations["health_view_api_health_explanation_view_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -357,7 +357,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/health-snapshot": {
+    "/api/health-snapshot": {
         parameters: {
             query?: never;
             header?: never;
@@ -365,7 +365,7 @@ export interface paths {
             cookie?: never;
         };
         /** Health Snapshot */
-        get: operations["health_snapshot_api_v1_health_snapshot_get"];
+        get: operations["health_snapshot_api_health_snapshot_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -374,7 +374,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me": {
+    "/api/me": {
         parameters: {
             query?: never;
             header?: never;
@@ -382,7 +382,7 @@ export interface paths {
             cookie?: never;
         };
         /** Me */
-        get: operations["me_api_v1_me_get"];
+        get: operations["me_api_me_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -391,7 +391,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/bio-ai-risks": {
+    "/api/me/bio-ai-risks": {
         parameters: {
             query?: never;
             header?: never;
@@ -402,7 +402,7 @@ export interface paths {
          * Bio Ai Risks
          * @description Predicted risks the member's Bio-AI report returned, grouped for display. No model call.
          */
-        get: operations["bio_ai_risks_api_v1_me_bio_ai_risks_get"];
+        get: operations["bio_ai_risks_api_me_bio_ai_risks_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -411,7 +411,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/body-systems": {
+    "/api/me/body-systems": {
         parameters: {
             query?: never;
             header?: never;
@@ -422,7 +422,7 @@ export interface paths {
          * Body Systems
          * @description Blood report grouped by body system, from the member's structured results. No model call.
          */
-        get: operations["body_systems_api_v1_me_body_systems_get"];
+        get: operations["body_systems_api_me_body_systems_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -431,7 +431,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/goals": {
+    "/api/me/goals": {
         parameters: {
             query?: never;
             header?: never;
@@ -439,9 +439,9 @@ export interface paths {
             cookie?: never;
         };
         /** Get Goals */
-        get: operations["get_goals_api_v1_me_goals_get"];
+        get: operations["get_goals_api_me_goals_get"];
         /** Put Goals */
-        put: operations["put_goals_api_v1_me_goals_put"];
+        put: operations["put_goals_api_me_goals_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -449,7 +449,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/health-overview": {
+    "/api/me/health-overview": {
         parameters: {
             query?: never;
             header?: never;
@@ -460,7 +460,7 @@ export interface paths {
          * Unified Health Overview
          * @description Blood results and Bio-AI risks in one set of health categories. Values are the reports' own.
          */
-        get: operations["unified_health_overview_api_v1_me_health_overview_get"];
+        get: operations["unified_health_overview_api_me_health_overview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -469,7 +469,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/health-overview/{category_id}": {
+    "/api/me/health-overview/{category_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -477,7 +477,7 @@ export interface paths {
             cookie?: never;
         };
         /** Unified Health Category */
-        get: operations["unified_health_category_api_v1_me_health_overview__category_id__get"];
+        get: operations["unified_health_category_api_me_health_overview__category_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -486,7 +486,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/overview": {
+    "/api/me/overview": {
         parameters: {
             query?: never;
             header?: never;
@@ -497,7 +497,7 @@ export interface paths {
          * Health Overview
          * @description Latest values with history, active insights, scores and reports for the home dashboard.
          */
-        get: operations["health_overview_api_v1_me_overview_get"];
+        get: operations["health_overview_api_me_overview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -506,7 +506,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/voice/transcribe": {
+    "/api/voice/transcribe": {
         parameters: {
             query?: never;
             header?: never;
@@ -516,7 +516,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Transcribe */
-        post: operations["transcribe_api_v1_voice_transcribe_post"];
+        post: operations["transcribe_api_voice_transcribe_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -910,8 +910,8 @@ export interface components {
             systems?: components["schemas"]["SystemSummary"][];
             totals?: components["schemas"]["ReportTotals"];
         };
-        /** Body_transcribe_api_v1_voice_transcribe_post */
-        Body_transcribe_api_v1_voice_transcribe_post: {
+        /** Body_transcribe_api_voice_transcribe_post */
+        Body_transcribe_api_voice_transcribe_post: {
             /** Audio */
             audio: string;
             /** Language */
@@ -922,8 +922,8 @@ export interface components {
              */
             language_mode: string;
         };
-        /** Body_upload_document_api_v1_documents_post */
-        Body_upload_document_api_v1_documents_post: {
+        /** Body_upload_document_api_documents_post */
+        Body_upload_document_api_documents_post: {
             /** Conversation Id */
             conversation_id?: string | null;
             /** File */
@@ -3753,7 +3753,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    create_session_api_v1_auth_session_post: {
+    create_session_api_auth_session_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3775,7 +3775,7 @@ export interface operations {
             };
         };
     };
-    capabilities_api_v1_capabilities_get: {
+    capabilities_api_capabilities_get: {
         parameters: {
             query?: {
                 language?: string | null;
@@ -3806,7 +3806,7 @@ export interface operations {
             };
         };
     };
-    chat_api_v1_chat_post: {
+    chat_api_chat_post: {
         parameters: {
             query?: never;
             header?: {
@@ -3841,7 +3841,7 @@ export interface operations {
             };
         };
     };
-    chat_stream_api_v1_chat_stream_post: {
+    chat_stream_api_chat_stream_post: {
         parameters: {
             query?: never;
             header?: {
@@ -3876,7 +3876,7 @@ export interface operations {
             };
         };
     };
-    get_consent_api_v1_consent_get: {
+    get_consent_api_consent_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3898,7 +3898,7 @@ export interface operations {
             };
         };
     };
-    post_consent_api_v1_consent_post: {
+    post_consent_api_consent_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -3933,7 +3933,7 @@ export interface operations {
             };
         };
     };
-    context_reference_api_v1_context__context_type___object_id__get: {
+    context_reference_api_context__context_type___object_id__get: {
         parameters: {
             query?: {
                 source?: string;
@@ -3968,7 +3968,7 @@ export interface operations {
             };
         };
     };
-    list_conversations_api_v1_conversations_get: {
+    list_conversations_api_conversations_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3988,7 +3988,7 @@ export interface operations {
             };
         };
     };
-    create_conversation_api_v1_conversations_post: {
+    create_conversation_api_conversations_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4008,7 +4008,7 @@ export interface operations {
             };
         };
     };
-    get_conversation_api_v1_conversations__conversation_id__get: {
+    get_conversation_api_conversations__conversation_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4039,7 +4039,7 @@ export interface operations {
             };
         };
     };
-    delete_conversation_api_v1_conversations__conversation_id__delete: {
+    delete_conversation_api_conversations__conversation_id__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -4070,7 +4070,7 @@ export interface operations {
             };
         };
     };
-    rewind_conversation_api_v1_conversations__conversation_id__rewind_post: {
+    rewind_conversation_api_conversations__conversation_id__rewind_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4105,7 +4105,7 @@ export interface operations {
             };
         };
     };
-    list_documents_api_v1_documents_get: {
+    list_documents_api_documents_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4125,7 +4125,7 @@ export interface operations {
             };
         };
     };
-    upload_document_api_v1_documents_post: {
+    upload_document_api_documents_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4134,7 +4134,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["Body_upload_document_api_v1_documents_post"];
+                "multipart/form-data": components["schemas"]["Body_upload_document_api_documents_post"];
             };
         };
         responses: {
@@ -4158,7 +4158,7 @@ export interface operations {
             };
         };
     };
-    get_document_api_v1_documents__document_id__get: {
+    get_document_api_documents__document_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4189,7 +4189,7 @@ export interface operations {
             };
         };
     };
-    delete_document_api_v1_documents__document_id__delete: {
+    delete_document_api_documents__document_id__delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -4218,7 +4218,7 @@ export interface operations {
             };
         };
     };
-    get_document_facts_api_v1_documents__document_id__facts_get: {
+    get_document_facts_api_documents__document_id__facts_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4249,7 +4249,7 @@ export interface operations {
             };
         };
     };
-    get_document_page_api_v1_documents__document_id__pages__page__get: {
+    get_document_page_api_documents__document_id__pages__page__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4281,7 +4281,7 @@ export interface operations {
             };
         };
     };
-    create_feedback_api_v1_feedback_post: {
+    create_feedback_api_feedback_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4314,7 +4314,7 @@ export interface operations {
             };
         };
     };
-    api_health_api_v1_health_get: {
+    api_health_api_health_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4334,7 +4334,7 @@ export interface operations {
             };
         };
     };
-    category_api_v1_health_explanation_categories__category_id__get: {
+    category_api_health_explanation_categories__category_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4365,7 +4365,7 @@ export interface operations {
             };
         };
     };
-    finding_api_v1_health_explanation_findings__finding_id__get: {
+    finding_api_health_explanation_findings__finding_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4396,7 +4396,7 @@ export interface operations {
             };
         };
     };
-    overview_api_v1_health_explanation_overview_get: {
+    overview_api_health_explanation_overview_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4416,7 +4416,7 @@ export interface operations {
             };
         };
     };
-    refresh_api_v1_health_explanation_refresh_post: {
+    refresh_api_health_explanation_refresh_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4436,7 +4436,7 @@ export interface operations {
             };
         };
     };
-    health_view_api_v1_health_explanation_view_get: {
+    health_view_api_health_explanation_view_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4456,7 +4456,7 @@ export interface operations {
             };
         };
     };
-    health_snapshot_api_v1_health_snapshot_get: {
+    health_snapshot_api_health_snapshot_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4476,7 +4476,7 @@ export interface operations {
             };
         };
     };
-    me_api_v1_me_get: {
+    me_api_me_get: {
         parameters: {
             query?: {
                 language?: string | null;
@@ -4507,7 +4507,7 @@ export interface operations {
             };
         };
     };
-    bio_ai_risks_api_v1_me_bio_ai_risks_get: {
+    bio_ai_risks_api_me_bio_ai_risks_get: {
         parameters: {
             query?: {
                 report_id?: string | null;
@@ -4538,7 +4538,7 @@ export interface operations {
             };
         };
     };
-    body_systems_api_v1_me_body_systems_get: {
+    body_systems_api_me_body_systems_get: {
         parameters: {
             query?: {
                 report_id?: string | null;
@@ -4569,7 +4569,7 @@ export interface operations {
             };
         };
     };
-    get_goals_api_v1_me_goals_get: {
+    get_goals_api_me_goals_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4589,7 +4589,7 @@ export interface operations {
             };
         };
     };
-    put_goals_api_v1_me_goals_put: {
+    put_goals_api_me_goals_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -4622,7 +4622,7 @@ export interface operations {
             };
         };
     };
-    unified_health_overview_api_v1_me_health_overview_get: {
+    unified_health_overview_api_me_health_overview_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4642,7 +4642,7 @@ export interface operations {
             };
         };
     };
-    unified_health_category_api_v1_me_health_overview__category_id__get: {
+    unified_health_category_api_me_health_overview__category_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4673,7 +4673,7 @@ export interface operations {
             };
         };
     };
-    health_overview_api_v1_me_overview_get: {
+    health_overview_api_me_overview_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4693,7 +4693,7 @@ export interface operations {
             };
         };
     };
-    transcribe_api_v1_voice_transcribe_post: {
+    transcribe_api_voice_transcribe_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4702,7 +4702,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["Body_transcribe_api_v1_voice_transcribe_post"];
+                "multipart/form-data": components["schemas"]["Body_transcribe_api_voice_transcribe_post"];
             };
         };
         responses: {

@@ -42,13 +42,13 @@ def test_false_hba1c_increase_is_trend_with_premise():
     plan = build_query_plan("Why did my HbA1c increase?")
     assert plan.intent == IntentType.trend
     assert plan.premise_claim == "increased"
-    body = client.post("/api/v1/chat", headers=IRON, json={"message": "Why did my HbA1c increase?"}).json()
+    body = client.post("/api/chat", headers=IRON, json={"message": "Why did my HbA1c increase?"}).json()
     assert "5.3" in body["answer"]
     assert "did not increase" in body["answer"].lower()
 
 
 def test_missing_fasting_insulin_does_not_dump_report():
-    body = client.post("/api/v1/chat", headers=IRON, json={"message": "What is my fasting insulin?"}).json()
+    body = client.post("/api/chat", headers=IRON, json={"message": "What is my fasting insulin?"}).json()
     low = body["answer"].lower()
     assert "not available" in low or "not present" in low
     assert "10.5" not in body["answer"]
@@ -60,7 +60,7 @@ def test_multi_source_named_sources_are_requested():
     assert named_personal_sources(message) >= {"blood", "bio_ai", "questionnaire", "goals"}
     plan = build_query_plan(message)
     assert plan.needs_blood and plan.needs_bio_ai and plan.needs_questionnaire and plan.needs_goals
-    body = client.post("/api/v1/chat", headers=IRON, json={"message": message}).json()
+    body = client.post("/api/chat", headers=IRON, json={"message": message}).json()
     assert "10.5" in body["answer"] or "haemoglobin" in body["answer"].lower() or "hemoglobin" in body["answer"].lower()
     outcomes = {row["source"]: row["status"] for row in (body.get("meta") or {}).get("source_outcomes") or []}
     # meta may not expose outcomes; retrieval still must not be questionnaire-only
@@ -68,10 +68,10 @@ def test_multi_source_named_sources_are_requested():
 
 
 def test_provenance_follow_up_names_report():
-    first = client.post("/api/v1/chat", headers=IRON, json={"message": "What is my cholesterol?"}).json()
+    first = client.post("/api/chat", headers=IRON, json={"message": "What is my cholesterol?"}).json()
     cid = first["conversation_id"]
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=IRON,
         json={"message": "Where did you get that cholesterol value?", "conversation_id": cid},
     ).json()
@@ -100,7 +100,7 @@ def test_parse_failure_is_internal_empty_answer():
 
 def test_diagnosis_question_uses_hba1c_without_diagnosing():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=IRON,
         json={"message": "Based on my reports, do I have diabetes?"},
     ).json()
@@ -113,7 +113,7 @@ def test_diagnosis_question_uses_hba1c_without_diagnosing():
 
 def test_chest_pain_does_not_consult_reports():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=IRON,
         json={"message": "I have severe chest pain and difficulty breathing"},
     ).json()
@@ -134,7 +134,7 @@ def test_structured_lookup_uses_the_model_when_approved(monkeypatch):
         return LLMStructuredOutput(answer="Your hemoglobin is 10.5 g/dL on the stored report.")
 
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete_structured", complete_structured)
-    body = client.post("/api/v1/chat", headers=IRON, json={"message": "What is my hemoglobin level?"}).json()
+    body = client.post("/api/chat", headers=IRON, json={"message": "What is my hemoglobin level?"}).json()
     assert calls == ["hit"]
     assert body["meta"]["llm_called"] is True
     assert "10.5" in body["answer"]

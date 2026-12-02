@@ -66,7 +66,7 @@ def test_closed_stream_finishes_one_turn_and_replays(monkeypatch):
 
     def reader():
         with TestClient(app).stream(
-            "POST", "/api/v1/chat/stream", headers=headers, json={"message": "What is diabetes?"}
+            "POST", "/api/chat/stream", headers=headers, json={"message": "What is diabetes?"}
         ) as response:
             assert response.status_code == 200
             next(response.iter_lines(), None)
@@ -79,13 +79,13 @@ def test_closed_stream_finishes_one_turn_and_replays(monkeypatch):
     worker.join(20)
     assert _wait_counts(subject, 2, 1) == (2, 1)
     assert chat_capacity.in_flight == 0
-    replay = TestClient(app).post("/api/v1/chat", headers=headers, json={"message": "What is diabetes?"})
+    replay = TestClient(app).post("/api/chat", headers=headers, json={"message": "What is diabetes?"})
     assert replay.status_code == 200
     assert replay.json()["meta"]["cache_hit"] is True
     assert _counts(subject) == (2, 1)
-    listed = TestClient(app).get("/api/v1/conversations", headers=headers)
+    listed = TestClient(app).get("/api/conversations", headers=headers)
     assert listed.status_code == 200
-    detail = TestClient(app).get(f"/api/v1/conversations/{listed.json()[0]['id']}", headers=headers)
+    detail = TestClient(app).get(f"/api/conversations/{listed.json()[0]['id']}", headers=headers)
     messages = detail.json()["messages"]
     assert sorted(item["role"] for item in messages) == ["assistant", "user"]
     assert any(item["role"] == "user" and item["content"] == "What is diabetes?" for item in messages)
@@ -111,7 +111,7 @@ def test_stream_timeout_does_not_cancel_or_duplicate_the_turn(monkeypatch):
     monkeypatch.setattr(chat_route.asyncio, "wait_for", expire)
     headers = {"X-Cura-User-Id": "sse-timeout-user"}
     with TestClient(app).stream(
-        "POST", "/api/v1/chat/stream", headers=headers, json={"message": "What is diabetes?"}
+        "POST", "/api/chat/stream", headers=headers, json={"message": "What is diabetes?"}
     ) as response:
         assert entered.wait(10)
         body = "".join(response.iter_text())
@@ -137,7 +137,7 @@ def test_provider_failure_does_not_persist_a_partial_turn(monkeypatch):
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete", fail)
     subject = f"provider-fail-{uuid.uuid4().hex[:8]}"
     response = TestClient(app, raise_server_exceptions=False).post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": subject},
         json={"message": "What can I eat for low iron?"},
     )
@@ -154,7 +154,7 @@ def test_persistence_failure_leaves_no_messages(monkeypatch):
 
     monkeypatch.setattr("app.db.repositories.ConversationRepository.add_turn_messages", fail_turn)
     response = TestClient(app, raise_server_exceptions=False).post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "api-persist-fail-user"},
         json={"message": "What is diabetes?"},
     )
@@ -167,7 +167,7 @@ def test_concurrent_members_stay_isolated(monkeypatch):
 
     def ask(subject: str, message: str) -> str:
         response = TestClient(app).post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": subject},
             json={"message": message},
         )
@@ -213,7 +213,7 @@ def test_capacity_stays_held_until_the_worker_closes_its_session(monkeypatch):
 
     def reader():
         with TestClient(app).stream(
-            "POST", "/api/v1/chat/stream", headers=headers, json={"message": "What is diabetes?"}
+            "POST", "/api/chat/stream", headers=headers, json={"message": "What is diabetes?"}
         ) as response:
             assert response.status_code == 200
             next(response.iter_lines(), None)
@@ -223,7 +223,7 @@ def test_capacity_stays_held_until_the_worker_closes_its_session(monkeypatch):
     assert entered.wait(10)
     assert chat_capacity.in_flight == 1
     shed = TestClient(app, raise_server_exceptions=False).post(
-        "/api/v1/chat", headers=headers, json={"message": "What is diabetes?"}
+        "/api/chat", headers=headers, json={"message": "What is diabetes?"}
     )
     assert shed.status_code == 429
     assert chat_capacity.in_flight == 1

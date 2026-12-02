@@ -143,7 +143,7 @@ def test_production_cannot_use_mock_user_id_to_bypass_auth(monkeypatch):
     monkeypatch.setattr(settings, "auth_provider", "mock")
     monkeypatch.setattr(settings, "mock_user_id", "2")
     monkeypatch.setattr(settings, "dev_auth_header", True)
-    response = client.get("/api/v1/me")
+    response = client.get("/api/me")
     assert response.status_code == 403
 
 
@@ -164,7 +164,7 @@ def test_production_jwt_ignores_mock_user_id_and_header(monkeypatch):
     )
     try:
         response = client.get(
-            "/api/v1/me",
+            "/api/me",
             headers={
                 "Authorization": f"Bearer {token}",
                 "X-Cura-User-Id": "5",
@@ -185,10 +185,10 @@ def test_pinned_mock_user_reaches_api_without_header(monkeypatch):
     monkeypatch.setattr(settings, "dev_auth_header", True)
     set_registry(None)
     try:
-        response = client.get("/api/v1/me")
+        response = client.get("/api/me")
         assert response.status_code == 200
         assert response.json()["user_id"] in {2, "2"}
-        chat = client.post("/api/v1/chat", json={"message": "What is Vitamin D?"})
+        chat = client.post("/api/chat", json={"message": "What is Vitamin D?"})
         assert chat.status_code == 200
     finally:
         set_registry(None)
@@ -220,7 +220,7 @@ def test_development_principal_reaches_supershyft_as_user_2(monkeypatch):
     reset_ihr_cache()
     set_registry(None)
     try:
-        response = client.post("/api/v1/chat", json={"message": "What is my LDL?"})
+        response = client.post("/api/chat", json={"message": "What is my LDL?"})
         assert response.status_code == 200
         assert captured.get("uid") == 2
         body = response.json()
@@ -238,17 +238,17 @@ def test_user_isolation_still_uses_authenticated_principal(monkeypatch):
     set_registry(None)
     try:
         created = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "demo-user-001"},
             json={"message": "What is Vitamin D?"},
         ).json()
         stolen = client.get(
-            f"/api/v1/conversations/{created['conversation_id']}",
+            f"/api/conversations/{created['conversation_id']}",
             headers={"X-Cura-User-Id": "demo-user-002"},
         )
         assert stolen.status_code == 404
         own = client.get(
-            f"/api/v1/conversations/{created['conversation_id']}",
+            f"/api/conversations/{created['conversation_id']}",
             headers={"X-Cura-User-Id": "demo-user-001"},
         )
         assert own.status_code == 200

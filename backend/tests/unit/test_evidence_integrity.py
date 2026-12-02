@@ -238,7 +238,7 @@ def test_chat_cholesterol_answer_includes_triglyceride_history(monkeypatch):
 
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete_structured", complete_structured)
     body = TestClient(app).post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "eval-user-metabolic"},
         json={"message": "Has my cholesterol improved since my previous report?"},
     ).json()
@@ -275,29 +275,29 @@ def test_chat_kidney_question_compares_both_sources(monkeypatch):
         "IMPRESSION\nWithin the printed reference range.",
     ])
     uploaded = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers=headers,
         files={"file": ("kidney.pdf", BytesIO(pdf), "application/pdf")},
     )
     assert uploaded.status_code == 200
     document_id = uploaded.json()["document_id"]
     for _ in range(25):
-        row = client.get(f"/api/v1/documents/{document_id}", headers=headers).json()
+        row = client.get(f"/api/documents/{document_id}", headers=headers).json()
         if row.get("extraction_status") == "completed":
             break
     else:
         raise AssertionError(row.get("extraction_status"))
-    other = client.get(f"/api/v1/documents/{document_id}", headers={"X-Cura-User-Id": "eval-user-iron"})
+    other = client.get(f"/api/documents/{document_id}", headers={"X-Cura-User-Id": "eval-user-iron"})
     assert other.status_code == 404
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=headers,
         json={"message": "Has my kidney function improved?", "document_ids": [document_id]},
     ).json()
     answer = body["answer"]
     assert "1.06" in answer and "0.9" in answer
     assert "not a clinical judgment" in answer.lower()
-    assert client.delete(f"/api/v1/documents/{document_id}", headers=headers).status_code == 204
+    assert client.delete(f"/api/documents/{document_id}", headers=headers).status_code == 204
     assert "supershyft" in answer.lower()
 
 

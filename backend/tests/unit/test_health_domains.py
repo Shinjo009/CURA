@@ -58,7 +58,7 @@ def test_thyroid_related_results_retrieve_panel():
         assert {"tsh", "t4"} <= keys or {"tsh", "t3"} <= keys
         low = " ".join(keys).lower()
         assert "thyroid is not available" not in low
-        body = client.post("/api/v1/chat", headers=H, json={"message": message}).json()
+        body = client.post("/api/chat", headers=H, json={"message": message}).json()
         answer = body["answer"].lower()
         assert "thyroid is not available" not in answer
         assert "tsh" in answer or "2.1" in body["answer"] or "t3" in answer or "t4" in answer
@@ -75,7 +75,7 @@ def test_kidney_markers_expand_and_interpret():
         keys = {m.key for m in ctx.markers}
         assert "creatinine" in keys
         assert "egfr" in keys
-        body = client.post("/api/v1/chat", headers=H, json={"message": message}).json()
+        body = client.post("/api/chat", headers=H, json={"message": message}).json()
         assert "that marker is not available" not in body["answer"].lower()
         assert "0.92" in body["answer"] or "creatinine" in body["answer"].lower()
 
@@ -89,7 +89,7 @@ def test_abnormalities_use_selector_not_a_diagnosis_handler():
         flags = {getattr(m.flag, "value", m.flag) for m in ctx.markers}
         assert flags <= {"high", "low", "critical"} or not ctx.markers
         assert any(m.key in {"ldl", "triglycerides", "vitamin_d", "vitamin_b12", "fasting_blood_glucose"} for m in ctx.markers)
-        body = client.post("/api/v1/chat", headers=H, json={"message": message}).json()
+        body = client.post("/api/chat", headers=H, json={"message": message}).json()
         assert body["meta"].get("status") != "safety_block"
         assert "diagnosis_request" not in (body["meta"].get("safety_flags") or [])
 
@@ -99,7 +99,7 @@ def test_high_selector_is_not_a_diagnosis():
         plan = build_query_plan(message)
         assert "HIGH" in plan.selectors
         assert plan.needs_blood
-        body = client.post("/api/v1/chat", headers=H, json={"message": message}).json()
+        body = client.post("/api/chat", headers=H, json={"message": message}).json()
         assert body["meta"].get("status") != "safety_block"
         assert "ldl" in body["answer"].lower() or "138" in body["answer"] or "high" in body["answer"].lower()
 
@@ -132,7 +132,7 @@ def test_b12_explanation_reaches_reasoner(monkeypatch):
         plan = build_query_plan(message)
         assert "vitamin_b12" in plan.requested_metrics
         assert plan_needs_reasoning(plan)
-        body = client.post("/api/v1/chat", headers=H, json={"message": message}).json()
+        body = client.post("/api/chat", headers=H, json={"message": message}).json()
         assert "154" in body["answer"] or "b12" in body["answer"].lower()
         assert calls or body["meta"].get("llm_called") is True
 
@@ -145,7 +145,7 @@ def test_complete_health_is_global_scope():
 
 
 def test_missing_ferritin_does_not_dump_report():
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What is my ferritin?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What is my ferritin?"}).json()
     low = body["answer"].lower()
     assert "ferritin" in low
     assert "138" not in body["answer"]
@@ -156,7 +156,7 @@ def test_missing_ferritin_does_not_dump_report():
 def test_what_does_thyroid_do_is_general():
     plan = build_query_plan("What does thyroid do?")
     assert not plan.needs_personal_data
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What does thyroid do?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What does thyroid do?"}).json()
     assert body["meta"].get("supershyft_called") is not True
     assert "12.6" not in body["answer"]
 

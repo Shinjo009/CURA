@@ -33,7 +33,7 @@ def test_jev_lab_lookup_is_repaired_to_report_level_when_no_marker_was_requested
 
 
 def test_latest_report_chat_never_returns_missing_marker_copy():
-    body = client.post("/api/v1/chat", headers=H, json={"message": "Show me my latest blood report"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "Show me my latest blood report"}).json()
     answer = (body.get("answer") or "").lower()
     assert "that marker is not available" not in answer
     assert "that biomarker is not available" not in answer
@@ -42,7 +42,7 @@ def test_latest_report_chat_never_returns_missing_marker_copy():
 
 
 def test_latest_report_has_goal_aligned_followups_and_no_ambiguous_marker_chip():
-    body = client.post("/api/v1/chat", headers=H, json={"message": "Show me my latest blood report"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "Show me my latest blood report"}).json()
     texts = [item.get("text", "") for item in body.get("follow_ups") or []]
     lowered = [text.lower() for text in texts]
     assert any("show all results" in text for text in lowered)

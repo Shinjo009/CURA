@@ -29,7 +29,7 @@ def _names(body) -> list[str]:
 
 
 def test_ldl_present_returns_value_and_blood_report_source():
-    body = client.post("/api/v1/chat", headers=H1, json={"message": "What is my LDL?"}).json()
+    body = client.post("/api/chat", headers=H1, json={"message": "What is my LDL?"}).json()
     assert "138" in body["answer"] or "142" in body["answer"]
     assert "not found" not in body["answer"].lower()
     assert "dyslipidemia" not in body["answer"].lower()
@@ -54,16 +54,16 @@ def test_present_lab_lookup_uses_the_model_when_enabled(monkeypatch):
 
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete_structured", complete_structured)
     for message in ("What is my LDL?", "What is my HbA1c?"):
-        body = client.post("/api/v1/chat", headers=H1, json={"message": message}).json()
+        body = client.post("/api/chat", headers=H1, json={"message": message}).json()
         assert body["meta"]["llm_called"] is True
-    missing = client.post("/api/v1/chat", headers=H1, json={"message": "What is my hemoglobin level?"}).json()
+    missing = client.post("/api/chat", headers=H1, json={"message": "What is my hemoglobin level?"}).json()
     assert missing["meta"]["llm_called"] is False
     assert missing["meta"]["llm_mode"] == "structured_blood"
     assert len(calls) == 2
 
 
 def test_hba1c_present_returns_value_and_blood_report_source():
-    body = client.post("/api/v1/chat", headers=H1, json={"message": "What is my HbA1c?"}).json()
+    body = client.post("/api/chat", headers=H1, json={"message": "What is my HbA1c?"}).json()
     assert "5.5" in body["answer"] or "5.4" in body["answer"]
     assert "not found" not in body["answer"].lower()
     assert _names(body) == ["Blood Report"]
@@ -72,7 +72,7 @@ def test_hba1c_present_returns_value_and_blood_report_source():
 
 
 def test_ferritin_absent_from_existing_blood_report():
-    body = client.post("/api/v1/chat", headers=H1, json={"message": "What is my ferritin?"}).json()
+    body = client.post("/api/chat", headers=H1, json={"message": "What is my ferritin?"}).json()
     answer = body["answer"].lower()
     assert "ferritin" in answer
     assert "not available" in answer or "not present" in answer
@@ -101,14 +101,14 @@ def test_chat_ldl_from_blood_bookings(monkeypatch):
     set_registry(None)
     try:
         body = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "2"},
             json={"message": "What is my LDL?"},
         ).json()
         assert "94.92" in body["answer"]
         assert "Blood Report" in _names(body)
         hba1c = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "2"},
             json={"message": "What is my HbA1c?"},
         ).json()
@@ -163,7 +163,7 @@ def test_no_blood_report_does_not_claim_blood_source(monkeypatch):
     try:
         for message in ("What is my LDL?", "What is my HbA1c?"):
             body = client.post(
-                "/api/v1/chat",
+                "/api/chat",
                 headers={"X-Cura-User-Id": "2"},
                 json={"message": message},
             ).json()
@@ -208,7 +208,7 @@ def test_blood_report_without_ldl_says_not_present(monkeypatch):
     set_registry(None)
     try:
         body = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "2"},
             json={"message": "What is my LDL?"},
         ).json()
@@ -216,7 +216,7 @@ def test_blood_report_without_ldl_says_not_present(monkeypatch):
         assert "55" not in body["answer"]
         assert "Blood Report" not in _names(body)
         hba1c = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "2"},
             json={"message": "What is my HbA1c?"},
         ).json()

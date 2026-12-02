@@ -90,7 +90,7 @@ def test_pattern_paraphrases_retrieve_all_measured_entities():
         derived = {(row.fact or "").lower() for row in ctx.derived}
         assert "mentzer" in stated or "mentzer" in derived
         assert all((row.fact_type.value if hasattr(row.fact_type, "value") else row.fact_type) != "MEASURED_DATA" for row in ctx.user_stated)
-        body = client.post("/api/v1/chat", headers=IRON, json={"message": message}).json()
+        body = client.post("/api/chat", headers=IRON, json={"message": message}).json()
         low = body["answer"].lower()
         assert "10.5" in body["answer"]
         assert "72" in body["answer"]
@@ -110,7 +110,7 @@ def test_metabolic_cluster_does_not_collapse_to_one_marker():
         for code in ("hba1c", "triglycerides", "hdl"):
             assert code in keys or code in missing
         assert "fasting_blood_glucose" in keys or "glucose" in keys or "glucose" in missing or "fasting_blood_glucose" in missing
-        body = client.post("/api/v1/chat", headers=IRON, json={"message": message}).json()
+        body = client.post("/api/chat", headers=IRON, json={"message": message}).json()
         low = body["answer"].lower()
         assert "5.3" in body["answer"] or "hba1c" in low
         assert "triglyceride" in low or "82.9" in body["answer"] or "80" in body["answer"]
@@ -128,7 +128,7 @@ def test_broad_review_uses_multiple_sources_and_discloses_gaps():
     )
     assert ctx.markers
     assert ctx.comparisons or plan.history or ctx.bio_ai_risks
-    body = client.post("/api/v1/chat", headers=IRON, json={"message": message}).json()
+    body = client.post("/api/chat", headers=IRON, json={"message": message}).json()
     meta = body["meta"]
     outcomes = {row["source"]: row["status"] for row in meta.get("source_outcomes") or []}
     assert meta.get("supershyft_called") is True
@@ -150,7 +150,7 @@ def test_lookup_only_single_marker_uses_the_model(monkeypatch):
         return LLMStructuredOutput(answer="Your hemoglobin is 10.5 g/dL.")
 
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete_structured", complete_structured)
-    body = client.post("/api/v1/chat", headers=IRON, json={"message": "What is my hemoglobin level?"}).json()
+    body = client.post("/api/chat", headers=IRON, json={"message": "What is my hemoglobin level?"}).json()
     assert calls == ["hit"]
     assert "10.5" in body["answer"]
     assert body["meta"]["llm_called"] is True

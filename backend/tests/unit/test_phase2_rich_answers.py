@@ -18,7 +18,7 @@ USER = {"X-Cura-User-Id": "demo-user-001"}
 
 
 def _stream(message: str, headers=USER, **extra) -> list[tuple[str, dict]]:
-    res = client.post("/api/v1/chat/stream", headers=headers, json={"message": message, **extra})
+    res = client.post("/api/chat/stream", headers=headers, json={"message": message, **extra})
     assert res.status_code == 200
     events = []
     for frame in res.text.split("\n\n"):
@@ -52,7 +52,7 @@ def test_general_and_broad_questions_get_no_preview(message):
 
 def test_trusted_facts_carry_numeric_reference_bounds():
     # The trusted value, unit, range, date and source travel in experience.key_facts, not in the legacy findings list.
-    chat = client.post("/api/v1/chat", headers=USER, json={"message": "What is my LDL?"}).json()
+    chat = client.post("/api/chat", headers=USER, json={"message": "What is my LDL?"}).json()
     findings = (chat.get("experience") or {}).get("key_facts") or []
     ldl = next(item for item in findings if item.get("canonical_key") == "ldl")
     assert ldl["unit"] and ldl["source_date"] and ldl["source_id"]
@@ -69,7 +69,7 @@ def storage_dir(tmp_path, monkeypatch):
 
 def _upload(lines_per_page, user="user-pages"):
     res = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": user},
         files={"file": ("labs.pdf", io.BytesIO(make_text_pdf(lines_per_page)), "application/pdf")},
     )
@@ -80,26 +80,26 @@ def _upload(lines_per_page, user="user-pages"):
 def test_document_page_returns_the_text_that_evidence_excerpts_quote(storage_dir):
     did = _upload([["Lab Report", "LDL Cholesterol 142 mg/dL (ref < 100)"], ["HbA1c 5.6 % (ref 4.0-5.6)"]])
     headers = {"X-Cura-User-Id": "user-pages"}
-    page2 = client.get(f"/api/v1/documents/{did}/pages/2", headers=headers)
+    page2 = client.get(f"/api/documents/{did}/pages/2", headers=headers)
     assert page2.status_code == 200
     body = page2.json()
     assert body["page"] == 2 and body["page_count"] == 2 and body["filename"] == "labs.pdf"
     assert body["approximate"] is False
 
     chat = client.post(
-        "/api/v1/chat", headers=headers, json={"message": "What is my HbA1c?", "document_ids": [did]}
+        "/api/chat", headers=headers, json={"message": "What is my HbA1c?", "document_ids": [did]}
     ).json()
     evidence = next(item for item in chat["evidence"] if item.get("document_id") == did)
     assert evidence["page_start"] == 2
-    page_lines = client.get(f"/api/v1/documents/{did}/pages/{evidence['page_start']}", headers=headers).json()["text"]
+    page_lines = client.get(f"/api/documents/{did}/pages/{evidence['page_start']}", headers=headers).json()["text"]
     assert evidence["excerpt"] in page_lines.splitlines()
 
 
 def test_document_page_is_owner_only_and_bounded(storage_dir):
     did = _upload([["LDL Cholesterol 142 mg/dL"]])
-    assert client.get(f"/api/v1/documents/{did}/pages/1", headers={"X-Cura-User-Id": "someone-else"}).status_code == 404
-    assert client.get(f"/api/v1/documents/{did}/pages/2", headers={"X-Cura-User-Id": "user-pages"}).status_code == 404
-    assert client.get(f"/api/v1/documents/{did}/pages/0", headers={"X-Cura-User-Id": "user-pages"}).status_code == 404
+    assert client.get(f"/api/documents/{did}/pages/1", headers={"X-Cura-User-Id": "someone-else"}).status_code == 404
+    assert client.get(f"/api/documents/{did}/pages/2", headers={"X-Cura-User-Id": "user-pages"}).status_code == 404
+    assert client.get(f"/api/documents/{did}/pages/0", headers={"X-Cura-User-Id": "user-pages"}).status_code == 404
 
 
 def test_standard_personal_turn_streams_validated_experience_blocks_before_complete():

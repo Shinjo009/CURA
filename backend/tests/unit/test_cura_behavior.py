@@ -35,7 +35,7 @@ USER = AuthenticatedPrincipal(subject_id="eval-user-metabolic")
 
 
 def _chat(message: str, headers=MET, **extra) -> dict:
-    return client.post("/api/v1/chat", headers=headers, json={"message": message, **extra}).json()
+    return client.post("/api/chat", headers=headers, json={"message": message, **extra}).json()
 
 
 def _evidence(message: str, conversation_markers: list[str] | None = None, turn: str | None = None):

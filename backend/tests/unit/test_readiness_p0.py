@@ -75,36 +75,36 @@ def test_supershyft_sessions_are_read_only_with_statement_timeout():
 def test_chat_requires_consent_when_enforced(monkeypatch):
     monkeypatch.setattr(settings, "consent_required", True)
     headers = {"X-Cura-User-Id": f"consent-user-{uuid.uuid4().hex[:8]}"}
-    blocked = client.post("/api/v1/chat", headers=headers, json={"message": "what is HbA1c"})
+    blocked = client.post("/api/chat", headers=headers, json={"message": "what is HbA1c"})
     assert blocked.status_code == 403
     assert blocked.json()["error"]["code"] == "CONSENT_REQUIRED"
 
-    notice = client.get("/api/v1/consent", headers=headers).json()
+    notice = client.get("/api/consent", headers=headers).json()
     assert notice["accepted"] is False and notice["notice"]
-    stale = client.post("/api/v1/consent", headers=headers, json={"version": "old", "accepted": True})
+    stale = client.post("/api/consent", headers=headers, json={"version": "old", "accepted": True})
     assert stale.status_code == 409
     accepted = client.post(
-        "/api/v1/consent", headers=headers, json={"version": notice["version"], "accepted": True}
+        "/api/consent", headers=headers, json={"version": notice["version"], "accepted": True}
     ).json()
     assert accepted["accepted"] is True
-    assert client.post("/api/v1/chat", headers=headers, json={"message": "what is HbA1c"}).status_code == 200
+    assert client.post("/api/chat", headers=headers, json={"message": "what is HbA1c"}).status_code == 200
 
 
 def test_public_meta_hides_model_cost_and_routing(monkeypatch):
     monkeypatch.setattr(settings, "public_meta_only", True)
-    meta = client.post("/api/v1/chat", headers=H, json={"message": "what is HbA1c"}).json()["meta"]
+    meta = client.post("/api/chat", headers=H, json={"message": "what is HbA1c"}).json()["meta"]
     for hidden in ("model", "provider", "estimated_cost_usd", "input_tokens", "jev_intent", "answer_model_tier", "debug"):
         assert meta.get(hidden) in (None, False, [], 0), hidden
     assert meta["request_id"]
 
 
 def test_emergency_reply_carries_call_buttons_and_conversation_stays_in_safe_mode():
-    first = client.post("/api/v1/chat", headers=H, json={"message": "my father collapsed and is not waking up"}).json()
+    first = client.post("/api/chat", headers=H, json={"message": "my father collapsed and is not waking up"}).json()
     assert first["meta"]["status"] == "safety_block"
     numbers = {c["number"] for c in first["meta"]["emergency_contacts"]}
     assert {"112", "14416"} <= numbers
     follow = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "what is HbA1c", "conversation_id": first["conversation_id"]},
     ).json()

@@ -36,7 +36,7 @@ H = {"X-Cura-User-Id": "demo-user-001"}
 
 
 def chat(message: str, conversation_id: str | None = None):
-    return client.post("/api/v1/chat", headers=H, json={"message": message, "conversation_id": conversation_id}).json()
+    return client.post("/api/chat", headers=H, json={"message": message, "conversation_id": conversation_id}).json()
 
 
 # ---- tone ----

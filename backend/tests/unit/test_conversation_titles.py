@@ -33,13 +33,13 @@ def test_conversation_title_fallback():
 
 
 def test_chat_persists_useful_title_and_lists_it():
-    res = client.post("/api/v1/chat", headers=H, json={"message": "What is my HbA1c?"})
+    res = client.post("/api/chat", headers=H, json={"message": "What is my HbA1c?"})
     assert res.status_code == 200
     cid = res.json()["conversation_id"]
-    listed = client.get("/api/v1/conversations", headers=H).json()
+    listed = client.get("/api/conversations", headers=H).json()
     row = next(item for item in listed if item["id"] == cid)
     assert row["title"] == "Understanding my HbA1c"
-    stolen = client.get("/api/v1/conversations", headers={"X-Cura-User-Id": "demo-user-002"}).json()
+    stolen = client.get("/api/conversations", headers={"X-Cura-User-Id": "demo-user-002"}).json()
     assert cid not in {item["id"] for item in stolen}
 
 

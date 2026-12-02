@@ -223,7 +223,7 @@ def test_dyslipidemia_uses_selected_report_only():
 
 
 def test_chat_one_report_is_deterministic_score_list():
-    body = client.post("/api/v1/chat", headers=H2, json={"message": "What are my risk scores?"}).json()
+    body = client.post("/api/chat", headers=H2, json={"message": "What are my risk scores?"}).json()
     assert body["meta"]["status"] == "ok"
     assert body["meta"]["llm_mode"] == "structured_bio_ai"
     assert body["meta"]["llm_called"] is False
@@ -248,7 +248,7 @@ def test_chat_same_date_risk_scores_never_hit_llm(monkeypatch):
         )
 
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete_structured", boom)
-    body = client.post("/api/v1/chat", headers=H1, json={"message": "What are my risk scores?"}).json()
+    body = client.post("/api/chat", headers=H1, json={"message": "What are my risk scores?"}).json()
     assert called["structured"] == 0
     assert body["meta"]["llm_called"] is False
     assert body["meta"]["status"] == "ambiguous"
@@ -262,7 +262,7 @@ def test_chat_same_date_risk_scores_never_hit_llm(monkeypatch):
 
 
 def test_chat_same_date_dyslipidemia_does_not_merge():
-    body = client.post("/api/v1/chat", headers=H1, json={"message": "What is my Dyslipidemia score?"}).json()
+    body = client.post("/api/chat", headers=H1, json={"message": "What is my Dyslipidemia score?"}).json()
     assert body["meta"]["status"] == "ambiguous"
     # Each score is shown with its own source label and never merged into one number.
     assert "Bio-AI assessment: Dyslipidemia 40" in body["answer"]
@@ -272,7 +272,7 @@ def test_chat_same_date_dyslipidemia_does_not_merge():
 
 def test_chat_explicit_report_reference_selects_bioai_a():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H1,
         json={"message": "What is my Dyslipidemia score from bioai-a?"},
     ).json()
@@ -284,7 +284,7 @@ def test_chat_explicit_report_reference_selects_bioai_a():
 
 def test_chat_explicit_context_ref_selects_bioai_b():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H1,
         json={
             "message": "What are my risk scores?",
@@ -301,7 +301,7 @@ def test_chat_different_dates_select_latest(monkeypatch):
     registry = _registry_with_bio([EARLIER, LATER])
     set_registry(registry)
     try:
-        body = client.post("/api/v1/chat", headers=H1, json={"message": "What are my risk scores?"}).json()
+        body = client.post("/api/chat", headers=H1, json={"message": "What are my risk scores?"}).json()
         assert body["meta"]["status"] == "ok"
         assert "22" in body["answer"]
         assert "18" in body["answer"]

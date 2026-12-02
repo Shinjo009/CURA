@@ -40,7 +40,7 @@ def reviewed_hba1c(tmp_path, monkeypatch):
 
 
 def _ask(message):
-    return client.post("/api/v1/chat", headers={"X-Cura-User-Id": "def-user"}, json={"message": message}).json()
+    return client.post("/api/chat", headers={"X-Cura-User-Id": "def-user"}, json={"message": message}).json()
 
 
 def test_definition_question_uses_the_model_when_enabled(reviewed_hba1c):

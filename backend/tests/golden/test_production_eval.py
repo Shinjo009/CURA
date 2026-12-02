@@ -17,7 +17,7 @@ client = TestClient(app)
 @pytest.mark.parametrize("case", CASES, ids=lambda row: row["id"])
 def test_production_golden_case(case):
     plan = build_query_plan(case["message"])
-    body = client.post("/api/v1/chat", headers=H, json={"message": case["message"]}).json()
+    body = client.post("/api/chat", headers=H, json={"message": case["message"]}).json()
 
     if case.get("expected_intent"):
         assert body["meta"]["intent"] == case["expected_intent"]

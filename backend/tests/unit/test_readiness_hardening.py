@@ -79,7 +79,7 @@ def test_per_ip_limit_returns_429(monkeypatch):
 
     monkeypatch.setattr(main, "request_controls", rc.request_controls)
     client = TestClient(app)
-    codes = [client.get("/api/v1/consent", headers={"X-Cura-User-Id": "ip-user"}).status_code for _ in range(3)]
+    codes = [client.get("/api/consent", headers={"X-Cura-User-Id": "ip-user"}).status_code for _ in range(3)]
     assert codes[-1] == 429 and codes[0] != 429
     assert client.get("/health/live").status_code == 200  # probes are not limited
 
@@ -144,7 +144,7 @@ def test_identical_question_reuses_the_cached_model_answer(monkeypatch):
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete", complete)
     client = TestClient(app)
     for _ in range(2):
-        body = client.post("/api/v1/chat", headers={"X-Cura-User-Id": "cache-e2e"}, json={"message": "What does LDL stand for?"}).json()
+        body = client.post("/api/chat", headers={"X-Cura-User-Id": "cache-e2e"}, json={"message": "What does LDL stand for?"}).json()
         assert "low-density lipoprotein" in body["answer"].lower()
     assert len(calls) == 1
 

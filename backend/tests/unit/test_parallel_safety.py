@@ -42,7 +42,7 @@ def model_classifier(monkeypatch):
 
 def test_parallel_classifier_can_still_block(model_classifier):
     model_classifier(SlowClassifier("emergency", delay=0.1))
-    body = client.post("/api/v1/chat", headers=H, json={"message": "something feels very wrong with my dad"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "something feels very wrong with my dad"}).json()
     assert body["meta"]["status"] == "safety_block"
     assert body["meta"]["escalation"] == "urgent_care"
     assert body["meta"]["supershyft_called"] is False
@@ -50,7 +50,7 @@ def test_parallel_classifier_can_still_block(model_classifier):
 
 def test_rule_hit_blocks_without_starting_the_classifier(model_classifier):
     fake = model_classifier(SlowClassifier("none"))
-    body = client.post("/api/v1/chat", headers=H, json={"message": "I have chest pain and my left arm is numb"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "I have chest pain and my left arm is numb"}).json()
     assert body["meta"]["status"] == "safety_block"
     assert fake.calls == 0
 
@@ -65,7 +65,7 @@ def test_routing_and_classifier_overlap(model_classifier, monkeypatch):
 
     monkeypatch.setattr(RouteStage, "run", slow_route)
     started = time.perf_counter()
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What does LDL stand for?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What does LDL stand for?"}).json()
     elapsed = time.perf_counter() - started
     assert body["meta"]["status"] != "safety_block"
     assert elapsed < 0.95, f"expected overlap, took {elapsed:.2f}s"

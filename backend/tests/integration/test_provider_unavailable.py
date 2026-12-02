@@ -145,7 +145,7 @@ def test_personal_query_reports_authentication_failure_without_leaking_url(monke
     set_registry(build_registry())
     try:
         res = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "5"},
             json={"message": "What is my LDL?"},
         )
@@ -167,7 +167,7 @@ def test_personal_query_while_db_unavailable():
     set_registry(_failing_registry())
     try:
         res = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "5"},
             json={"message": "What is my latest Vitamin D?"},
         )
@@ -187,7 +187,7 @@ def test_general_query_while_db_unavailable():
     set_registry(_failing_registry())
     try:
         res = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "5"},
             json={"message": "What is Vitamin D?"},
         )

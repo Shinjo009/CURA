@@ -24,7 +24,7 @@ def test_same_question_on_two_pdfs_does_not_reuse_the_other_value(tmp_path, monk
 
     def upload(data, name):
         return client.post(
-            "/api/v1/documents",
+            "/api/documents",
             headers=user,
             files={"file": (name, io.BytesIO(data), "application/pdf")},
         ).json()["document_id"]
@@ -33,12 +33,12 @@ def test_same_question_on_two_pdfs_does_not_reuse_the_other_value(tmp_path, monk
     right = upload(second, "b.pdf")
     question = "What is my LDL in this report?"
     answer_a = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=user,
         json={"message": question, "document_ids": [left]},
     ).json()["answer"]
     answer_b = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=user,
         json={"message": question, "document_ids": [right]},
     ).json()["answer"]
@@ -53,12 +53,12 @@ def test_explicit_pdf_does_not_answer_another_users_copy(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "enable_llm", False)
     data = make_text_pdf(["Lipid Profile LDL cholesterol 118 mg/dL"])
     owner = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": "pdf-owner"},
         files={"file": ("same.pdf", io.BytesIO(data), "application/pdf")},
     ).json()["document_id"]
     denied = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "pdf-other"},
         json={"message": "What is my LDL in this report?", "document_ids": [owner]},
     )
@@ -71,12 +71,12 @@ def test_uploaded_report_without_ldl_is_not_invented(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "enable_llm", False)
     data = make_text_pdf(["Complete blood count hemoglobin 13.2 g/dL"])
     did = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": "pdf-missing"},
         files={"file": ("cbc.pdf", io.BytesIO(data), "application/pdf")},
     ).json()["document_id"]
     answer = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "pdf-missing"},
         json={"message": "What is my LDL in this report?", "document_ids": [did]},
     ).json()["answer"]
@@ -94,7 +94,7 @@ def test_document_list_is_request_scoped_and_user_specific(monkeypatch):
 
     monkeypatch.setattr(DocumentService, "list_for_user", counted)
     reset_request_document_list()
-    client.post("/api/v1/chat", headers={"X-Cura-User-Id": "demo-user-001"}, json={"message": "What is my HbA1c?"})
+    client.post("/api/chat", headers={"X-Cura-User-Id": "demo-user-001"}, json={"message": "What is my HbA1c?"})
     first = calls["n"]
-    client.post("/api/v1/chat", headers={"X-Cura-User-Id": "demo-user-002"}, json={"message": "What is my HbA1c?"})
+    client.post("/api/chat", headers={"X-Cura-User-Id": "demo-user-002"}, json={"message": "What is my HbA1c?"})
     assert calls["n"] > first

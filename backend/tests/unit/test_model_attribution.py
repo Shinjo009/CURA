@@ -10,7 +10,7 @@ from app.main import app
 
 def _chat(message: str, user: str = "demo-user-001", **extra):
     return TestClient(app).post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": user},
         json={"message": message, **extra},
     ).json()
@@ -45,14 +45,14 @@ def test_deterministic_pdf_lookup_records_no_invoked_model(tmp_path, monkeypatch
     client = TestClient(app)
     pdf = make_text_pdf(["Lipid Profile LDL cholesterol 140 mg/dL HDL 45"])
     uploaded = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": "pdf-attr-user"},
         files={"file": ("lipid.pdf", pdf, "application/pdf")},
     )
     assert uploaded.status_code == 200, uploaded.text
     document_id = uploaded.json()["document_id"]
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "pdf-attr-user"},
         json={"message": "What does this report say about my cholesterol?", "document_ids": [document_id]},
     ).json()

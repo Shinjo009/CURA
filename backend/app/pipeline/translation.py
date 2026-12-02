@@ -14,7 +14,7 @@ from collections import Counter
 
 import httpx
 
-from app.core.config import settings
+from app.core.config import provider_chat_url, settings
 from app.pipeline.grounding import to_ascii_digits
 from app.pipeline.safety_messages import detect_safety_language
 
@@ -117,7 +117,7 @@ def translate_answer(answer: str, language: str, client: httpx.Client | None = N
         client = client or httpx.Client(timeout=settings.translation_timeout_seconds)
         try:
             response = client.post(
-                f"{settings.active_llm_base_url()}/chat/completions",
+                provider_chat_url(settings.active_llm_base_url()),
                 headers={"Authorization": f"Bearer {api_key}", "X-Title": settings.openrouter_app_title},
                 json=payload,
                 timeout=settings.translation_timeout_seconds,

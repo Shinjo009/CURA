@@ -142,7 +142,7 @@ def main() -> int:
                 _SIM.update(calls=0, prompt_chars=0)
                 started = time.perf_counter()
                 body = client.post(
-                    "/api/v1/chat", headers={"X-Cura-User-Id": args.user}, json={"message": question}
+                    "/api/chat", headers={"X-Cura-User-Id": args.user}, json={"message": question}
                 ).json()
                 wall = int((time.perf_counter() - started) * 1000)
                 stages = ((body.get("meta") or {}).get("timing") or {}).get("stages") or {}

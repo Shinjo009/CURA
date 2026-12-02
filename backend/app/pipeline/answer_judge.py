@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from app.core.config import settings
+from app.core.config import provider_chat_url, settings
 
 logger = logging.getLogger("cura.safety")
 
@@ -75,7 +75,7 @@ def judge_answer(answer: str, client: httpx.Client | None = None) -> JudgeVerdic
         client = client or httpx.Client(timeout=settings.safety_classifier_timeout_seconds)
         try:
             response = client.post(
-                f"{settings.active_llm_base_url()}/chat/completions",
+                provider_chat_url(settings.active_llm_base_url()),
                 headers={"Authorization": f"Bearer {settings.active_llm_api_key()}", "X-Title": settings.openrouter_app_title},
                 json=payload,
                 timeout=settings.safety_classifier_timeout_seconds,

@@ -101,7 +101,7 @@ OpenRouter is the only inference gateway. **Jev** (`JEV_MODEL`) returns a struct
 ENABLE_LLM=true
 LLM_PROVIDER=openrouter
 OPENROUTER_API_KEY=your-key
-OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+OPENROUTER_BASE_URL=https://openrouter.ai/api
 JEV_ENABLED=true
 JEV_MODEL=typesafe/jev-1.13
 MEDICAL_LLM_MODEL=openai/gpt-4o-mini
@@ -113,7 +113,7 @@ Do not put `OPENROUTER_API_KEY` in the frontend.
 
 ## Voice input (optional)
 
-See [docs/voice.md](docs/voice.md). The microphone sends audio to `POST /api/v1/voice/transcribe`; the **transcript** is then processed by the same `/api/v1/chat` pipeline as typed text.
+See [docs/voice.md](docs/voice.md). The microphone sends audio to `POST /api/voice/transcribe`; the **transcript** is then processed by the same `/api/chat` pipeline as typed text.
 
 ```
 VOICE_ENABLED=false
@@ -148,10 +148,10 @@ Composer: 📎 PDF attach (upload is separate from sending a chat message), then
 
 ## Production controls
 
-- `POST /api/v1/chat` supports `Idempotency-Key`.
-- `POST /api/v1/chat/stream` emits SSE `status`, `token`, and `complete` events.
-- `GET /api/v1/capabilities` exposes only capabilities backed by available data.
-- `GET /api/v1/context/{type}/{id}` validates contextual Ask Cura references.
+- `POST /api/chat` supports `Idempotency-Key`.
+- `POST /api/chat/stream` emits SSE `status`, `token`, and `complete` events.
+- `GET /api/capabilities` exposes only capabilities backed by available data.
+- `GET /api/context/{type}/{id}` validates contextual Ask Cura references.
 - Redis is used for short-term rate limiting/idempotency when configured.
 - Run Cura-owned PostgreSQL migrations with `alembic -c alembic.ini upgrade head`
   from `backend/`. Never use the SuperShyft database URL as `DATABASE_URL`.

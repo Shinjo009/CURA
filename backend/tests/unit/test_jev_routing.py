@@ -40,7 +40,7 @@ def _decision(**updates) -> JevDecision:
 
 
 def test_decisions_endpoint_is_derived_from_existing_openrouter_base():
-    client = JevDecisionsClient(base_url="https://openrouter.ai/api/v1", api_key="test")
+    client = JevDecisionsClient(base_url="https://openrouter.ai/api", api_key="test")
     assert client.endpoint == "https://openrouter.ai/api/alpha/decisions"
 
 

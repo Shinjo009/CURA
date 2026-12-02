@@ -258,23 +258,23 @@ def no_model(monkeypatch):
 
 
 def test_routes_need_auth():
-    assert http.get("/api/v1/me/health-overview").status_code == 401
-    assert http.get("/api/v1/me/health-overview/liver_health").status_code == 401
+    assert http.get("/api/me/health-overview").status_code == 401
+    assert http.get("/api/me/health-overview/liver_health").status_code == 401
 
 
 def test_overview_and_category_routes_agree(no_model):
-    ov = http.get("/api/v1/me/health-overview", headers=AS_DEMO).json()
+    ov = http.get("/api/me/health-overview", headers=AS_DEMO).json()
     assert ov["state"] == "ready" and ov["categories"]
     assert ov["totals"]["blood_within"] == sum(c["measured"]["within_range"] for c in ov["categories"])
     first = ov["categories"][0]
-    detail = http.get(f"/api/v1/me/health-overview/{first['id']}", headers=AS_DEMO).json()
+    detail = http.get(f"/api/me/health-overview/{first['id']}", headers=AS_DEMO).json()
     assert detail["status"] == first["status"] and detail["measured"] == first["measured"]
     assert len(detail["follow_ups"]) <= 4 and len(detail["actions"]) <= 4
 
 
 def test_unknown_category_is_404_and_empty_member_gets_an_empty_overview(no_model):
-    assert http.get("/api/v1/me/health-overview/nope", headers=AS_DEMO).status_code == 404
-    body = http.get("/api/v1/me/health-overview", headers={"X-Cura-User-Id": "no-such-member"}).json()
+    assert http.get("/api/me/health-overview/nope", headers=AS_DEMO).status_code == 404
+    body = http.get("/api/me/health-overview", headers={"X-Cura-User-Id": "no-such-member"}).json()
     assert body["state"] == "no_reports" and body["categories"] == []
 
 

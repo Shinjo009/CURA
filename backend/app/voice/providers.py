@@ -45,8 +45,10 @@ class OpenAICompatibleSTTProvider:
         content_type: str,
         language_hint: str | None = None,
     ) -> TranscriptResult:
+        from app.core.config import provider_audio_url
+
         base = settings.resolved_stt_base_url()
-        url = f"{base}/audio/transcriptions"
+        url = provider_audio_url(base) if "openrouter.ai" in base else f"{base}/audio/transcriptions"
         headers = {}
         key = settings.resolved_stt_api_key()
         if key:

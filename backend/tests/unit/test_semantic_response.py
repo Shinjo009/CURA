@@ -32,7 +32,7 @@ def _model(monkeypatch, **out):
 
 
 def _chat(message):
-    return client.post("/api/v1/chat", headers={"X-Cura-User-Id": USER}, json={"message": message}).json()
+    return client.post("/api/chat", headers={"X-Cura-User-Id": USER}, json={"message": message}).json()
 
 
 def test_model_is_not_asked_for_blocks_or_library_ids(monkeypatch):

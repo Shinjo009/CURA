@@ -20,7 +20,7 @@ def test_bio_ai_report_uses_personal_source_label():
     assert plan.needs_personal_data
     assert plan.needs_supershyft
     assert "bio_ai_report" in plan.data_sources
-    body = client.post("/api/v1/chat", headers=H, json={"message": "Explain my latest Bio-AI report"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "Explain my latest Bio-AI report"}).json()
     names = [s["name"] for s in body["provenance"]["sources"]]
     assert any("bio-ai" in name.lower() or "bio ai" in name.lower() for name in names)
     assert "supershyft" not in " ".join(names).lower()
@@ -31,7 +31,7 @@ def test_latest_hba1c_uses_blood_report_source():
     plan = build_query_plan("What was my latest HbA1c?")
     assert plan.needs_personal_data
     assert plan.needs_blood
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What was my latest HbA1c?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What was my latest HbA1c?"}).json()
     names = [s["name"] for s in body["provenance"]["sources"]]
     assert any("blood report" in name.lower() for name in names)
 
@@ -51,7 +51,7 @@ def test_hypertension_general_uses_retrieved_who():
     passages = chat_passages("What is hypertension?", ["hypertension"])
     assert passages
     assert "WHO" not in " ".join(passages)
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What is hypertension?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What is hypertension?"}).json()
     assert body["meta"]["supershyft_called"] is False
     names = [s["name"] for s in body["provenance"]["sources"]]
     assert "Blood Report" not in names
@@ -60,7 +60,7 @@ def test_hypertension_general_uses_retrieved_who():
 
 def test_explicit_general_only_request_never_calls_supershyft():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "Explain heart health without using my reports."},
     ).json()
@@ -83,7 +83,7 @@ def test_hyperthyroidism_symptoms_use_retrieved_evidence():
     assert plan.medical_evidence_required
     passages = chat_passages("What are the symptoms of hyperthyroidism?", ["hyperthyroidism"])
     assert passages
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What are the symptoms of hyperthyroidism?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What are the symptoms of hyperthyroidism?"}).json()
     assert body["meta"]["supershyft_called"] is False
     names = [s["name"] for s in body["provenance"]["sources"]]
     assert "Blood Report" not in names
@@ -98,7 +98,7 @@ def test_if_my_thyroid_is_high_does_not_query_supershyft():
     assert plan.personal_data_required is False
     assert plan.needs_supershyft is False
     assert plan.medical_evidence_required is True
-    body = client.post("/api/v1/chat", headers=H, json={"message": msg}).json()
+    body = client.post("/api/chat", headers=H, json={"message": msg}).json()
     assert body["meta"]["supershyft_called"] is False
     assert body["meta"]["ihr_queried"] in {False, None}
     assert body["meta"]["supershyft_called"] is False
@@ -110,7 +110,7 @@ def test_based_on_thyroid_report_is_personal_and_may_add_medical():
     plan = build_query_plan(msg)
     assert plan.needs_personal_data
     assert plan.medical_evidence_required
-    body = client.post("/api/v1/chat", headers=H, json={"message": msg}).json()
+    body = client.post("/api/chat", headers=H, json={"message": msg}).json()
     names = [s["name"] for s in body["provenance"]["sources"]]
     assert any("blood report" in name.lower() for name in names)
     assert "supershyft" not in names
@@ -180,7 +180,7 @@ def test_hba1c_foods_does_not_present_index_text_as_an_answer_when_llm_unavailab
 
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete", boom)
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What foods are commonly discussed in relation to HbA1c?"},
     ).json()
@@ -205,7 +205,7 @@ def test_vitamin_d_does_not_present_index_text_as_an_answer_when_llm_unavailable
 
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete", boom)
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What does Vitamin D do in the body?"},
     ).json()
@@ -219,10 +219,10 @@ def test_lifestyle_hba1c_follow_up_stays_general(monkeypatch):
     from app.core.config import settings
 
     monkeypatch.setattr(settings, "enable_llm", False)
-    first = client.post("/api/v1/chat", headers=H, json={"message": "What is my latest HbA1c?"}).json()
+    first = client.post("/api/chat", headers=H, json={"message": "What is my latest HbA1c?"}).json()
     cid = first["conversation_id"]
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"conversation_id": cid, "message": "How can lifestyle affect HbA1c?"},
     ).json()

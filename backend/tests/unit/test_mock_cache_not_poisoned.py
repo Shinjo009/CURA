@@ -12,7 +12,7 @@ client = TestClient(app)
 
 
 def _ask(message):
-    return client.post("/api/v1/chat", headers=H, json={"message": message}).json()["answer"]
+    return client.post("/api/chat", headers=H, json={"message": message}).json()["answer"]
 
 
 def test_an_earlier_question_does_not_hide_a_later_marker():

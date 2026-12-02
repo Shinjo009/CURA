@@ -298,11 +298,11 @@ class JevDecisionsClient:
 
     @property
     def endpoint(self) -> str:
-        base = self.base_url
-        if base.endswith("/api/v1"):
-            return f"{base[:-3]}/alpha/decisions"
+        from app.core.config import provider_root
+
+        base = provider_root(self.base_url)
         if base.endswith("/v1"):
-            return f"{base[:-3]}/alpha/decisions"
+            base = base[:-3]
         if base.endswith("/api"):
             return f"{base}/alpha/decisions"
         return f"{base}/api/alpha/decisions"

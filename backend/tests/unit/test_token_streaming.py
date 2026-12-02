@@ -44,7 +44,7 @@ def streaming(monkeypatch):
 def _events(message: str) -> list[tuple[str, dict]]:
     out = []
     with TestClient(app).stream(
-        "POST", "/api/v1/chat/stream", headers={"X-Cura-User-Id": "stream-user"}, json={"message": message}
+        "POST", "/api/chat/stream", headers={"X-Cura-User-Id": "stream-user"}, json={"message": message}
     ) as res:
         event = None
         for line in res.iter_lines():

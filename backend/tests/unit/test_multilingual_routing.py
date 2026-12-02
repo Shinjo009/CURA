@@ -78,7 +78,7 @@ def test_english_normalization_is_untouched():
 def _conversation(turns):
     cid, answers = None, []
     for message in turns:
-        body = client.post("/api/v1/chat", headers=H, json={"message": message, "conversation_id": cid}).json()
+        body = client.post("/api/chat", headers=H, json={"message": message, "conversation_id": cid}).json()
         cid = body["conversation_id"]
         answers.append(body)
     return answers

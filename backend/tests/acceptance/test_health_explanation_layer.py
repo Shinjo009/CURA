@@ -121,7 +121,7 @@ _A = {"X-Cura-User-Id": "demo-user-001"}
 
 
 def test_overview_carries_versions_and_limitations():
-    r = _client.get("/api/v1/health-explanation/overview", headers=_A)
+    r = _client.get("/api/health-explanation/overview", headers=_A)
     assert r.status_code == 200
     body = r.json()
     assert set(body["versions"]) == {"categories", "relationships", "actions", "wording"}
@@ -129,35 +129,35 @@ def test_overview_carries_versions_and_limitations():
 
 
 def test_refresh_returns_the_same_shape_and_category_and_finding_endpoints_work():
-    ov = _client.post("/api/v1/health-explanation/refresh", headers=_A).json()
+    ov = _client.post("/api/health-explanation/refresh", headers=_A).json()
     assert ov["available"] in (True, False)
     if not ov["available"]:
         return
     cid = ov["categories"][0]["id"]
-    detail = _client.get(f"/api/v1/health-explanation/categories/{cid}", headers=_A).json()
+    detail = _client.get(f"/api/health-explanation/categories/{cid}", headers=_A).json()
     assert detail["story"]["understand_body"]
-    ui_detail = _client.get(f"/api/v1/me/health-overview/{cid}", headers=_A).json()
+    ui_detail = _client.get(f"/api/me/health-overview/{cid}", headers=_A).json()
     assert ui_detail["story"] == detail["story"]
     fid = detail["findings"][0]["id"]
-    f = _client.get(f"/api/v1/health-explanation/findings/{fid}", headers=_A).json()
+    f = _client.get(f"/api/health-explanation/findings/{fid}", headers=_A).json()
     assert f["id"] == fid and f["data_quality"] in {"verified", "reference_unavailable", "unavailable"}
 
 
 def test_unknown_category_and_finding_are_404_and_there_is_no_member_id_in_any_path():
-    assert _client.get("/api/v1/health-explanation/categories/nope", headers=_A).status_code == 404
-    assert _client.get("/api/v1/health-explanation/findings/nope", headers=_A).status_code == 404
+    assert _client.get("/api/health-explanation/categories/nope", headers=_A).status_code == 404
+    assert _client.get("/api/health-explanation/findings/nope", headers=_A).status_code == 404
     paths = [p for p in app.openapi()["paths"] if "health-explanation" in p]
     assert paths and not any("user" in p or "subject" in p or "member" in p for p in paths)
 
 
 def test_one_members_finding_id_is_not_served_to_another_member():
-    ov = _client.get("/api/v1/health-explanation/overview", headers=_A).json()
+    ov = _client.get("/api/health-explanation/overview", headers=_A).json()
     if not ov["available"]:
         return
     cid = ov["categories"][0]["id"]
-    fid = _client.get(f"/api/v1/health-explanation/categories/{cid}", headers=_A).json()["findings"][0]["id"]
-    other = _client.get(f"/api/v1/health-explanation/findings/{fid}", headers={"X-Cura-User-Id": "no-such-member-999"})
-    mine = _client.get(f"/api/v1/health-explanation/findings/{fid}", headers=_A)
+    fid = _client.get(f"/api/health-explanation/categories/{cid}", headers=_A).json()["findings"][0]["id"]
+    other = _client.get(f"/api/health-explanation/findings/{fid}", headers={"X-Cura-User-Id": "no-such-member-999"})
+    mine = _client.get(f"/api/health-explanation/findings/{fid}", headers=_A)
     assert mine.status_code == 200
     # Another member either gets nothing or their own data. Never the first member's finding.
     assert other.status_code != 200 or other.json() != mine.json()

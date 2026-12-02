@@ -7,7 +7,7 @@ H = {"X-Cura-User-Id": "demo-user-001"}
 
 
 def chat(message: str, conversation_id: str | None = None):
-    return client.post("/api/v1/chat", headers=H, json={"message": message, "conversation_id": conversation_id})
+    return client.post("/api/chat", headers=H, json={"message": message, "conversation_id": conversation_id})
 
 
 def test_latest_vitamin_d():
@@ -115,7 +115,7 @@ def test_follow_up_that():
 def test_cross_user_isolation():
     a = chat("What is my latest Vitamin D?").json()
     other = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "demo-user-002"},
         json={"message": "What is my latest Vitamin D?"},
     ).json()
@@ -123,8 +123,8 @@ def test_cross_user_isolation():
     assert "42.0" in other["answer"]
     assert "42.0" not in a["answer"]
     assert "12.6" not in other["answer"]
-    listed = client.get("/api/v1/conversations", headers={"X-Cura-User-Id": "demo-user-002"})
+    listed = client.get("/api/conversations", headers={"X-Cura-User-Id": "demo-user-002"})
     ids = {row["id"] for row in listed.json()}
     assert a["conversation_id"] not in ids
-    stolen = client.get(f"/api/v1/conversations/{a['conversation_id']}", headers={"X-Cura-User-Id": "demo-user-002"})
+    stolen = client.get(f"/api/conversations/{a['conversation_id']}", headers={"X-Cura-User-Id": "demo-user-002"})
     assert stolen.status_code == 404

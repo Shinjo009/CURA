@@ -26,7 +26,7 @@ def test_sanitize_strips_internal_report_ids():
 def test_list_only_is_result_list_without_interpretation():
     plan = build_query_plan("List only my latest thyroid-related results.")
     assert plan.response_mode == "RESULT_LIST" or plan.operations == ["RETRIEVE"] or "INTERPRET" not in (plan.operations or [])
-    body = client.post("/api/v1/chat", headers=H, json={"message": "List only my latest thyroid-related results."}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "List only my latest thyroid-related results."}).json()
     pres = body.get("presentation") or {}
     assert pres.get("mode") in {"RESULT_LIST", "DOMAIN_SUMMARY", "SINGLE_VALUE"}
     assert not pres.get("interpretation")
@@ -36,7 +36,7 @@ def test_list_only_is_result_list_without_interpretation():
 
 
 def test_internal_ids_hidden_from_answers_but_kept_in_evidence():
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What is my latest Vitamin D?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What is my latest Vitamin D?"}).json()
     assert "12.6" in body["answer"]
     assert "blood-002" not in body["answer"]
     assert "blood-2" not in body["answer"].lower()
@@ -63,7 +63,7 @@ def test_domain_query_displays_primary_entities_not_reasoning_context():
     assert "bmi" not in (plan.display_entities or [])
     ctx = ContextBuilder(build_registry()).build(AuthenticatedPrincipal(subject_id="demo-user-001"), plan)
     keys = {m.key for m in ctx.markers}
-    body = client.post("/api/v1/chat", headers=H, json={"message": "How is my liver?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "How is my liver?"}).json()
     pres = body["presentation"]
     labels = " ".join(item["label"].lower() for item in pres.get("findings") or [])
     answer = body["answer"].lower()
@@ -83,13 +83,13 @@ def test_meaning_request_uses_interpretation_mode():
         "My B12 is high. What could explain it?",
     )
     assert mode.value == "INTERPRETATION"
-    body = client.post("/api/v1/chat", headers=H, json={"message": "My B12 is high. What could explain it?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "My B12 is high. What could explain it?"}).json()
     assert body["presentation"]["mode"] == "INTERPRETATION"
     assert body["presentation"].get("interpretation") or "b12" in body["answer"].lower()
 
 
 def test_simple_lookup_stays_concise():
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What is my TSH?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What is my TSH?"}).json()
     assert body["presentation"]["mode"] == "SINGLE_VALUE"
     assert "this is not a diagnosis" not in body["answer"].lower()
     assert len(body["answer"]) < 400
@@ -98,14 +98,14 @@ def test_simple_lookup_stays_concise():
 def test_high_selector_is_result_list():
     plan = build_query_plan("What markers are high?")
     assert plan.response_mode == "RESULT_LIST" or "HIGH" in plan.selectors
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What markers are high?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What markers are high?"}).json()
     assert body["presentation"]["mode"] in {"RESULT_LIST", "DOMAIN_SUMMARY"}
     assert "diagnos" not in body["answer"].lower()
     assert body["presentation"].get("interpretation") in {None, ""}
 
 
 def test_complex_review_is_structured_overview():
-    body = client.post("/api/v1/chat", headers=H, json={"message": "Review my complete health."}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "Review my complete health."}).json()
     pres = body["presentation"]
     assert pres["mode"] == "HEALTH_OVERVIEW"
     assert pres.get("summary_style") == "NARRATIVE_HEALTH_SUMMARY"

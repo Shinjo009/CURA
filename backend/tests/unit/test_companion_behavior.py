@@ -61,7 +61,7 @@ def plain(monkeypatch):
 
 
 def _chat(message, **extra):
-    return client.post("/api/v1/chat", headers=H, json={"message": message, **extra}).json()
+    return client.post("/api/chat", headers=H, json={"message": message, **extra}).json()
 
 
 def _evidence(message, conversation=None):

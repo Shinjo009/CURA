@@ -15,7 +15,7 @@ from typing import Protocol
 
 import httpx
 
-from app.core.config import settings
+from app.core.config import provider_chat_url, settings
 
 logger = logging.getLogger("cura.safety")
 
@@ -133,7 +133,7 @@ class LLMSafetyClassifier:
             client = self._client or httpx.Client(timeout=self.timeout)
             try:
                 response = client.post(
-                    f"{settings.active_llm_base_url()}/chat/completions",
+                    provider_chat_url(settings.active_llm_base_url()),
                     headers={"Authorization": f"Bearer {api_key}", "X-Title": settings.openrouter_app_title},
                     json=payload,
                     timeout=self.timeout,

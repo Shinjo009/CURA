@@ -27,7 +27,7 @@ def _request(monkeypatch, user: str, question: str) -> str:
     monkeypatch.setattr(settings, "enable_llm", True)
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete_structured", fake)
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete", fake)
-    client.post("/api/v1/chat", headers={"X-Cura-User-Id": user}, json={"message": question})
+    client.post("/api/chat", headers={"X-Cura-User-Id": user}, json={"message": question})
     assert seen, "no model request was assembled"
     return "\n".join(m.get("content", "") for m in seen[-1] if isinstance(m, dict))
 

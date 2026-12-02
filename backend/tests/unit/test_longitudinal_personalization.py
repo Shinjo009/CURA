@@ -165,7 +165,7 @@ def test_goal_aware_energy_focus_uses_iron_pattern():
 
 def test_chat_goal_energy_mentions_iron_not_generic_exercise():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=IRON,
         json={"message": "My goal is improving energy. What should I focus on?"},
     ).json()
@@ -176,7 +176,7 @@ def test_chat_goal_energy_mentions_iron_not_generic_exercise():
 
 def test_chat_what_changed_is_compact():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=DEMO,
         json={"message": "What changed since last time?"},
     ).json()
@@ -187,7 +187,7 @@ def test_chat_what_changed_is_compact():
 
 def test_chat_quiet_stable_does_not_invent_action():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=DEMO2,
         json={"message": "Everything looks stable. Do I need to change anything?"},
     ).json()
@@ -198,7 +198,7 @@ def test_chat_quiet_stable_does_not_invent_action():
 
 def test_chat_clinician_questions():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=IRON,
         json={"message": "What should I ask my doctor about?"},
     ).json()
@@ -210,7 +210,7 @@ def test_chat_clinician_questions():
 
 def test_chat_recent_illness_is_context_not_diagnosis():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=DEMO,
         json={"message": "I was sick when I took this test. Does that matter?"},
     ).json()
@@ -221,7 +221,7 @@ def test_chat_recent_illness_is_context_not_diagnosis():
 
 def test_chat_supplement_context():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=DEMO,
         json={"message": "I started B12 supplements recently. Does that affect how you interpret this?"},
     ).json()
@@ -259,7 +259,7 @@ def test_assess_goal_progress_operation():
 
 
 def test_snapshot_includes_health_journey():
-    body = client.get("/api/v1/health-snapshot", headers=DEMO).json()
+    body = client.get("/api/health-snapshot", headers=DEMO).json()
     assert "health_journey" in body
     if body.get("health_journey"):
         assert set(body["health_journey"]) >= {"current_focus", "improving", "stable", "needs_attention", "missing_information"}
@@ -267,7 +267,7 @@ def test_snapshot_includes_health_journey():
 
 def test_chat_lifestyle_already_supportive_avoids_generic_advice():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=DEMO,
         json={"message": "I already exercise regularly. What else should I focus on?"},
     ).json()
@@ -278,7 +278,7 @@ def test_chat_lifestyle_already_supportive_avoids_generic_advice():
 
 def test_chat_health_story_does_not_dump_two_reports():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=DEMO,
         json={"message": "Tell me the story of my health over the last few reports."},
     ).json()
@@ -289,7 +289,7 @@ def test_chat_health_story_does_not_dump_two_reports():
 
 def test_chat_personal_baseline_does_not_invent_history():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=DEMO,
         json={"message": "Is this high for me compared with my usual values?"},
     ).json()
@@ -301,10 +301,10 @@ def test_chat_personal_baseline_does_not_invent_history():
 
 
 def test_followup_continuity_stays_on_topic():
-    first = client.post("/api/v1/chat", headers=IRON, json={"message": "What stands out most?"}).json()
+    first = client.post("/api/chat", headers=IRON, json={"message": "What stands out most?"}).json()
     conversation_id = first["conversation_id"]
     why = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=IRON,
         json={"message": "Why?", "conversation_id": conversation_id},
     ).json()

@@ -14,7 +14,7 @@ Verified checkpoint: tag `cura-2.0-consolidated` at `910e048`. Earlier checkpoin
 
 ## Request lifecycle
 
-`POST /api/v1/chat` and `POST /api/v1/chat/stream` call `ChatService.chat`. That method shapes, finalizes, and records the turn.
+`POST /api/chat` and `POST /api/chat/stream` call `ChatService.chat`. That method shapes, finalizes, and records the turn.
 
 `ChatService._execute_chat` plans the turn, starts the safety classifier, then `choose_execution` picks a path:
 

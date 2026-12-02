@@ -235,7 +235,7 @@ def test_policy_rejects_duplicate_surfacing():
 
 def test_chat_iron_pattern_may_surface_iron_studies_with_ferritin():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=IRON,
         json={"message": "My haemoglobin, MCV, MCH and serum iron are low. What else would help interpret this?"},
     ).json()
@@ -257,7 +257,7 @@ def test_chat_iron_pattern_may_surface_iron_studies_with_ferritin():
 
 def test_chat_recent_cholesterol_does_not_push_a_package():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=DEMO,
         json={"message": "Do I need another package for my cholesterol?"},
     ).json()
@@ -272,7 +272,7 @@ def test_chat_recent_cholesterol_does_not_push_a_package():
 
 def test_chat_stale_vitamin_d_mentions_catalog_option():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=DEMO,
         json={"message": "Has my Vitamin D improved?"},
     ).json()
@@ -288,7 +288,7 @@ def test_chat_stale_vitamin_d_mentions_catalog_option():
 
 def test_chat_fever_has_no_package_recommendation():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=DEMO,
         json={"message": "I feel feverish today, should I get tested?"},
     ).json()
@@ -302,7 +302,7 @@ def test_chat_fever_has_no_package_recommendation():
 
 def test_chat_explicit_package_lookup_is_deterministic():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=DEMO,
         json={"message": "Which SuperShyft package includes ferritin?"},
     ).json()
@@ -340,7 +340,7 @@ def test_iron_recommendation_explains_fit_and_detects_recent_duplicates():
 
 def test_answer_does_not_embed_plain_text_cta():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=IRON,
         json={"message": "My haemoglobin, MCV, MCH and serum iron are low. What else would help interpret this?"},
     ).json()

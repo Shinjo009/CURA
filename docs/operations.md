@@ -19,7 +19,7 @@ cd backend
 .venv/bin/python scripts/document_worker.py
 ```
 
-Run the API as a supervised process (systemd or an equivalent). Restart the process after a deploy. Wire the reverse proxy to `GET /health/live` and `GET /health/ready`. Terminate HTTPS at the proxy. Proxy `POST /api/v1/chat/stream` without buffering, and allow the request to run at least as long as `LLM_TIMEOUT_SECONDS`. Logs go to the process supervisor.
+Run the API as a supervised process (systemd or an equivalent). Restart the process after a deploy. Wire the reverse proxy to `GET /health/live` and `GET /health/ready`. Terminate HTTPS at the proxy. Proxy `POST /api/chat/stream` without buffering, and allow the request to run at least as long as `LLM_TIMEOUT_SECONDS`. Logs go to the process supervisor.
 Dependencies are pinned in `backend/requirements.lock`. To update them, edit
 `requirements.txt` and run `pip-compile --strip-extras --no-header --output-file=requirements.lock requirements.txt`.
 
@@ -55,7 +55,7 @@ Set these from the load test (`scripts/load/chat_mix.js`, run with k6), not by g
 
 | Metric | Suggested alert |
 | --- | --- |
-| `cura_http_request_seconds{route="/api/v1/chat"}` | p95 above 8 s for 10 min |
+| `cura_http_request_seconds{route="/api/chat"}` | p95 above 8 s for 10 min |
 | `cura_http_requests_total{status=~"5.."}` | over 1% of requests for 5 min |
 | `cura_chat_total{fallback="yes"}` | over 5% of chats for 15 min |
 | `cura_chat_shed_total` | any sustained increase (add capacity) |

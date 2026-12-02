@@ -57,7 +57,7 @@ def main() -> int:
         if number == 9 and conversation:
             body["conversation_id"] = conversation
         started = time.perf_counter()
-        response = client.post("/api/v1/chat", headers=headers, json=body).json()
+        response = client.post("/api/chat", headers=headers, json=body).json()
         elapsed = time.perf_counter() - started
         conversation = response.get("conversation_id") or conversation
         meta = response.get("meta") or {}

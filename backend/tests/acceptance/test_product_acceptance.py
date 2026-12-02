@@ -152,7 +152,7 @@ def test_blood_and_bio_ai_dates_are_kept_separate():
 
 def _ask(message, conversation_id=None):
     body = {"message": message, **({"conversation_id": conversation_id} if conversation_id else {})}
-    return client.post("/api/v1/chat", headers=H, json=body).json()
+    return client.post("/api/chat", headers=H, json=body).json()
 
 
 def test_a_follow_up_keeps_the_trusted_value_and_context():

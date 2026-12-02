@@ -29,7 +29,7 @@ def _captured_request(monkeypatch, question: str = QUESTION, env: str = "develop
     # The real client is replaced at the network edge: these are the messages CURA would send.
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete_structured", fake)
     monkeypatch.setattr(OpenAICompatibleLLMClient, "complete", fake)
-    client.post("/api/v1/chat", headers=H, json={"message": question})
+    client.post("/api/chat", headers=H, json={"message": question})
     assert seen, "no model request was assembled"
     return "\n".join(m.get("content", "") for m in seen[-1] if isinstance(m, dict))
 

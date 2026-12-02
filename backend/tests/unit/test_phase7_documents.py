@@ -30,7 +30,7 @@ def client(storage_dir):
 
 def _upload(client, user, filename="blood_report.pdf", data=MINIMAL_PDF, content_type="application/pdf"):
     return client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": user},
         files={"file": (filename, io.BytesIO(data), content_type)},
     )
@@ -87,14 +87,14 @@ def test_reject_unsupported_extension(client):
 def test_ownership_isolation(client):
     created = _upload(client, "user-a").json()
     did = created["document_id"]
-    other = client.get(f"/api/v1/documents/{did}", headers={"X-Cura-User-Id": "user-b"})
+    other = client.get(f"/api/documents/{did}", headers={"X-Cura-User-Id": "user-b"})
     assert other.status_code == 404
     assert other.json()["error"]["message"] == "Document not found."
-    listed = client.get("/api/v1/documents", headers={"X-Cura-User-Id": "user-b"})
+    listed = client.get("/api/documents", headers={"X-Cura-User-Id": "user-b"})
     assert listed.json()["documents"] == []
-    deleted = client.delete(f"/api/v1/documents/{did}", headers={"X-Cura-User-Id": "user-b"})
+    deleted = client.delete(f"/api/documents/{did}", headers={"X-Cura-User-Id": "user-b"})
     assert deleted.status_code == 404
-    own = client.get(f"/api/v1/documents/{did}", headers={"X-Cura-User-Id": "user-a"})
+    own = client.get(f"/api/documents/{did}", headers={"X-Cura-User-Id": "user-a"})
     assert own.status_code == 200
 
 
@@ -102,10 +102,10 @@ def test_delete_removes_file(client, storage_dir):
     created = _upload(client, "user-a").json()
     did = created["document_id"]
     assert list(storage_dir.rglob("*.pdf"))
-    gone = client.delete(f"/api/v1/documents/{did}", headers={"X-Cura-User-Id": "user-a"})
+    gone = client.delete(f"/api/documents/{did}", headers={"X-Cura-User-Id": "user-a"})
     assert gone.status_code == 204
     assert list(storage_dir.rglob("*.pdf")) == []
-    assert client.get(f"/api/v1/documents/{did}", headers={"X-Cura-User-Id": "user-a"}).status_code == 404
+    assert client.get(f"/api/documents/{did}", headers={"X-Cura-User-Id": "user-a"}).status_code == 404
 
 
 def test_filename_traversal_not_used_as_path(client, storage_dir):
@@ -132,7 +132,7 @@ def test_chat_carries_document_id_without_reasoning(client):
     did = created["document_id"]
     with patch("app.llm.factory.get_llm_client") as llm_factory:
         res = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "user-a"},
             json={"message": "Explain this report", "document_ids": [did]},
         )
@@ -155,7 +155,7 @@ def test_chat_carries_document_id_without_reasoning(client):
 def test_chat_document_id_other_user_not_found(client):
     did = _upload(client, "user-a").json()["document_id"]
     res = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "user-b"},
         json={"message": "Explain this report", "document_ids": [did]},
     )

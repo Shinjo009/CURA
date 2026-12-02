@@ -6,7 +6,7 @@
 - See [auth-integration.md](auth-integration.md) for the SuperShyft token → UserId → health-data map.
 - Clinical and OpenRouter privacy layers are documented in [cura-safety.md](cura-safety.md).
 - Mock auth cannot start with a real SuperShyft health provider.
-- Frontend `X-Cura-User-Id` is development-only. Production should call `POST /api/v1/auth/session` so the JWT is stored in an httpOnly `cura_session` cookie. Bearer tokens in `localStorage` remain a known development limitation.
+- Frontend `X-Cura-User-Id` is development-only. Production should call `POST /api/auth/session` so the JWT is stored in an httpOnly `cura_session` cookie. Bearer tokens in `localStorage` remain a known development limitation.
 - Conversation rows are scoped by `AuthenticatedPrincipal.subject_id`.
 - Do not log API keys, raw reports, full HealthContext, or full LLM prompts.
 - Subject ids in audit logs are hashed.

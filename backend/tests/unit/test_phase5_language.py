@@ -50,13 +50,13 @@ def test_hindi_why_and_b12_followups():
 def test_answers_stay_english():
     headers = {"X-Cura-User-Id": "demo-user-001"}
     first = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=headers,
         json={"message": "Answer in Hindi.", "language_mode": "auto", "language": "hi"},
     ).json()
     assert first["meta"]["response_language"] == "en"
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=headers,
         json={"message": "मेरा Vitamin D कितना है?", "conversation_id": first["conversation_id"]},
     ).json()
@@ -92,12 +92,12 @@ def test_hindi_personal_db_unavailable():
     set_registry(reg)
     try:
         personal = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "5"},
             json={"message": "मेरा Vitamin D कितना है?"},
         ).json()
         general = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "5"},
             json={"message": "Vitamin D क्या है?"},
         ).json()

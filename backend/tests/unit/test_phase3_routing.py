@@ -13,7 +13,7 @@ H = {"X-Cura-User-Id": "demo-user-001"}
 
 
 def chat(message: str, conversation_id: str | None = None):
-    return client.post("/api/v1/chat", headers=H, json={"message": message, "conversation_id": conversation_id})
+    return client.post("/api/chat", headers=H, json={"message": message, "conversation_id": conversation_id})
 
 
 def test_personal_vitamin_d_intents():
@@ -108,12 +108,12 @@ def test_personal_while_db_unavailable_still_safe():
     set_registry(reg)
     try:
         personal = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "5"},
             json={"message": "What is my latest Vitamin D?"},
         ).json()
         general = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "5"},
             json={"message": "What is Vitamin D?"},
         ).json()

@@ -73,12 +73,12 @@ def test_jwt_subject_from_user_id_claim(monkeypatch):
 
 
 def test_user_a_vitamin_d_is_not_user_b():
-    res = client.post("/api/v1/chat", headers=USER_A, json={"message": "What is my latest Vitamin D?"})
+    res = client.post("/api/chat", headers=USER_A, json={"message": "What is my latest Vitamin D?"})
     assert res.status_code == 200
     body = res.json()["answer"]
     assert "12.6" in body
     assert "42" not in body
-    other = client.post("/api/v1/chat", headers=USER_B, json={"message": "What is my latest Vitamin D?"})
+    other = client.post("/api/chat", headers=USER_B, json={"message": "What is my latest Vitamin D?"})
     assert other.status_code == 200
     assert "42" in other.json()["answer"]
     assert "12.6" not in other.json()["answer"]
@@ -96,17 +96,17 @@ def test_client_user_id_in_body_cannot_switch_identity():
 
 
 def test_conversation_isolation():
-    created = client.post("/api/v1/chat", headers=USER_A, json={"message": "What is my Vitamin D?"})
+    created = client.post("/api/chat", headers=USER_A, json={"message": "What is my Vitamin D?"})
     cid = created.json()["conversation_id"]
-    stolen = client.get(f"/api/v1/conversations/{cid}", headers=USER_B)
+    stolen = client.get(f"/api/conversations/{cid}", headers=USER_B)
     assert stolen.status_code == 404
     follow = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=USER_B,
         json={"message": "What about the previous one?", "conversation_id": cid},
     )
     assert follow.status_code == 404
-    own = client.get(f"/api/v1/conversations/{cid}", headers=USER_A)
+    own = client.get(f"/api/conversations/{cid}", headers=USER_A)
     assert own.status_code == 200
 
 
@@ -115,16 +115,16 @@ def test_document_id_cannot_cross_users():
 
     pdf = b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n"
     uploaded = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers=USER_A,
         files={"file": ("labs.pdf", BytesIO(pdf), "application/pdf")},
     )
     assert uploaded.status_code == 200
     doc_id = uploaded.json()["document_id"]
-    stolen = client.get(f"/api/v1/documents/{doc_id}", headers=USER_B)
+    stolen = client.get(f"/api/documents/{doc_id}", headers=USER_B)
     assert stolen.status_code == 404
     chat = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=USER_B,
         json={"message": "What is Vitamin D in this report?", "document_ids": [doc_id]},
     )
@@ -135,12 +135,12 @@ def test_document_id_cannot_cross_users():
 
 
 def test_missing_blood_does_not_fail_other_sources():
-    res = client.post("/api/v1/chat", headers=USER_Q2, json={"message": "What is my latest Vitamin D?"})
+    res = client.post("/api/chat", headers=USER_Q2, json={"message": "What is my latest Vitamin D?"})
     assert res.status_code == 200
     answer = res.json()["answer"].lower()
     assert "vitamin d" in answer or "blood" in answer or "not" in answer
     q = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=USER_Q2,
         json={"message": "What did I say about my sleep in the questionnaire?"},
     )
@@ -148,7 +148,7 @@ def test_missing_blood_does_not_fail_other_sources():
 
 
 def test_multi_source_user_stays_on_authenticated_identity():
-    res = client.post("/api/v1/chat", headers=USER_MULTI, json={"message": "Summarize my health."})
+    res = client.post("/api/chat", headers=USER_MULTI, json={"message": "Summarize my health."})
     assert res.status_code == 200
     answer = res.json()["answer"]
     assert "12.6" not in answer

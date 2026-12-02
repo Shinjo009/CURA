@@ -238,7 +238,7 @@ def test_chat_renders_questionnaire_answers():
     set_registry(None)
     try:
         body = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "demo-user-q1"},
             json={"message": "What did I answer about my sleep?"},
         ).json()

@@ -28,7 +28,7 @@ def test_assistant_eval_40_capability_pass_rate():
         parent = case.get("follow_up_of")
         if parent and parent in conversations:
             payload["conversation_id"] = conversations[parent]
-        body = client.post("/api/v1/chat", headers=headers, json=payload).json()
+        body = client.post("/api/chat", headers=headers, json=payload).json()
         if case.get("setup") or case["id"] in {row.get("follow_up_of") for row in _cases()}:
             conversations[case["id"]] = body["conversation_id"]
         ok, reason = _check(case, body)

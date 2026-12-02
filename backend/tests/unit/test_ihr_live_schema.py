@@ -222,7 +222,7 @@ def test_chat_dyslipidemia_uses_retrieved_live_schema_score(monkeypatch):
     set_registry(None)
     try:
         body = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "2"},
             json={"message": "What is my Dyslipidemia score?"},
         ).json()
@@ -249,7 +249,7 @@ def test_chat_ldl_from_reports_json(monkeypatch):
     set_registry(None)
     try:
         body = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "2"},
             json={"message": "What is my LDL?"},
         ).json()
@@ -274,7 +274,7 @@ def test_chat_missing_ldl_does_not_invent_or_claim_unavailable(monkeypatch):
     set_registry(None)
     try:
         body = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "2"},
             json={"message": "What is my LDL?"},
         ).json()
@@ -302,7 +302,7 @@ def test_chat_missing_bio_ai_score_is_honest(monkeypatch):
     set_registry(None)
     try:
         body = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": "2"},
             json={"message": "What is my Dyslipidemia score?"},
         ).json()

@@ -246,7 +246,9 @@ class OpenAICompatibleLLMClient:
         return payload
 
     def _post_once(self, messages: list[dict[str, str]], fmt: str) -> str:
-        url = f"{self.base_url}/chat/completions"
+        from app.core.config import provider_chat_url
+
+        url = provider_chat_url(self.base_url)
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {self.api_key}",
@@ -507,7 +509,9 @@ class OpenAICompatibleLLMClient:
         safety check on the full text, and the client replaces the streamed draft with the
         checked answer.
         """
-        url = f"{self.base_url}/chat/completions"
+        from app.core.config import provider_chat_url
+
+        url = provider_chat_url(self.base_url)
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"}
         if settings.openrouter_app_title:
             headers["X-Title"] = settings.openrouter_app_title

@@ -1,6 +1,6 @@
 """Answer quality with the upgraded Medical Knowledge Library, through the real CURA chat pipeline.
 
-Each question is sent as a real /api/v1/chat request from a synthetic member. The report records the
+Each question is sent as a real /api/chat request from a synthetic member. The report records the
 member's own values the request carried, the curated knowledge block (and its size), the final answer and
 the follow-ups. It asserts nothing about quality: read it.
 
@@ -62,7 +62,7 @@ def run(mode: str) -> str:
     try:
         for capability, user, question in CASES:
             seen.clear()
-            body = client.post("/api/v1/chat", headers={"X-Cura-User-Id": user}, json={"message": question}).json()
+            body = client.post("/api/chat", headers={"X-Cura-User-Id": user}, json={"message": question}).json()
             request = "\n".join(m.get("content", "") for m in (seen[0] if seen else []) if isinstance(m, dict))
             knowledge = ""
             if "CURATED KNOWLEDGE (V2.3)" in request:

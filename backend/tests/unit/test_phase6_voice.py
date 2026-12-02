@@ -62,7 +62,7 @@ def test_unconfigured_provider():
 def test_missing_provider_api():
     set_stt_provider(None)
     res = client.post(
-        "/api/v1/voice/transcribe",
+        "/api/voice/transcribe",
         headers={"X-Cura-User-Id": "demo-user-001"},
         files={"audio": ("a.wav", BytesIO(_wav_bytes()), "audio/wav")},
     )
@@ -78,7 +78,7 @@ def test_provider_failure():
     set_stt_provider(FakeSTT(fail=VoiceUnavailableError("Voice transcription timed out. Please try again or type your message.")))
     try:
         res = client.post(
-            "/api/v1/voice/transcribe",
+            "/api/voice/transcribe",
             headers={"X-Cura-User-Id": "demo-user-001"},
             files={"audio": ("a.wav", BytesIO(_wav_bytes()), "audio/wav")},
         )
@@ -108,7 +108,7 @@ def test_valid_transcript():
     set_stt_provider(FakeSTT())
     try:
         res = client.post(
-            "/api/v1/voice/transcribe",
+            "/api/voice/transcribe",
             headers={"X-Cura-User-Id": "demo-user-001"},
             files={"audio": ("a.wav", BytesIO(_wav_bytes()), "audio/wav")},
             data={"language_mode": "auto"},
@@ -127,7 +127,7 @@ def test_empty_transcript_rejected():
     set_stt_provider(FakeSTT(empty=True))
     try:
         res = client.post(
-            "/api/v1/voice/transcribe",
+            "/api/voice/transcribe",
             headers={"X-Cura-User-Id": "demo-user-001"},
             files={"audio": ("a.wav", BytesIO(_wav_bytes()), "audio/wav")},
         )
@@ -187,7 +187,7 @@ def test_no_audio_to_supershyft_and_temp_cleanup():
 
 def test_voice_requires_auth():
     res = client.post(
-        "/api/v1/voice/transcribe",
+        "/api/voice/transcribe",
         files={"audio": ("a.wav", BytesIO(_wav_bytes()), "audio/wav")},
     )
     assert res.status_code == 401
@@ -200,7 +200,7 @@ def test_openrouter_stt_uses_json_audio(monkeypatch):
     monkeypatch.setattr(cfg.settings, "voice_enabled", True)
     monkeypatch.setattr(cfg.settings, "stt_provider", "openrouter")
     monkeypatch.setattr(cfg.settings, "stt_model", "openai/whisper-1")
-    monkeypatch.setattr(cfg.settings, "openrouter_base_url", "https://openrouter.ai/api/v1")
+    monkeypatch.setattr(cfg.settings, "openrouter_base_url", "https://openrouter.ai/api")
     monkeypatch.setattr(cfg.settings, "openrouter_api_key", "test-key")
 
     captured = {}
@@ -247,7 +247,7 @@ def test_too_large_rejected(monkeypatch):
     monkeypatch.setattr(cfg.settings, "stt_max_audio_bytes", 8)
     try:
         res = client.post(
-            "/api/v1/voice/transcribe",
+            "/api/voice/transcribe",
             headers={"X-Cura-User-Id": "demo-user-001"},
             files={"audio": ("a.wav", BytesIO(b"0123456789"), "audio/wav")},
         )
@@ -261,7 +261,7 @@ def test_transcribe_returns_text_and_transcript():
 
     set_stt_provider(FakeSTT(text="Can you explain why my Vitamin D is low?", language="en"))
     res = client.post(
-        "/api/v1/voice/transcribe",
+        "/api/voice/transcribe",
         headers={"X-Cura-User-Id": "demo-user-001"},
         files={"audio": ("a.wav", BytesIO(_wav_bytes()), "audio/wav")},
         data={"language_mode": "auto"},

@@ -16,7 +16,7 @@
 | Conversation meaning | Topic only | PARTIAL | Semantic state/report/topic persistence; no fact caching |
 | Production auth | Missing | COMPLETE for shared-secret JWT | JWT provider; OIDC/JWKS remains deployment-specific |
 | Redis controls | Missing | COMPLETE when configured | Rate limit/idempotency; bounded dev fallback |
-| SSE | Missing | COMPLETE | `/api/v1/chat/stream` emits `progress` stages then `complete`/`answer` |
+| SSE | Missing | COMPLETE | `/api/chat/stream` emits `progress` stages then `complete`/`answer` |
 | Cura PostgreSQL | Models only | COMPLETE, not live-verified | Alembic baseline; separate DB guard |
 | SuperShyft canonical API | DB bridge | DEFERRED | Awaiting canonical upstream API contract |
 | Native provider token streaming | Missing | DISABLED | `/chat/stream` emits status+complete after the full pipeline; not token streaming |
@@ -41,7 +41,7 @@ REDIS_REQUIRED=true
 ENABLE_LLM=true
 LLM_PROVIDER=openrouter
 OPENROUTER_API_KEY=use-a-secret-manager
-OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
+OPENROUTER_BASE_URL=https://openrouter.ai/api
 JEV_ENABLED=true
 JEV_MODEL=typesafe/jev-1.13
 MEDICAL_LLM_MODEL=openai/gpt-4o-mini
@@ -49,7 +49,7 @@ MEDICAL_LLM_MODEL=openai/gpt-4o-mini
 
 Secrets belong in a secret manager, never a tracked `.env`.
 
-`OPENROUTER_BASE_URL` remains the normal `/api/v1` base used by the medical
+`OPENROUTER_BASE_URL` remains the normal `/api` base used by the medical
 LLM. The Jev adapter derives OpenRouter's official
 `/api/alpha/decisions` endpoint; no second API key or configuration system is
 required.
@@ -83,7 +83,7 @@ npm run build
 
 The reverse proxy terminates HTTPS, forwards `/api/` to `127.0.0.1:8000`, and
 serves the frontend build as static files. Do not buffer
-`POST /api/v1/chat/stream`. Set the proxy timeout above the model timeout.
+`POST /api/chat/stream`. Set the proxy timeout above the model timeout.
 Supervise the API, `scripts/document_worker.py`, and the daily
 `scripts/purge_expired.py` with the same environment file. Inject secrets at
 runtime. Keep PostgreSQL, Redis, and uploaded documents on durable storage
@@ -160,7 +160,7 @@ Uploaded PDFs are owner-scoped. `DOCUMENT_RETENTION_DAYS` (default 90) is the in
 
 ## Streaming
 
-`POST /api/v1/chat/stream` emits `status` then `complete` after the full safety/grounding pipeline. It is not native token streaming.
+`POST /api/chat/stream` emits `status` then `complete` after the full safety/grounding pipeline. It is not native token streaming.
 
 ## Auth pairing
 

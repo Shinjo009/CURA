@@ -23,7 +23,7 @@ def storage_dir(tmp_path, monkeypatch):
 
 def _upload(user: str, pages) -> str:
     res = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": user},
         files={"file": ("labs.pdf", io.BytesIO(make_text_pdf(pages)), "application/pdf")},
     )
@@ -41,7 +41,7 @@ LINES = [
 
 def test_document_facts_list_each_value_with_its_row(storage_dir):
     did = _upload("user-facts", [LINES])
-    body = client.get(f"/api/v1/documents/{did}/facts", headers={"X-Cura-User-Id": "user-facts"}).json()
+    body = client.get(f"/api/documents/{did}/facts", headers={"X-Cura-User-Id": "user-facts"}).json()
     assert body["ready"] is True and body["filename"] == "labs.pdf"
     rows = [(f["key"], f["value"], f["unit"], f["reference_low"], f["reference_high"], f["reference_text"], f["status"], f["page"], f["line"]) for f in body["facts"]]
     assert rows == [
@@ -54,13 +54,13 @@ def test_document_facts_list_each_value_with_its_row(storage_dir):
 
 def test_document_facts_are_owner_only(storage_dir):
     did = _upload("user-facts", [LINES])
-    assert client.get(f"/api/v1/documents/{did}/facts", headers={"X-Cura-User-Id": "intruder"}).status_code == 404
+    assert client.get(f"/api/documents/{did}/facts", headers={"X-Cura-User-Id": "intruder"}).status_code == 404
 
 
 def test_comparing_a_whole_report_compares_every_shared_marker(storage_dir):
     did = _upload("demo-user-001", [LINES])
     chat = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "demo-user-001"},
         json={"message": "Compare my uploaded report with my SuperShyft results", "document_ids": [did]},
     ).json()
@@ -75,7 +75,7 @@ def test_comparing_a_whole_report_compares_every_shared_marker(storage_dir):
 def test_me_reports_whether_voice_input_is_configured(monkeypatch):
     headers = {"X-Cura-User-Id": "demo-user-001"}
     monkeypatch.setattr(settings, "voice_enabled", False)
-    assert client.get("/api/v1/me", headers=headers).json()["capabilities"]["voice_input"] is False
+    assert client.get("/api/me", headers=headers).json()["capabilities"]["voice_input"] is False
     monkeypatch.setattr(settings, "voice_enabled", True)
     monkeypatch.setattr(settings, "stt_provider", "local")
-    assert client.get("/api/v1/me", headers=headers).json()["capabilities"]["voice_input"] is True
+    assert client.get("/api/me", headers=headers).json()["capabilities"]["voice_input"] is True

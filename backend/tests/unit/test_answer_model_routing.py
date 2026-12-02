@@ -293,7 +293,7 @@ def test_fast_model_failure_falls_back_to_standard(monkeypatch):
     from app.main import app
 
     body = TestClient(app).post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "demo-user-001"},
         json={"message": "What does LDL stand for?"},
     ).json()
@@ -417,7 +417,7 @@ def test_chat_meta_records_selected_tier(monkeypatch):
     from app.main import app
 
     body = TestClient(app).post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "demo-user-001"},
         json={"message": "What is my LDL?"},
     ).json()
@@ -436,7 +436,7 @@ def test_development_debug_includes_routing_observability(monkeypatch):
     from app.main import app
 
     body = TestClient(app).post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "demo-user-001"},
         json={"message": "What is my LDL?"},
     ).json()

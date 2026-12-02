@@ -98,7 +98,7 @@ def test_external_mode_upload_only_enqueues(monkeypatch, tmp_path):
     from tests.unit.test_multi_source_context import LDL_PDF
 
     res = TestClient(app).post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": "w-user-2"},
         files={"file": ("lab.pdf", LDL_PDF, "application/pdf")},
     )

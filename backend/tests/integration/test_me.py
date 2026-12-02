@@ -26,12 +26,12 @@ LEAK_TOKENS = [
 
 
 def test_me_requires_auth():
-    res = client.get("/api/v1/me")
+    res = client.get("/api/me")
     assert res.status_code == 401
 
 
 def test_me_uses_auth_header_not_hardcoded_user():
-    res = client.get("/api/v1/me", headers={"X-Cura-User-Id": "99"})
+    res = client.get("/api/me", headers={"X-Cura-User-Id": "99"})
     assert res.status_code == 200
     body = res.json()
     assert body["user_id"] == 99
@@ -43,7 +43,7 @@ def test_me_mock_user_first_name_and_greeting():
     from app.providers.registry import get_registry
 
     preload_latest(AuthenticatedPrincipal(subject_id="demo-user-001"), get_registry())
-    res = client.get("/api/v1/me", headers={"X-Cura-User-Id": "demo-user-001"})
+    res = client.get("/api/me", headers={"X-Cura-User-Id": "demo-user-001"})
     assert res.status_code == 200
     body = res.json()
     assert body["user_id"] == "demo-user-001"
@@ -57,7 +57,7 @@ def test_me_mock_user_first_name_and_greeting():
 
 
 def test_me_missing_profile_fallback():
-    res = client.get("/api/v1/me", headers={"X-Cura-User-Id": "5"})
+    res = client.get("/api/me", headers={"X-Cura-User-Id": "5"})
     assert res.status_code == 200
     body = res.json()
     assert body["user_id"] == 5
@@ -84,7 +84,7 @@ def test_me_provider_unavailable_safe():
     reg.users = BoomUsers()
     set_registry(reg)
     try:
-        res = client.get("/api/v1/me", headers={"X-Cura-User-Id": "5"})
+        res = client.get("/api/me", headers={"X-Cura-User-Id": "5"})
         assert res.status_code == 200
         body = res.json()
         assert body["greeting"] == GREETING_FALLBACK
@@ -126,7 +126,7 @@ def test_me_profile_from_provider_not_auth_map():
     reg.lifestyle = EmptyLife()
     set_registry(reg)
     try:
-        res = client.get("/api/v1/me", headers={"X-Cura-User-Id": "5"})
+        res = client.get("/api/me", headers={"X-Cura-User-Id": "5"})
         body = res.json()
         assert body["first_name"] == "Yukti"
         assert body["last_name"] == "Tripathi"
@@ -160,7 +160,7 @@ def test_me_does_not_wait_for_a_slow_health_read():
     set_registry(reg)
     try:
         started = time.perf_counter()
-        res = client.get("/api/v1/me", headers={"X-Cura-User-Id": "slow-user"})
+        res = client.get("/api/me", headers={"X-Cura-User-Id": "slow-user"})
         elapsed = time.perf_counter() - started
         assert res.status_code == 200
         assert elapsed < 1.0

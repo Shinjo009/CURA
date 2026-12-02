@@ -89,12 +89,12 @@ def test_overloaded_response_carries_retry_after_header(monkeypatch):
         raise OverloadedError(retry_after=3)
 
     monkeypatch.setattr(request_controls.chat_capacity, "acquire", full)
-    res = client.post("/api/v1/chat", headers={"X-Cura-User-Id": "demo-user-001"}, json={"message": "what is HbA1c"})
+    res = client.post("/api/chat", headers={"X-Cura-User-Id": "demo-user-001"}, json={"message": "what is HbA1c"})
     assert res.status_code == 429 and res.headers["Retry-After"] == "3"
 
 
 def test_metrics_endpoint_reports_stages_and_chats(monkeypatch):
-    client.post("/api/v1/chat", headers={"X-Cura-User-Id": "demo-user-001"}, json={"message": "what is HbA1c"})
+    client.post("/api/chat", headers={"X-Cura-User-Id": "demo-user-001"}, json={"message": "what is HbA1c"})
     monkeypatch.setattr(settings, "metrics_token", "")
     body = client.get("/metrics").text
     assert "cura_chat_total" in body and "cura_stage_seconds" in body and "cura_http_request_seconds" in body

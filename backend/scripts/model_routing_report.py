@@ -95,7 +95,7 @@ def _run_case(client, user: str, turns: list[str], records: list) -> tuple[dict 
         calls_before = len(CALLS)
         payload = {"message": question, **({"conversation_id": conversation_id} if conversation_id else {})}
         started = time.perf_counter()
-        body = client.post("/api/v1/chat", headers={"X-Cura-User-Id": user}, json=payload).json()
+        body = client.post("/api/chat", headers={"X-Cura-User-Id": user}, json=payload).json()
         body["_wall_ms"] = int((time.perf_counter() - started) * 1000)
         conversation_id = body.get("conversation_id")
     return (records[-1] if records else None), body, len(CALLS) - calls_before

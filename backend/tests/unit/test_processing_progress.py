@@ -26,7 +26,7 @@ def test_request_family_followup_and_document():
 
 def test_sse_progress_then_complete_without_delay():
     response = client.post(
-        "/api/v1/chat/stream",
+        "/api/chat/stream",
         headers={**H, "Idempotency-Key": "progress-1"},
         json={"message": "What is Vitamin D?"},
     )
@@ -39,7 +39,7 @@ def test_sse_progress_then_complete_without_delay():
 
 
 def test_fast_lookup_is_not_padded_with_fake_stages():
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What is my Vitamin D?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What is my Vitamin D?"}).json()
     assert body["answer"]
     timing = body["meta"].get("timing") or {}
     assert timing.get("total_ms") is not None
@@ -48,7 +48,7 @@ def test_fast_lookup_is_not_padded_with_fake_stages():
 
 def test_safety_chest_pain_still_blocks():
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "I have severe chest pain and difficulty breathing"},
     ).json()

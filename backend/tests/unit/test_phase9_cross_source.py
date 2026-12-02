@@ -105,13 +105,13 @@ def test_chat_cross_source_hba1c(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "document_storage_path", str(tmp_path / "uploads"))
     monkeypatch.setattr(settings, "enable_llm", False)
     up = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers=H,
         files={"file": ("hba1c.pdf", io.BytesIO(HBA1C_PDF), "application/pdf")},
     )
     did = up.json()["document_id"]
     res = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={
             "message": "Compare my uploaded report with SuperShyft for HbA1c.",
@@ -130,20 +130,20 @@ def test_chat_cross_source_hba1c(tmp_path, monkeypatch):
     assert "prescribe" not in body["answer"].lower()
     cid = body["conversation_id"]
     ldl = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What about LDL?", "conversation_id": cid, "document_ids": [did]},
     ).json()
     assert ldl["meta"]["status"] == "cross_source_comparison"
     assert "LDL" in ldl["answer"] or "ldl" in ldl["answer"].lower()
     newer = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "Which one is newer?", "conversation_id": cid, "document_ids": [did]},
     ).json()
     assert "newer" in newer["answer"].lower() or "later" in newer["answer"].lower()
     why = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "Why is this different?", "conversation_id": cid, "document_ids": [did]},
     ).json()
@@ -154,12 +154,12 @@ def test_multiple_documents_clarification(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "document_storage_path", str(tmp_path / "uploads"))
     for name in ("a.pdf", "b.pdf"):
         client.post(
-            "/api/v1/documents",
+            "/api/documents",
             headers=H,
             files={"file": (name, io.BytesIO(HBA1C_PDF), "application/pdf")},
         )
     res = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "Compare my reports with SuperShyft."},
     )
@@ -170,11 +170,11 @@ def test_multiple_documents_clarification(tmp_path, monkeypatch):
 def test_general_question_does_not_use_upload(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "document_storage_path", str(tmp_path / "uploads"))
     client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers=H,
         files={"file": ("hba1c.pdf", io.BytesIO(HBA1C_PDF), "application/pdf")},
     )
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What is HbA1c?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What is HbA1c?"}).json()
     assert body["meta"]["intent"] == "general_health_question"
     assert "6.2" not in body["answer"]
     assert body["meta"].get("sources_used") == ["general"] or body["meta"]["status"] != "cross_source_comparison"
@@ -183,12 +183,12 @@ def test_general_question_does_not_use_upload(tmp_path, monkeypatch):
 def test_cross_user_document_blocked(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "document_storage_path", str(tmp_path / "uploads"))
     did = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers=H,
         files={"file": ("hba1c.pdf", io.BytesIO(HBA1C_PDF), "application/pdf")},
     ).json()["document_id"]
     res = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "demo-user-002"},
         json={"message": "Compare my uploaded report with SuperShyft.", "document_ids": [did]},
     )

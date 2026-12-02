@@ -193,7 +193,7 @@ def main() -> int:
         # Each question starts fresh, except a style request, which continues the previous turn.
         continues = question.lower().startswith("give me the short version")
         payload = {"message": question, **({"conversation_id": conversation_id} if conversation_id and continues else {})}
-        body = client.post("/api/v1/chat", headers={"X-Cura-User-Id": args.user}, json=payload).json()
+        body = client.post("/api/chat", headers={"X-Cura-User-Id": args.user}, json=payload).json()
         conversation_id = body.get("conversation_id")
         rows.append({"question": question, "raw_answer": body.get("answer"), "semantic": body.get("semantic"),
                      "rendered": _outline(body.get("semantic"))})

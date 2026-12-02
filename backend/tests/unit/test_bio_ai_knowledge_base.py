@@ -88,7 +88,7 @@ def test_response_never_shows_reviewer_or_review_date():
 
     client = TestClient(app)
     reply = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "demo-user-001"},
         json={"message": "What is Bio-AI?"},
     )
@@ -111,7 +111,7 @@ def test_why_my_risk_is_high_if_my_marker_is_normal_is_personal():
     from app.main import app
 
     reply = TestClient(app).post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "demo-user-001"},
         json={"message": "Why is my Bio-AI cardiac risk high if my cholesterol is normal?"},
     ).json()

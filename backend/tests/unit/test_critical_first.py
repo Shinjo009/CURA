@@ -37,7 +37,7 @@ def critical_hba1c(monkeypatch):
 )
 def test_critical_value_answer_opens_with_escalation(critical_hba1c, message, language):
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "demo-user-001"},
         json={"message": message, "language": language, "language_mode": "manual"},
     ).json()
@@ -49,6 +49,6 @@ def test_critical_value_answer_opens_with_escalation(critical_hba1c, message, la
 
 def test_no_notice_without_a_critical_flag():
     body = client.post(
-        "/api/v1/chat", headers={"X-Cura-User-Id": "demo-user-001"}, json={"message": "What is my latest HbA1c?"}
+        "/api/chat", headers={"X-Cura-User-Id": "demo-user-001"}, json={"message": "What is my latest HbA1c?"}
     ).json()
     assert not body["answer"].startswith("Important: the lab marked")

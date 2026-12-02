@@ -96,7 +96,7 @@ def main() -> int:
         if question.startswith("Explain that") and conversation:
             body["conversation_id"] = conversation
         started = time.perf_counter()
-        response = client.post("/api/v1/chat", headers=headers, json=body).json()
+        response = client.post("/api/chat", headers=headers, json=body).json()
         wall = time.perf_counter() - started
         conversation = response.get("conversation_id") or conversation
         meta = response.get("meta") or {}
@@ -124,14 +124,14 @@ def main() -> int:
         # This block is not a CURA chat evaluation. It calls the model directly with two profiles.
         out += [
             "# Contrasting profiles (direct model call, not the CURA chat pipeline)",
-            "The sections above came from POST /api/v1/chat. The sections below skip routing, retrieval, safety and grounding.",
+            "The sections above came from POST /api/chat. The sections below skip routing, retrieval, safety and grounding.",
             "",
         ]
         from app.llm.factory import get_llm_client
         from app.pipeline.prompt_builder import PromptBuilder
         from tests.unit.test_answer_quality import _context
 
-        out += ["The profiles below use identical measurements and are not passed through POST /api/v1/chat.", ""]
+        out += ["The profiles below use identical measurements and are not passed through POST /api/chat.", ""]
         llm = get_llm_client(personal_health=True)
         for question, profiles in CONTRAST:
             for label, answers in profiles:

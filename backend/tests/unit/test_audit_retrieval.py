@@ -116,14 +116,14 @@ def test_latest_t3_skips_null_on_newest_report():
 
 
 def test_chat_multi_marker_and_kidney_panel():
-    first = client.post("/api/v1/chat", headers=H, json={"message": "What is my latest T3 and T4?"}).json()
+    first = client.post("/api/chat", headers=H, json={"message": "What is my latest T3 and T4?"}).json()
     debug = first["meta"].get("debug") or {}
     assert set(debug.get("requested_metrics") or []) == {"t3", "t4"}
     answer = first["answer"].lower()
     assert "t3" in answer and "t4" in answer
     cid = first["conversation_id"]
     kidney = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"conversation_id": cid, "message": "What are my latest kidney function results?"},
     ).json()
@@ -134,7 +134,7 @@ def test_chat_multi_marker_and_kidney_panel():
 
 
 def test_casual_hello_does_not_use_personal_or_medical_llm():
-    body = client.post("/api/v1/chat", headers=H, json={"message": "Hello"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "Hello"}).json()
     assert body["meta"]["intent"] == "casual_conversation"
     assert body["meta"]["llm_mode"] == "casual"
     assert "12.6" not in body["answer"]
@@ -201,10 +201,10 @@ def test_bio_ai_missing_score_is_not_substituted():
 
 
 def test_what_about_creatinine_does_not_keep_t3():
-    first = client.post("/api/v1/chat", headers=H, json={"message": "What is my T3?"}).json()
+    first = client.post("/api/chat", headers=H, json={"message": "What is my T3?"}).json()
     cid = first["conversation_id"]
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"conversation_id": cid, "message": "What about my creatinine?"},
     ).json()
@@ -215,9 +215,9 @@ def test_what_about_creatinine_does_not_keep_t3():
 
 
 def test_user_isolation_chat():
-    a = client.post("/api/v1/chat", headers=H, json={"message": "What is my Vitamin D?"}).json()
+    a = client.post("/api/chat", headers=H, json={"message": "What is my Vitamin D?"}).json()
     b = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "demo-user-002"},
         json={"message": "What is my Vitamin D?"},
     ).json()
@@ -245,13 +245,13 @@ def test_pcod_risk_questions_route_to_bio_ai_not_blood_summary():
 
 def test_pcod_risk_questions_do_not_dump_latest_cbc():
     first = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "Tell me my risk score for PCOD?"},
     ).json()
     cid = first["conversation_id"]
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"conversation_id": cid, "message": "What is my PCOD risk?"},
     ).json()

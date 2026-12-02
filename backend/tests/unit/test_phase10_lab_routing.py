@@ -32,7 +32,7 @@ BLOOD_PDF = make_text_pdf(
 
 def _upload():
     return client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers=H,
         files={"file": ("Blood Report.pdf", io.BytesIO(BLOOD_PDF), "application/pdf")},
     ).json()["document_id"]
@@ -74,7 +74,7 @@ def test_personal_vs_general_sugar_and_vitamin_d():
 def test_blood_report_pdf_retrieves_fasting_glucose():
     did = _upload()
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is my sugar level", "document_ids": [did]},
     ).json()
@@ -104,7 +104,7 @@ def test_blood_report_pdf_retrieves_fasting_glucose():
 def test_duplicate_chunks_not_repeated():
     did = _upload()
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is my fasting glucose?", "document_ids": [did]},
     ).json()
@@ -115,7 +115,7 @@ def test_duplicate_chunks_not_repeated():
 def test_hba1c_personal_uses_health_provider():
     plan = build_query_plan("What is my HbA1c?")
     assert plan.needs_supershyft
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What is my HbA1c?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What is my HbA1c?"}).json()
     assert body["meta"]["supershyft_called"] is True
     assert body["meta"]["document_retrieval_called"] is False
     assert "5.5" in body["answer"]
@@ -128,7 +128,7 @@ def test_cholesterol_personal_plan():
 
 
 def test_db_status_general_not_called():
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What is Vitamin D?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What is Vitamin D?"}).json()
     assert body["meta"]["db_status"] == "db_provider_not_called"
     assert body["meta"]["supershyft_called"] is False
     assert body["meta"]["llm_called"] is True

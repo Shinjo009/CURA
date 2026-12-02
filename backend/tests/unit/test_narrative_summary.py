@@ -157,7 +157,7 @@ def test_missing_information_only_when_relevant():
 
 
 def test_chat_health_summary_does_not_dump_the_full_report():
-    body = client.post("/api/v1/chat", headers=H, json={"message": "Summarize my health scenario"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "Summarize my health scenario"}).json()
     pres = body["presentation"]
     answer = body["answer"].lower()
     assert pres["summary_style"] == "NARRATIVE_HEALTH_SUMMARY"
@@ -175,7 +175,7 @@ def test_chat_health_summary_does_not_dump_the_full_report():
 
 
 def test_chat_view_all_results_exposes_raw_table():
-    body = client.post("/api/v1/chat", headers=H, json={"message": "View all results"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "View all results"}).json()
     pres = body["presentation"]
     assert pres["summary_style"] == "RAW_HEALTH_SNAPSHOT"
     assert pres["findings"]
@@ -185,7 +185,7 @@ def test_chat_view_all_results_exposes_raw_table():
 
 
 def test_chat_related_iron_pattern_is_grouped():
-    body = client.post("/api/v1/chat", headers=IRON, json={"message": "How am I doing?"}).json()
+    body = client.post("/api/chat", headers=IRON, json={"message": "How am I doing?"}).json()
     pres = body["presentation"]
     assert not pres["themes"]
     answer = body["answer"].lower()

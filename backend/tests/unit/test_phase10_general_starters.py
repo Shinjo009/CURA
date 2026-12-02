@@ -20,7 +20,7 @@ def chat(message, conversation_id=None, **extra):
     body = {"message": message, **extra}
     if conversation_id:
         body["conversation_id"] = conversation_id
-    return client.post("/api/v1/chat", headers=H, json=body)
+    return client.post("/api/chat", headers=H, json=body)
 
 
 def test_vitamin_d_followup_stays_general():
@@ -163,7 +163,7 @@ def test_llm_unavailable_does_not_use_supershyft():
 
 
 def test_starters_case_a_many_markers():
-    res = client.get("/api/v1/me", headers=H).json()
+    res = client.get("/api/me", headers=H).json()
     assert len(res["starters"]["personal"]) == 3
     assert len(res["starters"]["general"]) == 2
     texts = " ".join(q["text"] for q in res["starters"]["personal"])
@@ -213,14 +213,14 @@ def test_starters_case_d_bio_only():
 
 
 def test_starters_stay_english_when_language_query_is_sent():
-    res = client.get("/api/v1/me?language=hi", headers=H).json()
+    res = client.get("/api/me?language=hi", headers=H).json()
     blob = " ".join(q["text"] for q in res["starters"]["personal"] + res["starters"]["general"])
     assert not any("\u0900" <= ch <= "\u097F" for ch in blob)
     assert "HbA1c" in blob or "LDL" in blob or "Vitamin D" in blob or "TSH" in blob or "Vitamin B12" in blob
 
 
 def test_starter_click_scopes():
-    me = client.get("/api/v1/me", headers=H).json()
+    me = client.get("/api/me", headers=H).json()
     gen = me["starters"]["general"][0]["text"]
     pers = me["starters"]["personal"][0]["text"]
     g = chat(gen).json()

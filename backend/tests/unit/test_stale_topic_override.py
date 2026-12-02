@@ -57,13 +57,13 @@ def test_jev_metrics_are_not_overwritten_with_stale_t3():
 
 
 def test_t3_then_kidney_two_turn_does_not_repeat_t3():
-    first = client.post("/api/v1/chat", headers=H, json={"message": "What is my latest T3 & T4?"}).json()
+    first = client.post("/api/chat", headers=H, json={"message": "What is my latest T3 & T4?"}).json()
     assert first["meta"]["intent"] == "latest_result"
     debug1 = first["meta"].get("debug") or {}
     assert debug1.get("query_plan_topic") in {"t3", "t4"}
     cid = first["conversation_id"]
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"conversation_id": cid, "message": "What are my latest kidney function results?"},
     ).json()
@@ -83,10 +83,10 @@ def test_t3_then_kidney_two_turn_does_not_repeat_t3():
 
 
 def test_is_that_high_keeps_t3():
-    first = client.post("/api/v1/chat", headers=H, json={"message": "What is my T3?"}).json()
+    first = client.post("/api/chat", headers=H, json={"message": "What is my T3?"}).json()
     cid = first["conversation_id"]
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"conversation_id": cid, "message": "Is that high?"},
     ).json()

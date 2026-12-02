@@ -40,7 +40,7 @@ def _plan(message: str, **kwargs):
 
 
 def _chat(message: str, headers=DEMO, **extra) -> dict:
-    return client.post("/api/v1/chat", headers=headers, json={"message": message, **extra}).json()
+    return client.post("/api/chat", headers=headers, json={"message": message, **extra}).json()
 
 
 def _semantic(body: dict) -> dict:

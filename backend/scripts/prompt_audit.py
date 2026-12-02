@@ -123,7 +123,7 @@ def main() -> int:
     for label, question in QUESTIONS:
         prompt_inspector.RECENT.clear()
         started = time.perf_counter()
-        body = client.post("/api/v1/chat", headers={"X-Cura-User-Id": args.user}, json={"message": question}).json()
+        body = client.post("/api/chat", headers={"X-Cura-User-Id": args.user}, json={"message": question}).json()
         wall = int((time.perf_counter() - started) * 1000)
         audits = list(prompt_inspector.RECENT)
         if not audits:

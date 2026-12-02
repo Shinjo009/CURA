@@ -60,7 +60,7 @@ export default function () {
   const message = bucket.messages[Math.floor(Math.random() * bucket.messages.length)];
   const headers = { "Content-Type": "application/json", "Idempotency-Key": `${__VU}-${__ITER}` };
   if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
-  const res = http.post(`${BASE_URL}/api/v1/chat`, JSON.stringify({ message }), {
+  const res = http.post(`${BASE_URL}/api/chat`, JSON.stringify({ message }), {
     headers,
     timeout: "60s",
     tags: { tier: bucket.tier },

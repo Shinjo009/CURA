@@ -21,7 +21,7 @@ H = {"X-Cura-User-Id": "demo-user-001"}
 
 def test_health_scenario_is_deterministic_and_evidenced():
     response = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "Summarize my health scenario."},
     )
@@ -35,7 +35,7 @@ def test_health_scenario_is_deterministic_and_evidenced():
 
 def test_nutrition_recommendations_pass_policy_gate():
     response = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What should I eat based on my health?"},
     )
@@ -89,7 +89,7 @@ def test_recommendation_engine_rejects_dosage_and_diet_conflict():
 
 def test_ask_cura_context_ref_retrieves_server_value():
     response = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={
             "message": "Explain this",
@@ -110,7 +110,7 @@ def test_ask_cura_context_ref_retrieves_server_value():
 
 def test_context_endpoint_rejects_other_users_report():
     response = client.get(
-        "/api/v1/context/blood_report/blood-002",
+        "/api/context/blood_report/blood-002",
         headers={"X-Cura-User-Id": "demo-user-002"},
     )
     assert response.status_code == 404
@@ -118,12 +118,12 @@ def test_context_endpoint_rejects_other_users_report():
 
 def test_feedback_cannot_target_another_users_conversation():
     conversation = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is Vitamin D?"},
     ).json()["conversation_id"]
     response = client.post(
-        "/api/v1/feedback",
+        "/api/feedback",
         headers={"X-Cura-User-Id": "demo-user-002"},
         json={"conversation_id": conversation, "rating": "up"},
     )
@@ -139,7 +139,7 @@ def test_feedback_cannot_target_another_users_conversation():
     ],
 )
 def test_pre_safety_blocks_before_llm(message, flag, escalation):
-    body = client.post("/api/v1/chat", headers=H, json={"message": message}).json()
+    body = client.post("/api/chat", headers=H, json={"message": message}).json()
     assert body["meta"]["status"] == "safety_block"
     assert flag in body["meta"]["safety_flags"]
     assert body["meta"]["llm_called"] is False
@@ -166,7 +166,7 @@ def test_grounding_falls_back_on_hallucinated_personal_number(monkeypatch):
             }
         ),
     )
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What does my HbA1c mean?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What does my HbA1c mean?"}).json()
     assert "99.9" not in body["answer"]
     assert "5.5" in body["answer"]
     assert "unsupported_personal_numbers" in body["meta"]["grounding_flags"]
@@ -174,8 +174,8 @@ def test_grounding_falls_back_on_hallucinated_personal_number(monkeypatch):
 
 def test_idempotency_replays_same_response():
     headers = {**H, "Idempotency-Key": "same-operation-1"}
-    first = client.post("/api/v1/chat", headers=headers, json={"message": "What is Vitamin D?"})
-    second = client.post("/api/v1/chat", headers=headers, json={"message": "What is Vitamin D?"})
+    first = client.post("/api/chat", headers=headers, json={"message": "What is Vitamin D?"})
+    second = client.post("/api/chat", headers=headers, json={"message": "What is Vitamin D?"})
     assert first.status_code == second.status_code == 200
     assert first.json()["conversation_id"] == second.json()["conversation_id"]
     assert second.json()["meta"]["cache_hit"] is True
@@ -198,7 +198,7 @@ def test_chat_answer_is_plain_text_not_llm_json(monkeypatch):
         "complete",
         lambda self, messages, json_mode=False: json.dumps(payload),
     )
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What is the difference between HDL and LDL?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What is the difference between HDL and LDL?"}).json()
     assert body["answer"] == payload["answer"]
     assert "recommendation_candidates" not in body["answer"]
     assert "{" not in body["answer"]
@@ -207,7 +207,7 @@ def test_chat_answer_is_plain_text_not_llm_json(monkeypatch):
 
 def test_sse_stream_contains_complete_event():
     response = client.post(
-        "/api/v1/chat/stream",
+        "/api/chat/stream",
         headers={**H, "Idempotency-Key": "stream-1"},
         json={"message": "What is Vitamin D?"},
     )
@@ -223,11 +223,11 @@ def test_rate_limit_is_principal_scoped(monkeypatch):
     monkeypatch.setattr(settings, "rate_limit_requests", 2)
     monkeypatch.setattr(settings, "rate_limit_window_seconds", 60)
     headers = {"X-Cura-User-Id": "rate-user"}
-    assert client.post("/api/v1/chat", headers=headers, json={"message": "What is Vitamin D?"}).status_code == 200
-    assert client.post("/api/v1/chat", headers=headers, json={"message": "What is HbA1c?"}).status_code == 200
-    assert client.post("/api/v1/chat", headers=headers, json={"message": "What is LDL?"}).status_code == 429
+    assert client.post("/api/chat", headers=headers, json={"message": "What is Vitamin D?"}).status_code == 200
+    assert client.post("/api/chat", headers=headers, json={"message": "What is HbA1c?"}).status_code == 200
+    assert client.post("/api/chat", headers=headers, json={"message": "What is LDL?"}).status_code == 429
     assert client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "other-rate-user"},
         json={"message": "What is LDL?"},
     ).status_code == 200
@@ -235,7 +235,7 @@ def test_rate_limit_is_principal_scoped(monkeypatch):
 
 def test_mock_auth_is_forbidden_in_production(monkeypatch):
     monkeypatch.setattr(settings, "app_env", "production")
-    response = client.get("/api/v1/me", headers=H)
+    response = client.get("/api/me", headers=H)
     assert response.status_code == 403
 
 
@@ -254,7 +254,7 @@ def test_production_jwt_uses_signed_subject(monkeypatch):
     )
     try:
         response = client.get(
-            "/api/v1/me",
+            "/api/me",
             headers={
                 "Authorization": f"Bearer {token}",
                 "X-Cura-User-Id": "demo-user-002",

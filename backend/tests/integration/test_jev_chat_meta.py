@@ -101,12 +101,12 @@ def test_general_question_and_ldl_advice_never_call_supershyft(monkeypatch):
 
     monkeypatch.setattr(registry.blood, "query", tracked)
     first = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is the difference between HDL and LDL?"},
     ).json()
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={
             "conversation_id": first["conversation_id"],
@@ -125,7 +125,7 @@ def test_general_question_and_ldl_advice_never_call_supershyft(monkeypatch):
 def test_insulin_resistance_is_general_with_no_retrieval(monkeypatch):
     _enable_jev(monkeypatch)
     body = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is insulin resistance?"},
     ).json()
@@ -150,7 +150,7 @@ def test_personal_lab_lookup_calls_only_blood_provider(monkeypatch):
 
     monkeypatch.setattr(registry.blood, "query", blood)
     monkeypatch.setattr(registry.bio_ai, "query", bio)
-    body = client.post("/api/v1/chat", headers=H, json={"message": "What was my HbA1c?"}).json()
+    body = client.post("/api/chat", headers=H, json={"message": "What was my HbA1c?"}).json()
     assert body["meta"]["requires_personal_data"] is True
     assert body["meta"]["jev_operation"] == "lookup"
     assert body["meta"]["jev_source"] == "lab_results"
@@ -160,9 +160,9 @@ def test_personal_lab_lookup_calls_only_blood_provider(monkeypatch):
 
 def test_personal_pronoun_followup_resolves_topic(monkeypatch):
     _enable_jev(monkeypatch)
-    first = client.post("/api/v1/chat", headers=H, json={"message": "What was my HbA1c?"}).json()
+    first = client.post("/api/chat", headers=H, json={"message": "What was my HbA1c?"}).json()
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"conversation_id": first["conversation_id"], "message": "Is that high?"},
     ).json()
@@ -174,9 +174,9 @@ def test_personal_pronoun_followup_resolves_topic(monkeypatch):
 
 def test_previous_followup_uses_historical_personal_data(monkeypatch):
     _enable_jev(monkeypatch)
-    first = client.post("/api/v1/chat", headers=H, json={"message": "What is my LDL?"}).json()
+    first = client.post("/api/chat", headers=H, json={"message": "What is my LDL?"}).json()
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"conversation_id": first["conversation_id"], "message": "What was the previous one?"},
     ).json()
@@ -188,9 +188,9 @@ def test_previous_followup_uses_historical_personal_data(monkeypatch):
 
 def test_bio_ai_and_six_month_trend_select_correct_provider_modes(monkeypatch):
     _enable_jev(monkeypatch)
-    bio = client.post("/api/v1/chat", headers=H, json={"message": "Explain my Bio-AI report."}).json()
+    bio = client.post("/api/chat", headers=H, json={"message": "Explain my Bio-AI report."}).json()
     trend = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "How has my cholesterol changed over the last 6 months?"},
     ).json()
@@ -214,7 +214,7 @@ def test_authenticated_identity_remains_authoritative(monkeypatch):
 
     monkeypatch.setattr(registry.blood, "query", tracked)
     client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "What is my LDL for user 999?"},
     )

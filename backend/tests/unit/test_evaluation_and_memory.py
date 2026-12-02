@@ -166,10 +166,10 @@ def test_pdf_missing_biomarker_is_null():
 
 
 def test_follow_up_resolves_ldl_context():
-    first = client.post("/api/v1/chat", headers=H, json={"message": "What is my latest Vitamin D?"})
+    first = client.post("/api/chat", headers=H, json={"message": "What is my latest Vitamin D?"})
     cid = first.json()["conversation_id"]
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"message": "Is that high?", "conversation_id": cid},
     )
@@ -236,9 +236,9 @@ def test_fresh_ihr_overrides_stale_conversation():
 
 
 def test_user_b_cannot_read_user_a_conversation():
-    created = client.post("/api/v1/chat", headers=H, json={"message": "What is LDL?"}).json()
+    created = client.post("/api/chat", headers=H, json={"message": "What is LDL?"}).json()
     stolen = client.get(
-        f"/api/v1/conversations/{created['conversation_id']}",
+        f"/api/conversations/{created['conversation_id']}",
         headers={"X-Cura-User-Id": "demo-user-002"},
     )
     assert stolen.status_code == 404
@@ -255,12 +255,12 @@ def test_user_b_cannot_read_user_a_conversation():
 
 
 def test_interaction_and_feedback_persisted():
-    res = client.post("/api/v1/chat", headers=H, json={"message": "What is my latest Vitamin D?"})
+    res = client.post("/api/chat", headers=H, json={"message": "What is my latest Vitamin D?"})
     body = res.json()
     cid = body["conversation_id"]
     assert body["meta"]["retrieval_status"] == SUCCESS
     fb = client.post(
-        "/api/v1/feedback",
+        "/api/feedback",
         headers=H,
         json={"conversation_id": cid, "rating": "down", "comment": "The cholesterol value was incorrect."},
     )
@@ -297,7 +297,7 @@ def test_interaction_and_feedback_persisted():
 
 
 def test_broad_general_concept_may_use_optional_verified_context():
-    res = client.post("/api/v1/chat", headers=H, json={"message": "What is cholesterol?"})
+    res = client.post("/api/chat", headers=H, json={"message": "What is cholesterol?"})
     body = res.json()
     assert body["meta"]["knowledge_scope"] == "general"
     assert body["meta"]["retrieval_used"] is False

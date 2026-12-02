@@ -867,7 +867,7 @@
         "title": "BodySystemOverview",
         "type": "object"
       },
-      "Body_transcribe_api_v1_voice_transcribe_post": {
+      "Body_transcribe_api_voice_transcribe_post": {
         "properties": {
           "audio": {
             "contentMediaType": "application/octet-stream",
@@ -894,10 +894,10 @@
         "required": [
           "audio"
         ],
-        "title": "Body_transcribe_api_v1_voice_transcribe_post",
+        "title": "Body_transcribe_api_voice_transcribe_post",
         "type": "object"
       },
-      "Body_upload_document_api_v1_documents_post": {
+      "Body_upload_document_api_documents_post": {
         "properties": {
           "conversation_id": {
             "anyOf": [
@@ -919,7 +919,7 @@
         "required": [
           "file"
         ],
-        "title": "Body_upload_document_api_v1_documents_post",
+        "title": "Body_upload_document_api_documents_post",
         "type": "object"
       },
       "CapabilitiesResponse": {
@@ -9011,16 +9011,16 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/api/v1/auth/session": {
+    "/api/auth/session": {
       "post": {
-        "operationId": "create_session_api_v1_auth_session_post",
+        "operationId": "create_session_api_auth_session_post",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Create Session Api V1 Auth Session Post",
+                  "title": "Response Create Session Api Auth Session Post",
                   "type": "object"
                 }
               }
@@ -9031,9 +9031,9 @@
         "summary": "Create Session"
       }
     },
-    "/api/v1/capabilities": {
+    "/api/capabilities": {
       "get": {
-        "operationId": "capabilities_api_v1_capabilities_get",
+        "operationId": "capabilities_api_capabilities_get",
         "parameters": [
           {
             "in": "query",
@@ -9077,9 +9077,9 @@
         "summary": "Capabilities"
       }
     },
-    "/api/v1/chat": {
+    "/api/chat": {
       "post": {
-        "operationId": "chat_api_v1_chat_post",
+        "operationId": "chat_api_chat_post",
         "parameters": [
           {
             "in": "header",
@@ -9133,10 +9133,10 @@
         "summary": "Chat"
       }
     },
-    "/api/v1/chat/stream": {
+    "/api/chat/stream": {
       "post": {
         "description": "Server-sent events. The pipeline runs in one bounded worker-pool thread and its\nprogress reaches the client through an asyncio queue, so a stream no longer holds an\nextra raw thread plus a pool thread blocked on a queue (readiness plan 5.3).",
-        "operationId": "chat_stream_api_v1_chat_stream_post",
+        "operationId": "chat_stream_api_chat_stream_post",
         "parameters": [
           {
             "in": "header",
@@ -9188,16 +9188,16 @@
         "summary": "Chat Stream"
       }
     },
-    "/api/v1/consent": {
+    "/api/consent": {
       "get": {
-        "operationId": "get_consent_api_v1_consent_get",
+        "operationId": "get_consent_api_consent_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Get Consent Api V1 Consent Get",
+                  "title": "Response Get Consent Api Consent Get",
                   "type": "object"
                 }
               }
@@ -9208,7 +9208,7 @@
         "summary": "Get Consent"
       },
       "post": {
-        "operationId": "post_consent_api_v1_consent_post",
+        "operationId": "post_consent_api_consent_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -9225,7 +9225,7 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": true,
-                  "title": "Response Post Consent Api V1 Consent Post",
+                  "title": "Response Post Consent Api Consent Post",
                   "type": "object"
                 }
               }
@@ -9246,10 +9246,10 @@
         "summary": "Post Consent"
       }
     },
-    "/api/v1/context/{context_type}/{object_id}": {
+    "/api/context/{context_type}/{object_id}": {
       "get": {
         "description": "Returns an owned, validated reference\u2014never client-provided medical values.",
-        "operationId": "context_reference_api_v1_context__context_type___object_id__get",
+        "operationId": "context_reference_api_context__context_type___object_id__get",
         "parameters": [
           {
             "in": "path",
@@ -9321,9 +9321,9 @@
         "summary": "Context Reference"
       }
     },
-    "/api/v1/conversations": {
+    "/api/conversations": {
       "get": {
-        "operationId": "list_conversations_api_v1_conversations_get",
+        "operationId": "list_conversations_api_conversations_get",
         "responses": {
           "200": {
             "content": {
@@ -9332,7 +9332,7 @@
                   "items": {
                     "$ref": "#/components/schemas/ConversationSummary"
                   },
-                  "title": "Response List Conversations Api V1 Conversations Get",
+                  "title": "Response List Conversations Api Conversations Get",
                   "type": "array"
                 }
               }
@@ -9343,7 +9343,7 @@
         "summary": "List Conversations"
       },
       "post": {
-        "operationId": "create_conversation_api_v1_conversations_post",
+        "operationId": "create_conversation_api_conversations_post",
         "responses": {
           "200": {
             "content": {
@@ -9359,9 +9359,9 @@
         "summary": "Create Conversation"
       }
     },
-    "/api/v1/conversations/{conversation_id}": {
+    "/api/conversations/{conversation_id}": {
       "delete": {
-        "operationId": "delete_conversation_api_v1_conversations__conversation_id__delete",
+        "operationId": "delete_conversation_api_conversations__conversation_id__delete",
         "parameters": [
           {
             "in": "path",
@@ -9396,7 +9396,7 @@
         "summary": "Delete Conversation"
       },
       "get": {
-        "operationId": "get_conversation_api_v1_conversations__conversation_id__get",
+        "operationId": "get_conversation_api_conversations__conversation_id__get",
         "parameters": [
           {
             "in": "path",
@@ -9433,9 +9433,9 @@
         "summary": "Get Conversation"
       }
     },
-    "/api/v1/conversations/{conversation_id}/rewind": {
+    "/api/conversations/{conversation_id}/rewind": {
       "post": {
-        "operationId": "rewind_conversation_api_v1_conversations__conversation_id__rewind_post",
+        "operationId": "rewind_conversation_api_conversations__conversation_id__rewind_post",
         "parameters": [
           {
             "in": "path",
@@ -9480,9 +9480,9 @@
         "summary": "Rewind Conversation"
       }
     },
-    "/api/v1/documents": {
+    "/api/documents": {
       "get": {
-        "operationId": "list_documents_api_v1_documents_get",
+        "operationId": "list_documents_api_documents_get",
         "responses": {
           "200": {
             "content": {
@@ -9498,12 +9498,12 @@
         "summary": "List Documents"
       },
       "post": {
-        "operationId": "upload_document_api_v1_documents_post",
+        "operationId": "upload_document_api_documents_post",
         "requestBody": {
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_upload_document_api_v1_documents_post"
+                "$ref": "#/components/schemas/Body_upload_document_api_documents_post"
               }
             }
           },
@@ -9534,9 +9534,9 @@
         "summary": "Upload Document"
       }
     },
-    "/api/v1/documents/{document_id}": {
+    "/api/documents/{document_id}": {
       "delete": {
-        "operationId": "delete_document_api_v1_documents__document_id__delete",
+        "operationId": "delete_document_api_documents__document_id__delete",
         "parameters": [
           {
             "in": "path",
@@ -9566,7 +9566,7 @@
         "summary": "Delete Document"
       },
       "get": {
-        "operationId": "get_document_api_v1_documents__document_id__get",
+        "operationId": "get_document_api_documents__document_id__get",
         "parameters": [
           {
             "in": "path",
@@ -9603,9 +9603,9 @@
         "summary": "Get Document"
       }
     },
-    "/api/v1/documents/{document_id}/facts": {
+    "/api/documents/{document_id}/facts": {
       "get": {
-        "operationId": "get_document_facts_api_v1_documents__document_id__facts_get",
+        "operationId": "get_document_facts_api_documents__document_id__facts_get",
         "parameters": [
           {
             "in": "path",
@@ -9642,9 +9642,9 @@
         "summary": "Get Document Facts"
       }
     },
-    "/api/v1/documents/{document_id}/pages/{page}": {
+    "/api/documents/{document_id}/pages/{page}": {
       "get": {
-        "operationId": "get_document_page_api_v1_documents__document_id__pages__page__get",
+        "operationId": "get_document_page_api_documents__document_id__pages__page__get",
         "parameters": [
           {
             "in": "path",
@@ -9690,9 +9690,9 @@
         "summary": "Get Document Page"
       }
     },
-    "/api/v1/feedback": {
+    "/api/feedback": {
       "post": {
-        "operationId": "create_feedback_api_v1_feedback_post",
+        "operationId": "create_feedback_api_feedback_post",
         "requestBody": {
           "content": {
             "application/json": {
@@ -9726,9 +9726,9 @@
         "summary": "Create Feedback"
       }
     },
-    "/api/v1/health": {
+    "/api/health": {
       "get": {
-        "operationId": "api_health_api_v1_health_get",
+        "operationId": "api_health_api_health_get",
         "responses": {
           "200": {
             "content": {
@@ -9742,9 +9742,9 @@
         "summary": "Api Health"
       }
     },
-    "/api/v1/health-explanation/categories/{category_id}": {
+    "/api/health-explanation/categories/{category_id}": {
       "get": {
-        "operationId": "category_api_v1_health_explanation_categories__category_id__get",
+        "operationId": "category_api_health_explanation_categories__category_id__get",
         "parameters": [
           {
             "in": "path",
@@ -9784,9 +9784,9 @@
         ]
       }
     },
-    "/api/v1/health-explanation/findings/{finding_id}": {
+    "/api/health-explanation/findings/{finding_id}": {
       "get": {
-        "operationId": "finding_api_v1_health_explanation_findings__finding_id__get",
+        "operationId": "finding_api_health_explanation_findings__finding_id__get",
         "parameters": [
           {
             "in": "path",
@@ -9826,9 +9826,9 @@
         ]
       }
     },
-    "/api/v1/health-explanation/overview": {
+    "/api/health-explanation/overview": {
       "get": {
-        "operationId": "overview_api_v1_health_explanation_overview_get",
+        "operationId": "overview_api_health_explanation_overview_get",
         "responses": {
           "200": {
             "content": {
@@ -9847,9 +9847,9 @@
         ]
       }
     },
-    "/api/v1/health-explanation/refresh": {
+    "/api/health-explanation/refresh": {
       "post": {
-        "operationId": "refresh_api_v1_health_explanation_refresh_post",
+        "operationId": "refresh_api_health_explanation_refresh_post",
         "responses": {
           "200": {
             "content": {
@@ -9868,9 +9868,9 @@
         ]
       }
     },
-    "/api/v1/health-explanation/view": {
+    "/api/health-explanation/view": {
       "get": {
-        "operationId": "health_view_api_v1_health_explanation_view_get",
+        "operationId": "health_view_api_health_explanation_view_get",
         "responses": {
           "200": {
             "content": {
@@ -9889,9 +9889,9 @@
         ]
       }
     },
-    "/api/v1/health-snapshot": {
+    "/api/health-snapshot": {
       "get": {
-        "operationId": "health_snapshot_api_v1_health_snapshot_get",
+        "operationId": "health_snapshot_api_health_snapshot_get",
         "responses": {
           "200": {
             "content": {
@@ -9907,9 +9907,9 @@
         "summary": "Health Snapshot"
       }
     },
-    "/api/v1/me": {
+    "/api/me": {
       "get": {
-        "operationId": "me_api_v1_me_get",
+        "operationId": "me_api_me_get",
         "parameters": [
           {
             "in": "query",
@@ -9953,10 +9953,10 @@
         "summary": "Me"
       }
     },
-    "/api/v1/me/bio-ai-risks": {
+    "/api/me/bio-ai-risks": {
       "get": {
         "description": "Predicted risks the member's Bio-AI report returned, grouped for display. No model call.",
-        "operationId": "bio_ai_risks_api_v1_me_bio_ai_risks_get",
+        "operationId": "bio_ai_risks_api_me_bio_ai_risks_get",
         "parameters": [
           {
             "in": "query",
@@ -10001,10 +10001,10 @@
         "summary": "Bio Ai Risks"
       }
     },
-    "/api/v1/me/body-systems": {
+    "/api/me/body-systems": {
       "get": {
         "description": "Blood report grouped by body system, from the member's structured results. No model call.",
-        "operationId": "body_systems_api_v1_me_body_systems_get",
+        "operationId": "body_systems_api_me_body_systems_get",
         "parameters": [
           {
             "in": "query",
@@ -10049,9 +10049,9 @@
         "summary": "Body Systems"
       }
     },
-    "/api/v1/me/goals": {
+    "/api/me/goals": {
       "get": {
-        "operationId": "get_goals_api_v1_me_goals_get",
+        "operationId": "get_goals_api_me_goals_get",
         "responses": {
           "200": {
             "content": {
@@ -10067,7 +10067,7 @@
         "summary": "Get Goals"
       },
       "put": {
-        "operationId": "put_goals_api_v1_me_goals_put",
+        "operationId": "put_goals_api_me_goals_put",
         "requestBody": {
           "content": {
             "application/json": {
@@ -10103,10 +10103,10 @@
         "summary": "Put Goals"
       }
     },
-    "/api/v1/me/health-overview": {
+    "/api/me/health-overview": {
       "get": {
         "description": "Blood results and Bio-AI risks in one set of health categories. Values are the reports' own.",
-        "operationId": "unified_health_overview_api_v1_me_health_overview_get",
+        "operationId": "unified_health_overview_api_me_health_overview_get",
         "responses": {
           "200": {
             "content": {
@@ -10122,9 +10122,9 @@
         "summary": "Unified Health Overview"
       }
     },
-    "/api/v1/me/health-overview/{category_id}": {
+    "/api/me/health-overview/{category_id}": {
       "get": {
-        "operationId": "unified_health_category_api_v1_me_health_overview__category_id__get",
+        "operationId": "unified_health_category_api_me_health_overview__category_id__get",
         "parameters": [
           {
             "in": "path",
@@ -10161,10 +10161,10 @@
         "summary": "Unified Health Category"
       }
     },
-    "/api/v1/me/overview": {
+    "/api/me/overview": {
       "get": {
         "description": "Latest values with history, active insights, scores and reports for the home dashboard.",
-        "operationId": "health_overview_api_v1_me_overview_get",
+        "operationId": "health_overview_api_me_overview_get",
         "responses": {
           "200": {
             "content": {
@@ -10180,14 +10180,14 @@
         "summary": "Health Overview"
       }
     },
-    "/api/v1/voice/transcribe": {
+    "/api/voice/transcribe": {
       "post": {
-        "operationId": "transcribe_api_v1_voice_transcribe_post",
+        "operationId": "transcribe_api_voice_transcribe_post",
         "requestBody": {
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_transcribe_api_v1_voice_transcribe_post"
+                "$ref": "#/components/schemas/Body_transcribe_api_voice_transcribe_post"
               }
             }
           },

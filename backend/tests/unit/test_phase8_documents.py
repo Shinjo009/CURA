@@ -39,7 +39,7 @@ def client(storage_dir):
 
 def _upload(client, user, data=TEXT_PDF, filename="lipid.pdf"):
     return client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": user},
         files={"file": (filename, io.BytesIO(data), "application/pdf")},
     )
@@ -54,7 +54,7 @@ def test_text_pdf_extraction_pages_and_status(client):
     res = _upload(client, "user-a")
     assert res.status_code == 200
     did = res.json()["document_id"]
-    got = client.get(f"/api/v1/documents/{did}", headers={"X-Cura-User-Id": "user-a"}).json()
+    got = client.get(f"/api/documents/{did}", headers={"X-Cura-User-Id": "user-a"}).json()
     assert got["extraction_status"] == "completed"
     assert got["source"] == "user_uploaded"
 
@@ -63,11 +63,11 @@ def test_image_pdf_ocr_unavailable(client):
     blank = make_blank_pdf(1)
     res = _upload(client, "user-a", data=blank, filename="scan.pdf")
     did = res.json()["document_id"]
-    got = client.get(f"/api/v1/documents/{did}", headers={"X-Cura-User-Id": "user-a"}).json()
+    got = client.get(f"/api/documents/{did}", headers={"X-Cura-User-Id": "user-a"}).json()
     assert got["extraction_status"] == "failed"
     assert "OCR" in (got.get("extraction_error") or "")
     chat = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "user-a"},
         json={"message": "What is my LDL?", "document_ids": [did]},
     )
@@ -113,7 +113,7 @@ def test_mixed_pdf_keeps_text_without_ocr_for_minority_blank(client):
     # one text page: not "most sparse"
     res = _upload(client, "user-a", data=mixed)
     did = res.json()["document_id"]
-    got = client.get(f"/api/v1/documents/{did}", headers={"X-Cura-User-Id": "user-a"}).json()
+    got = client.get(f"/api/documents/{did}", headers={"X-Cura-User-Id": "user-a"}).json()
     assert got["extraction_status"] == "completed"
 
 
@@ -207,7 +207,7 @@ def test_graph_explains_the_uploaded_report_without_a_supplied_id(client, monkey
             persist=True,
         )
         native = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": subject},
             json={"message": message},
         ).json()
@@ -216,7 +216,7 @@ def test_graph_explains_the_uploaded_report_without_a_supplied_id(client, monkey
         assert native["evidence"][0]["document_id"] == did
         assert "LDL" in native["answer"]
         unrelated = client.post(
-            "/api/v1/chat",
+            "/api/chat",
             headers={"X-Cura-User-Id": subject},
             json={"message": "ferritin zebra unrelated token xyzabc123", "document_ids": [did]},
         ).json()
@@ -231,7 +231,7 @@ def test_chat_document_question_retrieves_without_supershyft(client):
     with patch("app.llm.factory.get_llm_client") as llm:
         with patch("app.pipeline.context_builder.ContextBuilder.build") as build:
             res = client.post(
-                "/api/v1/chat",
+                "/api/chat",
                 headers={"X-Cura-User-Id": "user-a"},
                 json={"message": "What does this report say about my cholesterol?", "document_ids": [did]},
             )
@@ -248,7 +248,7 @@ def test_chat_document_question_retrieves_without_supershyft(client):
 def test_general_question_skips_documents(client):
     _upload(client, "user-a")
     res = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "user-a"},
         json={"message": "What is HbA1c?"},
     )
@@ -259,7 +259,7 @@ def test_general_question_skips_documents(client):
 def test_no_match_truthful(client):
     did = _upload(client, "user-a").json()["document_id"]
     res = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "user-a"},
         json={"message": "ferritin zebra unrelated token xyzabc123", "document_ids": [did]},
     )

@@ -157,13 +157,13 @@ def test_punctuation_and_spacing_aliases():
 def test_chat_multi_entity_does_not_drop_hdl(storage_dir):
     pdf = make_text_pdf(REPORT)
     uploaded = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": "user-multi"},
         files={"file": ("labs.pdf", io.BytesIO(pdf), "application/pdf")},
     )
     did = uploaded.json()["document_id"]
     chat = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "user-multi"},
         json={"message": "What is my HDL cholesterol & Hemoglobin level?", "document_ids": [did]},
     ).json()
@@ -192,13 +192,13 @@ def test_chat_sodium_chloride_columnar_table_does_not_return_vitamin_d(storage_d
         ]
     )
     uploaded = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": "user-electrolytes"},
         files={"file": ("electrolytes.pdf", io.BytesIO(pdf), "application/pdf")},
     )
     did = uploaded.json()["document_id"]
     chat = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "user-electrolytes"},
         json={
             "message": "this is the report, I have attached, I want to know my Sodium & Chloride level",

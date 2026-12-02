@@ -48,7 +48,7 @@ def model(monkeypatch):
 def _chat(message, mode="rich", monkeypatch=None):
     if monkeypatch is not None:
         monkeypatch.setattr(settings, "cura_response_mode", mode)
-    return client.post("/api/v1/chat", headers={"X-Cura-User-Id": USER}, json={"message": message}).json()
+    return client.post("/api/chat", headers={"X-Cura-User-Id": USER}, json={"message": message}).json()
 
 
 def _visible_strings(body) -> str:

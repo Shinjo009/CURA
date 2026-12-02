@@ -1,4 +1,4 @@
-"""Follow-up referent and uploaded-document selection through POST /api/v1/chat."""
+"""Follow-up referent and uploaded-document selection through POST /api/chat."""
 
 from fastapi.testclient import TestClient
 
@@ -13,7 +13,7 @@ def _chat(message: str, conversation_id: str | None = None, headers: dict | None
     body: dict = {"message": message}
     if conversation_id:
         body["conversation_id"] = conversation_id
-    response = TestClient(app).post("/api/v1/chat", headers=headers or HEADERS, json=body)
+    response = TestClient(app).post("/api/chat", headers=headers or HEADERS, json=body)
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -79,7 +79,7 @@ def test_other_user_does_not_see_this_conversation():
     settings.enable_llm = False
     first = _chat("What is my HbA1c?")
     response = TestClient(app).post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=OTHER,
         json={"message": "Why is it high?", "conversation_id": first["conversation_id"]},
     )

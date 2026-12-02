@@ -80,18 +80,18 @@ def test_planner_document_operations():
 def test_chat_structured_lookup_uses_page_provenance(storage_dir):
     pdf = make_text_pdf(["Lipid Profile LDL cholesterol 140 mg/dL HDL 45 Reference Range 0-100"])
     res = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": "user-pdf"},
         files={"file": ("lipid.pdf", io.BytesIO(pdf), "application/pdf")},
     )
     assert res.status_code == 200
     did = res.json()["document_id"]
-    got = client.get(f"/api/v1/documents/{did}", headers={"X-Cura-User-Id": "user-pdf"}).json()
+    got = client.get(f"/api/documents/{did}", headers={"X-Cura-User-Id": "user-pdf"}).json()
     assert got["extraction_status"] == "completed"
     assert got["structured_facts_ready"] is True
     assert got["pageindex_status"] in {"READY", "BUILDING", "FAILED"}
     chat = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "user-pdf"},
         json={"message": "What is my LDL?", "document_ids": [did]},
     ).json()
@@ -108,13 +108,13 @@ def test_chat_structured_lookup_uses_page_provenance(storage_dir):
 def test_chat_narrative_uses_section_not_chunk_id(storage_dir):
     pdf = make_text_pdf(["IMPRESSION mild fatty liver. No mass lesion.", "LDL cholesterol 140 mg/dL"])
     res = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": "user-pdf"},
         files={"file": ("rad.pdf", io.BytesIO(pdf), "application/pdf")},
     )
     did = res.json()["document_id"]
     chat = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "user-pdf"},
         json={"message": "What did the radiologist say?", "document_ids": [did]},
     ).json()
@@ -165,13 +165,13 @@ def test_chat_report_summary_is_not_a_dump(storage_dir):
         ]
     )
     res = client.post(
-        "/api/v1/documents",
+        "/api/documents",
         headers={"X-Cura-User-Id": "user-pdf-sum"},
         files={"file": ("sum.pdf", io.BytesIO(pdf), "application/pdf")},
     )
     did = res.json()["document_id"]
     chat = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "user-pdf-sum"},
         json={"message": "Explain this whole report.", "document_ids": [did]},
     ).json()
@@ -182,7 +182,7 @@ def test_chat_report_summary_is_not_a_dump(storage_dir):
     texts = [item.get("text", "") for item in chat.get("follow_ups") or []]
     assert any("extracted" in text.lower() for text in texts)
     listed = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "user-pdf-sum"},
         json={"message": "View all extracted results", "document_ids": [did], "conversation_id": chat["conversation_id"]},
     ).json()

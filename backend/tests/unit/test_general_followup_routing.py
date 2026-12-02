@@ -68,13 +68,13 @@ def test_personal_examples_require_records():
 def test_hdl_ldl_then_personal_lifestyle_followup_uses_member_data():
     # "...lower MY LDL levels?" asks for advice for this member: the semantic planner marks
     # personalization REQUIRED (same answer would differ per member), so records are read.
-    first = client.post("/api/v1/chat", headers=H, json={"message": "What is the difference between HDL and LDL?"})
+    first = client.post("/api/chat", headers=H, json={"message": "What is the difference between HDL and LDL?"})
     body = first.json()
     assert body["meta"]["intent"] == "general_health_question"
     assert body["meta"]["intent"] == "general_health_question"
     cid = body["conversation_id"]
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={
             "conversation_id": cid,
@@ -98,13 +98,13 @@ def test_chat_passes_persisted_summary_to_follow_up_router(monkeypatch):
 
     monkeypatch.setattr(RouteStage, "run", capture_summary)
     first = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "summary-routing-user"},
         json={"message": "What is LDL?"},
     )
     assert first.status_code == 200
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers={"X-Cura-User-Id": "summary-routing-user"},
         json={"conversation_id": first.json()["conversation_id"], "message": "And why can it be high?"},
     )
@@ -160,10 +160,10 @@ def test_why_it_high_after_general_stays_general():
 def test_improve_my_hdl_after_general_difference_is_personal():
     # Advice on improving the member's own HDL is personalized (spec: same question,
     # different useful answer per member). The earlier general turn does not force it general.
-    first = client.post("/api/v1/chat", headers=H, json={"message": "What is the difference between HDL and LDL?"})
+    first = client.post("/api/chat", headers=H, json={"message": "What is the difference between HDL and LDL?"})
     cid = first.json()["conversation_id"]
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H,
         json={"conversation_id": cid, "message": "How can I improve my HDL?"},
     ).json()

@@ -37,7 +37,7 @@ IRON = {"X-Cura-User-Id": "eval-user-iron"}
 
 def chat(message: str, conversation_id: str | None = None, headers=None):
     return client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=headers or H,
         json={"message": message, "conversation_id": conversation_id},
     ).json()

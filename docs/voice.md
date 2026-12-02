@@ -1,6 +1,6 @@
 # Voice input (Phase 6)
 
-Voice is **only an input modality**. The browser records audio, Cura transcribes it, and the **transcript is sent through the existing `/api/v1/chat` pipeline** (language detection, intent, QueryPlan, retrieval, safety, LLM, follow-ups). There is no separate health-reasoning path for voice.
+Voice is **only an input modality**. The browser records audio, Cura transcribes it, and the **transcript is sent through the existing `/api/chat` pipeline** (language detection, intent, QueryPlan, retrieval, safety, LLM, follow-ups). There is no separate health-reasoning path for voice.
 
 Text-to-speech and audio history are **not** implemented.
 

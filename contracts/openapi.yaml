@@ -3,7 +3,7 @@ info:
   title: Cura
   version: 0.1.0
 paths:
-  /api/v1/chat:
+  /api/chat:
     post:
       summary: Chat
       operationId: chat_api_v1_chat_post
@@ -35,7 +35,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/chat/stream:
+  /api/chat/stream:
     post:
       summary: Chat Stream
       operationId: chat_stream_api_v1_chat_stream_post
@@ -66,7 +66,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/conversations:
+  /api/conversations:
     get:
       summary: List Conversations
       operationId: list_conversations_api_v1_conversations_get
@@ -80,7 +80,7 @@ paths:
                   $ref: '#/components/schemas/ConversationSummary'
                 type: array
                 title: Response List Conversations Api V1 Conversations Get
-  /api/v1/conversations/{conversation_id}:
+  /api/conversations/{conversation_id}:
     get:
       summary: Get Conversation
       operationId: get_conversation_api_v1_conversations__conversation_id__get
@@ -126,7 +126,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/documents:
+  /api/documents:
     get:
       summary: List Documents
       operationId: list_documents_api_v1_documents_get
@@ -159,7 +159,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/documents/{document_id}:
+  /api/documents/{document_id}:
     get:
       summary: Get Document
       operationId: get_document_api_v1_documents__document_id__get
@@ -202,7 +202,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/feedback:
+  /api/feedback:
     post:
       summary: Create Feedback
       operationId: create_feedback_api_v1_feedback_post
@@ -224,7 +224,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/me:
+  /api/me:
     get:
       summary: Me
       operationId: me_api_v1_me_get
@@ -250,7 +250,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/capabilities:
+  /api/capabilities:
     get:
       summary: Capabilities
       operationId: capabilities_api_v1_capabilities_get
@@ -276,7 +276,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/voice/transcribe:
+  /api/voice/transcribe:
     post:
       summary: Transcribe
       operationId: transcribe_api_v1_voice_transcribe_post
@@ -299,7 +299,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/context/{context_type}/{object_id}:
+  /api/context/{context_type}/{object_id}:
     get:
       summary: Context Reference
       description: Returns an owned, validated reference—never client-provided medical
@@ -346,7 +346,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/v1/health:
+  /api/health:
     get:
       summary: Api Health
       operationId: api_health_api_v1_health_get

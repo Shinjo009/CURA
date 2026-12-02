@@ -61,7 +61,7 @@ def routing(monkeypatch):
 
 def _chat(message, conversation_id=None):
     body = {"message": message, **({"conversation_id": conversation_id} if conversation_id else {})}
-    return client.post("/api/v1/chat", headers={"X-Cura-User-Id": USER}, json=body).json()
+    return client.post("/api/chat", headers={"X-Cura-User-Id": USER}, json=body).json()
 
 
 # ------------------------------------------------------------ the policy on its own

@@ -123,8 +123,8 @@ def test_user_isolation_context_and_snapshot():
     two_ids = {m.report_id for m in two.markers}
     assert one_ids
     assert one_ids.isdisjoint(two_ids) or not two.markers
-    snap1 = client.get("/api/v1/health-snapshot", headers=H1).json()
-    snap2 = client.get("/api/v1/health-snapshot", headers=H2).json()
+    snap1 = client.get("/api/health-snapshot", headers=H1).json()
+    snap2 = client.get("/api/health-snapshot", headers=H2).json()
     assert snap1["subject_id"] == "demo-user-001"
     assert snap2["subject_id"] == "demo-user-002"
     one_reports = {row["report_id"] for row in snap1["recent_reports"]}
@@ -138,7 +138,7 @@ def test_goals_progress_from_actual_history():
     try:
         GoalStore(db).replace_for_subject("demo-user-001", ["improve_cholesterol"])
         res = client.put(
-            "/api/v1/me/goals",
+            "/api/me/goals",
             headers=H1,
             json={"goals": ["improve_cholesterol"]},
         )
@@ -167,8 +167,8 @@ def test_goals_never_leak_across_users():
     try:
         GoalStore(db).replace_for_subject("demo-user-001", ["improve_metabolic_health"])
         GoalStore(db).replace_for_subject("demo-user-002", ["improve_fitness"])
-        a = client.get("/api/v1/me/goals", headers=H1).json()
-        b = client.get("/api/v1/me/goals", headers=H2).json()
+        a = client.get("/api/me/goals", headers=H1).json()
+        b = client.get("/api/me/goals", headers=H2).json()
         assert {g["goal_code"] for g in a["goals"]} == {"improve_metabolic_health"}
         assert {g["goal_code"] for g in b["goals"]} == {"improve_fitness"}
     finally:
@@ -227,11 +227,11 @@ def test_jev_profile_and_report_mapping():
 
 
 def test_follow_up_does_not_treat_chat_as_lab_source():
-    first = client.post("/api/v1/chat", headers=H1, json={"message": "My LDL is high."})
+    first = client.post("/api/chat", headers=H1, json={"message": "My LDL is high."})
     assert first.status_code == 200
     cid = first.json()["conversation_id"]
     second = client.post(
-        "/api/v1/chat",
+        "/api/chat",
         headers=H1,
         json={"message": "Compare it with my previous result.", "conversation_id": cid},
     )
@@ -242,7 +242,7 @@ def test_follow_up_does_not_treat_chat_as_lab_source():
 
 
 def test_snapshot_includes_extensible_insights_not_chat_alerts():
-    body = client.get("/api/v1/health-snapshot", headers=H1).json()
+    body = client.get("/api/health-snapshot", headers=H1).json()
     assert body["available"] is True
     assert body["latest_biomarkers"]
     assert body["bio_ai_scores"]

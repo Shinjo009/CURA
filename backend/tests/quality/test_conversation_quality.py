@@ -12,7 +12,7 @@ U1, U2, IRON = "demo-user-001", "demo-user-002", "eval-user-iron"
 
 def ask(user, message, conversation_id=None):
     body = {"message": message, **({"conversation_id": conversation_id} if conversation_id else {})}
-    return client.post("/api/v1/chat", headers={"X-Cura-User-Id": user}, json=body).json()
+    return client.post("/api/chat", headers={"X-Cura-User-Id": user}, json=body).json()
 
 
 def answer(user, message, conversation_id=None):

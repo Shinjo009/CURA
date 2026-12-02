@@ -52,7 +52,7 @@ ROUTINE = [
 
 def _chat(language: str, message: str) -> dict:
     return client.post(
-        "/api/v1/chat", headers=H, json={"message": message, "language_mode": "manual", "language": language}
+        "/api/chat", headers=H, json={"message": message, "language_mode": "manual", "language": language}
     ).json()
 
 

@@ -24,7 +24,7 @@ CURA FastAPI
 | Subject claim | `AUTH_SUBJECT_CLAIM` (default `sub`), then `user_id` / `userId` | Must be the internal SuperShyft `users.user_id`. Phone/email claims are ignored as identity. |
 | Recommended dependency | `get_current_user` (`backend/app/auth/deps.py`) | Alias of `get_principal`. Chat uses this. |
 | Development only | `AUTH_PROVIDER=mock` + `MOCK_USER_ID` or `X-Cura-User-Id` | Disabled in production. Header overrides require `ALLOW_MOCK_HEADER_OVERRIDE`. |
-| Session cookie | `POST /api/v1/auth/session` | Stores the same Bearer token in httpOnly `cura_session`. |
+| Session cookie | `POST /api/auth/session` | Stores the same Bearer token in httpOnly `cura_session`. |
 | Chat body | `{ message, conversation_id? }` | `user_id` / phone / email in the body are dropped and never used. |
 
 Phone and email resolve to one SuperShyft `users` row in the existing product. CURA never re-resolves phone/email; it only accepts the numeric (or string) `user_id` already inside the SuperShyft token.
@@ -82,7 +82,7 @@ There is no `ReportsService` / `AssessmentService` class in this repo. Reuse:
 ## 3. Request / response flow
 
 ```
-POST /cura/chat   or   POST /api/v1/chat
+POST /cura/chat   or   POST /api/chat
 Authorization: Bearer <SuperShyft access token>
 { "message": "How is my liver?", "conversation_id": "optional" }
 
@@ -117,7 +117,7 @@ SuperShyft apps already send `Authorization: Bearer <access token>` to protected
 **Do not send `user_id` in the chat body.**  
 **Do not send `X-Cura-User-Id` in production.**
 
-Optional: `POST /api/v1/auth/session` after login so the token can live in `cura_session`.
+Optional: `POST /api/auth/session` after login so the token can live in `cura_session`.
 
 Local CURA UI may still use `VITE_CURA_USER_ID` → `X-Cura-User-Id` in development only.
 
