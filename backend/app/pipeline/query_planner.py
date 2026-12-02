@@ -21,6 +21,23 @@ from app.pipeline.questionnaire_topics import (
 from app.pipeline.general_personalization import attach_general_personalization, enforce_general_only_request
 
 
+def _suggested_personal_continuation(message: str, state: ConversationState | None) -> bool:
+    """A chip offered while explaining this person's record stays on that record."""
+    if state is None or not getattr(state, "prior_personal", False):
+        return False
+    if getattr(state, "expected_handling_path", None) != "CONTINUE_INTERPRETATION":
+        return False
+    from app.pipeline.language import normalize_for_intent
+
+    def _key(text: str) -> str:
+        return normalize_for_intent(text or "").strip().rstrip("?.!").strip()
+
+    needle = _key(message)
+    if not needle:
+        return False
+    return any(_key(item) == needle for item in (getattr(state, "suggested_follow_ups", None) or []))
+
+
 def _personal_lifestyle_theme(message: str) -> str | None:
     """This person's sleep, movement, eating or stress. A general question stays general."""
 
@@ -55,7 +72,18 @@ def build_query_plan(
 
     if continues_personal_record(message, conversation_state=conversation_state):
         prior_personal = True
+    if _suggested_personal_continuation(message, conversation_state):
+        prior_personal = True
+    elif (
+        conversation_state is not None
+        and getattr(conversation_state, "prior_personal", False)
+        and re.search(r"\b(what should i|what can i|for me)\b", message or "", re.I)
+        and not re.search(r"\b(in general|someone)\b", message or "", re.I)
+    ):
+        prior_personal = True
     intent, topic, name, depth = classify_intent(message, follow_up_topic, prior_personal=prior_personal)
+    if prior_personal and intent == IntentType.general_health_question and _suggested_personal_continuation(message, conversation_state):
+        intent = IntentType.broad_health_summary
     if intent == IntentType.follow_up and topic:
         if topic in BIO_KEYS:
             intent = IntentType.bio_ai_score

@@ -71,7 +71,7 @@ def tidy_markdown(text: str) -> str:
         if not line.strip():
             out.append("")
             continue
-        heading = _HEADING.match(line)
+        heading = _HEADING.match(line) or re.match(r"^\s*\*\*([^*]+)\*\*\s*$", line)
         if heading:
             title = heading.group(1).replace("**", "").strip().rstrip(":")
             if out and out[-1] != "":

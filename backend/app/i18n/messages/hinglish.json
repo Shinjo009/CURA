@@ -1,5 +1,5 @@
 {
-  "general_knowledge_unavailable": "Abhi main general medical jaankari service tak nahi pahunch pa raha hoon. Thodi der baad phir try karein.",
+  "general_knowledge_unavailable": "Abhi main yeh explanation nahi likh pa raha hoon kyunki model available nahi hai. Thodi der baad phir try karein.",
   "personal_data_unavailable": "Abhi main aapka SuperShyft health data nahi dekh pa raha hoon, isliye aapke result ka andaaza nahi lagaunga. Thodi der baad phir try karein.",
   "personal_data_not_found": "Aapke health records mein yeh result nahi mila, isliye main koi value nahi banaunga.",
   "greeting_fallback": "Namaste 👋",

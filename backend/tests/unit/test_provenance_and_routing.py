@@ -185,7 +185,7 @@ def test_hba1c_foods_does_not_present_index_text_as_an_answer_when_llm_unavailab
         json={"message": "What foods are commonly discussed in relation to HbA1c?"},
     ).json()
     answer = body["answer"].lower()
-    assert "can't access the general medical knowledge" in answer
+    assert "model is unavailable" in answer
     assert body["meta"]["intent"] == "general_health_question"
     assert body["meta"]["llm_mode"] == "unavailable"
     names = [s["name"] for s in body["provenance"]["sources"]]

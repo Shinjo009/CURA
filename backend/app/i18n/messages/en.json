@@ -1,5 +1,5 @@
 {
-  "general_knowledge_unavailable": "I can't access the general medical knowledge service right now. Please try again shortly.",
+  "general_knowledge_unavailable": "I can't write that explanation right now because the model is unavailable. Please try again shortly.",
   "personal_data_unavailable": "I can't access your personal SuperShyft health data right now, so I don't want to guess at your result. Please try again shortly.",
   "personal_data_not_found": "I couldn't find that result in your available health records, so I will not invent a value.",
   "greeting_fallback": "Hi there 👋",

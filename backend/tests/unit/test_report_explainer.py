@@ -27,7 +27,7 @@ MARKERS = [
 def test_blood_report_leads_with_urgent_area_and_explains_patterns():
     text = explain_blood_report(MARKERS, in_range=38, out_of_range=18)
     assert text.startswith("Most of your results look fine: 38 of 56")
-    assert text.index("**Blood sugar**") < text.index("**Cholesterol and blood fats**")
+    assert text.index("## Blood sugar") < text.index("## Cholesterol and blood fats")
     assert "range used to diagnose diabetes" in text
     assert "iron stores are running low" in text
     assert text.lower().count("discuss this result with your doctor") == 1

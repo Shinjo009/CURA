@@ -6,7 +6,7 @@ The constants are the English source; the functions read the message catalog.
 from app.i18n.catalog import t
 
 GENERAL_KNOWLEDGE_UNAVAILABLE = (
-    "I can't access the general medical knowledge service right now. Please try again shortly."
+    "I can't write that explanation right now because the model is unavailable. Please try again shortly."
 )
 
 PERSONAL_DATA_UNAVAILABLE = (

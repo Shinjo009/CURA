@@ -154,7 +154,7 @@ class OpenAICompatibleLLMClient:
         try:
             openrouter_breaker.allow()
         except CircuitOpenError as exc:
-            raise LLMUnavailableError("LLM provider is temporarily unavailable") from exc
+            raise LLMUnavailableError("LLM provider is temporarily unavailable (circuit_open)") from exc
         formats = self._format_fallbacks(json_mode)
         last_error: LLMUnavailableError | None = None
         own_deadline = self._deadline is None
@@ -289,7 +289,7 @@ class OpenAICompatibleLLMClient:
             except httpx.HTTPError as exc:
                 if attempt + 1 >= attempts:
                     openrouter_breaker.record_failure()
-                    raise LLMUnavailableError("LLM request failed") from exc
+                    raise LLMUnavailableError(f"LLM request failed ({type(exc).__name__})") from exc
                 time.sleep(0.1 * (attempt + 1))
                 continue
             if response.status_code < 400:
@@ -411,7 +411,7 @@ class OpenAICompatibleLLMClient:
                                     self.first_visible_ms = int((time.perf_counter() - started) * 1000)
         except httpx.HTTPError as exc:
             openrouter_breaker.record_failure()
-            raise LLMUnavailableError("LLM request failed") from exc
+            raise LLMUnavailableError(f"LLM request failed ({type(exc).__name__})") from exc
         self.http_requests = int(getattr(self, "http_requests", 0)) + 1
         self.last_usage = {
             "input_tokens": usage.get("prompt_tokens"),

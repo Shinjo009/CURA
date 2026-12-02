@@ -377,6 +377,8 @@ def requires_personal_record(
             return True
     if prior_personal and is_contextual_follow_up(message):
         return True
+    if prior_personal and _PERSONAL_ACTION.search(text) and not re.search(r"\b(in general|someone)\b", text):
+        return True
     if prior_personal and follow_up_topic and _PREVIOUS.search(text):
         return True
     if prior_personal and _continues_named_record(text):

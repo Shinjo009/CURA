@@ -199,9 +199,7 @@ def explain_blood_report(markers: list[BloodMarker], *, in_range: int | None = N
     parts = [opening]
     for theme in order:
         items = groups[theme.code][:4]
-        section = [f"**{theme.title}**"]
-        if theme.about:
-            section.append(theme.about)
+        section = [f"## {theme.title}"]
         section.extend(_test_notes(items))
         section.append("Your results: " + ", ".join(_value(m) for m in items) + ".")
         pattern = _pattern(theme.code, items)
@@ -213,7 +211,8 @@ def explain_blood_report(markers: list[BloodMarker], *, in_range: int | None = N
         parts.append(section[0] + "\n" + _bullets(section[1:]))
 
     # The urgent clinical note already says to see a doctor. Do not add a second visit paragraph.
-    return "\n\n".join(parts)
+    text = "\n\n".join(parts)
+    return text + "\n\nThis is a summary of stored results, not a generated interpretation."
 
 
 # Bio-AI ---------------------------------------------------------------------
@@ -414,11 +413,11 @@ def explain_overall(markers: list[BloodMarker], risks: list | None, *,
               and _concern(r.status) < len(_CONCERN)]
     if raised:
         raised.sort(key=lambda r: (_concern(r.status), -(r.score or 0)))
-        names = ", ".join(f"{r.name} ({r.score:g}, {r.status})" for r in raised[:3])
-        bio = (
-            f"\n\n**Your Bio-AI report**\nYour Bio-AI report also shows raised risk estimates for {names}. "
-            "These are risk estimates, not diagnoses."
-        )
+        lines = []
+        for risk in raised[:3]:
+            meaning, _theme_code = _risk_info(getattr(risk, "code", "") or "", risk.name)
+            lines.append(f"{risk.name} is {risk.score:g} ({risk.status}). This estimates {meaning}.")
+        bio = "\n\n## Your Bio-AI report\n" + " ".join(lines) + " These are risk estimates, not diagnoses."
         # Keep the next step last.
         text = f"{body}{bio}{sep}{closing}" if sep else text + bio
     return text

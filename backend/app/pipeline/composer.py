@@ -248,7 +248,7 @@ class ResponseComposer:
             )
         seeded = extras + [item for item in (follow_ups or []) if item.handling_path]
         seeded = [item for item in seeded if _valid_follow_up(item, plan, context)]
-        extra_chips = chip_prompts(experience.next_action, context, plan)
+        extra_chips = [] if llm_result is None else chip_prompts(experience.next_action, context, plan)
         spec = plan.task_contract or {}
         explain_only = spec.get("goal") in {"explain", "interpret"} and not spec.get("recommendations_requested")
         question, chips = discipline_follow_ups(
