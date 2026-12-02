@@ -72,6 +72,7 @@ def test_house_follow_up_instruction_is_natural_and_capped_at_four(house):
     system, _user = _build("What does my HbA1c mean?")
     assert "put 2 to 4" in system
     assert "written as the user would ask" in system
+    assert "follow_up_questions is empty only for urgent guidance" in system
 
 
 def test_house_variant_raises_the_structured_answer_temperature(house):

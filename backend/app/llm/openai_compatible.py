@@ -42,7 +42,7 @@ _ANSWER_SCHEMA = {
                 "recommendation_candidates": {"type": "array"},
                 "follow_up_questions": {
                     "type": "array",
-                    "description": "Up to four next messages the member would send. Not questions for the member to answer.",
+                    "description": "Two to four next messages the member would send, unless the turn is urgent, closing, or nothing new remains. Not questions for the member to answer. Do not use an empty array on an ordinary turn.",
                     "items": {"type": "string"},
                 },
                 "safety_flags": {"type": "array", "items": {"type": "string"}},

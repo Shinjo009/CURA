@@ -20,7 +20,7 @@ class LLMStructuredOutput(BaseModel):
     recommendation_candidates: list[RecommendationCandidate] = Field(default_factory=list)
     follow_up_questions: list[str] = Field(
         default_factory=list,
-        description="Up to four next messages the member would send. Not questions for the member to answer.",
+        description="Two to four next messages the member would send, unless the turn is urgent, closing, or nothing new remains. Not questions for the member to answer.",
     )
     safety_flags: list[str] = Field(default_factory=list)
     escalation: str | None = None

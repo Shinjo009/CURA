@@ -355,6 +355,7 @@ class ReasoningService:
             and re.search(r"\bmetabolic\s+age\b", message or "", re.I)
             and not re.search(r"\b(what does|say about|mean|means|different|compare|difference)\b", message or "", re.I)
         ):
+            # Direct metabolic-age lookup uses stored text and does not call the model, so it has no follow-up questions.
             from app.pipeline.report_explainer import explain_metabolic_age
 
             from app.biomarkers.metabolic_age_insight import build_metabolic_age_insight

@@ -132,7 +132,7 @@ Respond in the requested language using natural Markdown.
 
 Return a valid JSON object containing answer, claims, recommendation_candidates, follow_up_questions, safety_flags and escalation.
 
-Claims must reference supplied evidence codes. Use empty arrays or null where appropriate.
+Claims must reference supplied evidence codes. Claims, recommendations and safety flags may be empty. follow_up_questions is empty only for urgent guidance, a closing turn, or when nothing new remains to ask.
 
 The answer and follow_up_questions fields must contain only natural, user-facing language.
 

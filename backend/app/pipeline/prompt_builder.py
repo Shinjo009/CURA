@@ -150,7 +150,8 @@ class PromptBuilder:
             personal_context = {} if teach_only else _general_personal_context(context)
             user = (
                 "Mode: GENERAL_HEALTH\n"
-                "Write the entire answer in English. Explain the idea in everyday words.\n"
+                "Write the entire answer in English. Explain the idea in everyday words. "
+                "In the same JSON, put 2 to 4 follow_up_questions the user would ask next, unless the turn is urgent or closing.\n"
                 + "Answer from the retrieved medical evidence below when present. "
                 "Do not invent personal SuperShyft values. "
                 "Do not name any organization that is not in the retrieved evidence. "
@@ -700,12 +701,14 @@ def _answer_preamble(message: str) -> str:
     if _PROCESS_QUESTION.search(message or ""):
         return (
             "Write the entire answer in English. Explain the body process in this question. "
-            "Do not restate a score, classification, report date, or disclaimer unless they asked for it.\n"
+            "Do not restate a score, classification, report date, or disclaimer unless they asked for it. "
+            "In the same JSON, put 2 to 4 follow_up_questions the user would ask about this process, unless the turn is urgent or closing.\n"
         )
     return (
         "Write the entire answer in English. Keep every verified number exact. Use the display name supplied in the evidence, without adding a technical name in brackets. "
         "If they asked for a value, score or classification, state that result and its category first. "
-        "If they asked what something means, explain it in everyday words and then connect their result.\n"
+        "If they asked what something means, explain it in everyday words and then connect their result. "
+        "In the same JSON, put 2 to 4 follow_up_questions the user would ask next, unless the turn is urgent or closing.\n"
     )
 
 
