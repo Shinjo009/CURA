@@ -353,11 +353,26 @@ class ReasoningService:
             and context.status != "ambiguous"
             and context.metabolic_age is not None
             and re.search(r"\bmetabolic\s+age\b", message or "", re.I)
-            and not re.search(r"\b(what does|say about|mean|means)\b", message or "", re.I)
+            and not re.search(r"\b(what does|say about|mean|means|different|compare|difference)\b", message or "", re.I)
         ):
             from app.pipeline.report_explainer import explain_metabolic_age
 
-            return ReasoningResult(answer=explain_metabolic_age(context.metabolic_age), llm_mode="structured_bio_ai")
+            from app.biomarkers.metabolic_age_insight import build_metabolic_age_insight
+
+            insight = build_metabolic_age_insight(
+                actual_age=context.profile_age,
+                metabolic_age=context.metabolic_age,
+                assessed_on=context.bio_report_date,
+            )
+            actual = insight.actual_age_years if insight is not None else context.profile_age
+            return ReasoningResult(
+                answer=explain_metabolic_age(
+                    context.metabolic_age,
+                    actual_age=int(actual) if actual is not None else None,
+                    actual_age_estimated=actual is not None,
+                ),
+                llm_mode="structured_bio_ai",
+            )
         if structured_bio_ai and not cross_source and not relationship and not _model_explains(plan):
             if len(context.bio_ai_risks) > 1 and _ASKS_PRIORITY.search(f"{message or ''} {plan.raw_message or ''}"):
                 from app.pipeline.report_explainer import explain_bio_ai

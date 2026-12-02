@@ -463,14 +463,26 @@ def explain_bio_risk(risk, *, comparison=None, markers: list[BloodMarker] | None
     return f"{parts[0]}\n\n{_bullets(details)}\n\n{closing}"
 
 
-def explain_metabolic_age(metabolic_age: float) -> str:
-    return (
-        f"Your metabolic age is {metabolic_age:g}, from your latest Bio-AI report. "
-        "Metabolic age compares how your body is working (things like blood sugar, blood fats and "
-        "body composition) with what is typical at different ages. A metabolic age below your actual "
-        "age is a good sign, and one above it suggests there is room to improve, usually through "
-        "diet, activity and sleep. It is an estimate, not a diagnosis."
+def explain_metabolic_age(
+    metabolic_age: float,
+    *,
+    actual_age: int | None = None,
+    actual_age_estimated: bool = False,
+) -> str:
+    """Lookup text only. A comparison question should use the normal explanation path."""
+    text = (
+        f"Metabolic age on the latest Bio-AI report is {metabolic_age:g}. "
+        "It compares patterns such as energy use, blood sugar and blood fats with typical age patterns. "
+        "It is not an organ age, a lifespan prediction, or a diagnosis."
     )
+    if actual_age is not None:
+        basis = (
+            "That actual age is estimated, because a date of birth is not stored."
+            if actual_age_estimated
+            else "That actual age comes from the stored date of birth."
+        )
+        text += f" The actual age used for the comparison is {actual_age}. {basis}"
+    return text
 
 
 def explain_bio_comparison(comparisons: list, names: dict[str, str]) -> str:

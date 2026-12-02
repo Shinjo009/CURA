@@ -156,6 +156,15 @@ def test_bio_ai_is_not_a_diagnosis():
     )
     assert "you have diabetes" in kept.lower()
     assert "or that your bio-ai" not in kept.lower()
+    assert "bio_ai_treated_as_diagnosis" not in kept_flags
+    mixed, mixed_flags = review_clinical_output(
+        "This is not proof that you have diabetes. You have diabetes.",
+        plan=plan,
+        context=ctx,
+    )
+    assert "bio_ai_treated_as_diagnosis" in mixed_flags
+    assert "not proof that you have diabetes" in mixed.lower()
+    assert mixed.lower().count("you have diabetes") == 1
 
 
 def test_medication_dose_is_blocked():

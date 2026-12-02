@@ -310,6 +310,10 @@ def _attribution_issues(sentence: str, catalog: dict) -> list[tuple[str, str]]:
                 neighbors = {_norm(float(item)) for item in re.findall(r"\d+(?:\.\d+)?", scrubbed)}
                 matched = matched if current_values & neighbors else []
         if not matched:
+            if not _personal_sentence(sentence) and re.search(
+                r"\b(above|below|over|under|roughly|typically|usually)\b", sentence, re.I
+            ):
+                continue
             key = (sentence, number)
             if key not in seen:
                 seen.add(key)

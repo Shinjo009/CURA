@@ -318,8 +318,10 @@ def review_clinical_output(answer: str, *, plan: QueryPlan, context: HealthConte
     cleaned = [item for item in (_clean_sentence(part) for part in sentences if part.strip()) if item]
     out = " ".join(cleaned)
     if _BIOAI_DX.search(out) and context.bio_ai_risks:
-        flags.append("bio_ai_treated_as_diagnosis")
-        out = _BIOAI_DX.sub(_rewrite_unless_negated, out)
+        rewritten_dx = _BIOAI_DX.sub(_rewrite_unless_negated, out)
+        if rewritten_dx != out:
+            flags.append("bio_ai_treated_as_diagnosis")
+            out = rewritten_dx
         if "not a diagnosis" not in out.lower() and "risk" in out.lower():
             out = out.rstrip() + " A Bio-AI score is a risk assessment, not a diagnosis."
     asks_timing = re.search(r"\b(when|date|trend|changed|change|since|compare|previous|last report)\b", plan.raw_message or "", re.I)
