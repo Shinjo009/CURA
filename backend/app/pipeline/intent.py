@@ -443,8 +443,8 @@ def _extract_topics(text: str) -> tuple[str | None, str | None]:
         bio = None
     if bio == "cardiac_health" and not _BIO_CUE.search(text):
         bio = None
-    # A display name such as "high blood pressure" is the assessment. A cuff reading stays a measurement.
-    if bio is None and _assessment_alias(text) and not _LAB_VALUE_ASK.search(text):
+    # A display name such as "cholesterol imbalance" is the assessment, even when it also contains a lab word.
+    if _assessment_alias(text) and not _LAB_VALUE_ASK.search(text):
         bio = _assessment_alias(text)
         if marker in {"blood_pressure", "systolic", "diastolic", "cholesterol", "thyroid_function", "tsh", "t3", "t4"}:
             marker = None

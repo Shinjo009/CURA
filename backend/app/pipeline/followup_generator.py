@@ -480,7 +480,11 @@ def accepted_follow_ups(questions: list[str], message: str, answer: str) -> tupl
 
 
 CROSS_SOURCE = re.compile(
-    r"\b(?:blood|lab)\b[^?]{0,60}\bbio-?\s?ai\b|\bbio-?\s?ai\b[^?]{0,60}\b(?:blood|lab)\b", re.I
+    r"\b(?:my|the)\s+(?:blood|lab)\b[^?]{0,80}\bbio-?\s?ai\b"
+    r"|\bbio-?\s?ai\b[^?]{0,80}\b(?:my|the)\s+(?:blood|lab)\s+(?:results?|reports?|values?)\b"
+    r"|\b(?:blood|lab)\s+(?:results?|reports?)\b[^?]{0,60}\bbio-?\s?ai\b"
+    r"|\bbio-?\s?ai\b[^?]{0,60}\b(?:blood|lab)\s+(?:results?|reports?|values?)\b",
+    re.I,
 )
 
 

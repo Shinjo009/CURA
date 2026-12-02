@@ -24,6 +24,10 @@ def ensure_named_report_metrics(plan: QueryPlan) -> QueryPlan:
     from app.pipeline.lab_parameters import match_lab_keys
 
     text = plan.raw_message or ""
+    from app.pipeline.intent import _LAB_VALUE_ASK, _assessment_alias
+
+    if _assessment_alias(text) and not _LAB_VALUE_ASK.search(text):
+        return plan
     named = [key for key in match_lab_keys(text) if key]
     if not named:
         return plan
@@ -68,6 +72,21 @@ def apply_to_query_plan(plan: QueryPlan, state: ConversationState | None) -> Que
     contract["concept_already_explained"] = bool(state.explained_entities) and continuing and same_topic
     contract["measurement_already_stated"] = bool(state.biomarkers_already_discussed) and continuing and same_topic
     plan.task_contract = contract
+    if state.turn_type == TurnType.topic_switch:
+        from app.pipeline.intent import _LAB_VALUE_ASK, _assessment_alias
+
+        switched = _assessment_alias(plan.raw_message or "")
+        if switched and not _LAB_VALUE_ASK.search(plan.raw_message or "") and (
+            (state.previous_intent or "") in {"bio_ai_explanation", "bio_ai_score", "bio_ai_comparison"}
+            or state.active_source in {"bio_ai", "bio_ai_report"}
+        ):
+            plan.intent = IntentType.bio_ai_explanation
+            plan.topic = switched
+            plan.topic_name = switched.replace("_", " ")
+            plan.needs_bio_ai = True
+            plan.needs_blood = False
+            plan.needs_general = False
+            plan.knowledge_scope = KnowledgeScope.personal
     if not continuing:
         return plan
     if named_now:
@@ -152,22 +171,6 @@ def apply_to_query_plan(plan: QueryPlan, state: ConversationState | None) -> Que
             if process and not re.search(r"\b(blood|lab|result|score)\b", plan.raw_message or "", re.I):
                 plan.needs_blood = False
                 plan.answer_depth = AnswerDepth.focused
-    message = plan.raw_message or ""
-    prior_bio = (state.previous_intent or "") in {"bio_ai_explanation", "bio_ai_score", "bio_ai_comparison"} or (
-        state.active_source in {"bio_ai", "bio_ai_report"}
-    )
-    if prior_bio and state.turn_type == TurnType.topic_switch:
-        from app.pipeline.intent import _assessment_alias, _LAB_VALUE_ASK
-
-        switched = _assessment_alias(message)
-        if switched and not _LAB_VALUE_ASK.search(message):
-            plan.intent = IntentType.bio_ai_explanation
-            plan.topic = switched
-            plan.topic_name = switched.replace("_", " ")
-            plan.needs_bio_ai = True
-            plan.needs_blood = False
-            plan.needs_general = False
-            plan.knowledge_scope = KnowledgeScope.personal
     if state.resolved_time_scope == "previous":
         plan.intent = IntentType.previous_result
         plan.history = True
