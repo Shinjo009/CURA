@@ -259,10 +259,11 @@ def test_assess_goal_progress_operation():
 
 
 def test_snapshot_includes_health_journey():
-    body = client.get("/api/health-snapshot", headers=DEMO).json()
-    assert "health_journey" in body
-    if body.get("health_journey"):
-        assert set(body["health_journey"]) >= {"current_focus", "improving", "stable", "needs_attention", "missing_information"}
+    from app.pipeline.health_snapshot import build_personal_health_snapshot
+
+    body = build_personal_health_snapshot(AuthenticatedPrincipal(subject_id="demo-user-001"), build_registry())
+    assert body.health_journey is not None
+    assert set(body.health_journey.model_dump()) >= {"current_focus", "improving", "stable", "needs_attention", "missing_information"}
 
 
 def test_chat_lifestyle_already_supportive_avoids_generic_advice():

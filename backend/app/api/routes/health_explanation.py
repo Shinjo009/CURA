@@ -13,11 +13,11 @@ from sqlalchemy.orm import Session
 from app.auth.deps import get_principal
 from app.auth.models import AuthenticatedPrincipal
 from app.contracts.member_snapshot import HealthView
-from app.contracts.unified_health import CategoryDetail, Finding, UnifiedOverview
+from app.contracts.unified_health import UnifiedOverview
 from app.db.session import get_db
 from app.core.config import settings
-from app.core.metrics import SNAPSHOT_BUILD, SNAPSHOT_NAVIGATION
-from app.pipeline.unified_service import unified_category, unified_finding, unified_overview
+from app.core.metrics import SNAPSHOT_BUILD
+from app.pipeline.unified_service import unified_overview
 from app.snapshot.assemble import to_health_view
 from app.snapshot.cache import load_snapshot
 from app.providers.registry import ProviderRegistry, get_registry
@@ -43,13 +43,6 @@ def health_view(principal: AuthenticatedPrincipal = Depends(get_principal), regi
     return to_health_view(_timed_snapshot(principal, registry))
 
 
-@router.get("/overview", response_model=UnifiedOverview)
-def overview(principal: AuthenticatedPrincipal = Depends(get_principal), registry: ProviderRegistry = Depends(get_registry), db: Session = Depends(get_db)):
-    if settings.member_snapshot_enabled:
-        return _timed_snapshot(principal, registry).overview
-    return unified_overview(principal, registry, db)
-
-
 @router.post("/refresh", response_model=UnifiedOverview)
 def refresh(principal: AuthenticatedPrincipal = Depends(get_principal), registry: ProviderRegistry = Depends(get_registry), db: Session = Depends(get_db)):
     if settings.member_snapshot_enabled:
@@ -59,28 +52,3 @@ def refresh(principal: AuthenticatedPrincipal = Depends(get_principal), registry
         return snapshot.overview
     return unified_overview(principal, registry, db)
 
-
-@router.get("/categories/{category_id}", response_model=CategoryDetail)
-def category(category_id: str, principal: AuthenticatedPrincipal = Depends(get_principal), registry: ProviderRegistry = Depends(get_registry), db: Session = Depends(get_db)):
-    if settings.member_snapshot_enabled:
-        started = time.perf_counter()
-        detail = _timed_snapshot(principal, registry).categories.get(category_id)
-        SNAPSHOT_NAVIGATION.labels(screen="category").observe(time.perf_counter() - started)
-    else:
-        detail = unified_category(principal, registry, category_id, db)
-    if detail is None:
-        raise HTTPException(status_code=404, detail="That health category has no results.")
-    return detail
-
-
-@router.get("/findings/{finding_id}", response_model=Finding)
-def finding(finding_id: str, principal: AuthenticatedPrincipal = Depends(get_principal), registry: ProviderRegistry = Depends(get_registry)):
-    if settings.member_snapshot_enabled:
-        started = time.perf_counter()
-        result = _timed_snapshot(principal, registry).findings.get(finding_id)
-        SNAPSHOT_NAVIGATION.labels(screen="finding").observe(time.perf_counter() - started)
-    else:
-        result = unified_finding(principal, registry, finding_id)
-    if result is None:
-        raise HTTPException(status_code=404, detail="That finding was not found.")
-    return result

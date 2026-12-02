@@ -8,6 +8,8 @@ from app.db.session import SessionLocal
 from app.main import app
 from app.pipeline.context_builder import ContextBuilder
 from app.pipeline.prompt_builder import PromptBuilder
+from app.pipeline.goal_progress import compute_goal_progress
+from app.pipeline.health_snapshot import build_personal_health_snapshot
 from app.pipeline.query_planner import build_query_plan
 from app.providers.registry import build_registry
 from app.retrieval.router import HealthRetrievalRouter
@@ -123,12 +125,12 @@ def test_user_isolation_context_and_snapshot():
     two_ids = {m.report_id for m in two.markers}
     assert one_ids
     assert one_ids.isdisjoint(two_ids) or not two.markers
-    snap1 = client.get("/api/health-snapshot", headers=H1).json()
-    snap2 = client.get("/api/health-snapshot", headers=H2).json()
-    assert snap1["subject_id"] == "demo-user-001"
-    assert snap2["subject_id"] == "demo-user-002"
-    one_reports = {row["report_id"] for row in snap1["recent_reports"]}
-    two_reports = {row["report_id"] for row in snap2["recent_reports"]}
+    snap1 = build_personal_health_snapshot(AuthenticatedPrincipal(subject_id="demo-user-001"), registry)
+    snap2 = build_personal_health_snapshot(AuthenticatedPrincipal(subject_id="demo-user-002"), registry)
+    assert snap1.subject_id == "demo-user-001"
+    assert snap2.subject_id == "demo-user-002"
+    one_reports = {row.report_id for row in snap1.recent_reports}
+    two_reports = {row.report_id for row in snap2.recent_reports}
     if one_reports and two_reports:
         assert one_reports.isdisjoint(two_reports)
 
@@ -136,20 +138,17 @@ def test_user_isolation_context_and_snapshot():
 def test_goals_progress_from_actual_history():
     db = SessionLocal()
     try:
-        GoalStore(db).replace_for_subject("demo-user-001", ["improve_cholesterol"])
-        res = client.put(
-            "/api/me/goals",
-            headers=H1,
-            json={"goals": ["improve_cholesterol"]},
-        )
-        assert res.status_code == 200
-        body = res.json()
-        assert body["subject_id"] == "demo-user-001"
-        assert body["goals"][0]["goal_code"] == "improve_cholesterol"
-        progress = body["progress"][0]
-        assert progress["sufficient_history"] is True
-        assert progress["metrics"]
-        assert all(item["fact_type"] == "MEASURED_DATA" for item in progress["metrics"])
+        goals = GoalStore(db).replace_for_subject("demo-user-001", ["improve_cholesterol"])
+        reports = build_registry().blood.query(
+            AuthenticatedPrincipal(subject_id="demo-user-001"),
+            build_query_plan("How am I progressing toward my health goals?"),
+        ) or []
+        progress_rows = compute_goal_progress(goals, reports)
+        assert goals[0].goal_code == "improve_cholesterol"
+        progress = progress_rows[0]
+        assert progress.sufficient_history is True
+        assert progress.metrics
+        assert all(item.fact_type == FactKind.measured_data for item in progress.metrics)
         plan = build_query_plan("How am I progressing toward my health goals?")
         ctx = ContextBuilder(build_registry()).build(
             AuthenticatedPrincipal(subject_id="demo-user-001"),
@@ -167,10 +166,10 @@ def test_goals_never_leak_across_users():
     try:
         GoalStore(db).replace_for_subject("demo-user-001", ["improve_metabolic_health"])
         GoalStore(db).replace_for_subject("demo-user-002", ["improve_fitness"])
-        a = client.get("/api/me/goals", headers=H1).json()
-        b = client.get("/api/me/goals", headers=H2).json()
-        assert {g["goal_code"] for g in a["goals"]} == {"improve_metabolic_health"}
-        assert {g["goal_code"] for g in b["goals"]} == {"improve_fitness"}
+        a = GoalStore(db).list_for_subject("demo-user-001")
+        b = GoalStore(db).list_for_subject("demo-user-002")
+        assert {g.goal_code for g in a} == {"improve_metabolic_health"}
+        assert {g.goal_code for g in b} == {"improve_fitness"}
     finally:
         db.close()
 
@@ -242,13 +241,13 @@ def test_follow_up_does_not_treat_chat_as_lab_source():
 
 
 def test_snapshot_includes_extensible_insights_not_chat_alerts():
-    body = client.get("/api/health-snapshot", headers=H1).json()
-    assert body["available"] is True
-    assert body["latest_biomarkers"]
-    assert body["bio_ai_scores"]
-    assert "insight_candidates" in body
-    for item in body["insight_candidates"]:
-        assert item["delivery"] == "on_request"
+    body = build_personal_health_snapshot(AuthenticatedPrincipal(subject_id="demo-user-001"), build_registry())
+    assert body.available is True
+    assert body.latest_biomarkers
+    assert body.bio_ai_scores
+    assert body.insight_candidates is not None
+    for item in body.insight_candidates:
+        assert item.delivery == "on_request"
 
 
 def test_retrieval_personal_profile_does_not_require_blood():

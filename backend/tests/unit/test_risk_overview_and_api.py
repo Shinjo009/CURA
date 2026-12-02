@@ -1,21 +1,19 @@
-"""Bio-AI predicted-risk overview and the two overview endpoints."""
+"""Bio-AI predicted-risk overview. The HTTP routes were removed; these tests call the builders."""
 
 from __future__ import annotations
 
 from datetime import date
 
 import pytest
-from fastapi.testclient import TestClient
 
-from app.biomarkers.overview import ReportNotFound
+from app.auth.models import AuthenticatedPrincipal
+from app.biomarkers.overview import ReportNotFound, build_body_system_overview
 from app.biomarkers.risk_overview import DISCLAIMER, build_risk_overview
 from app.contracts.bio_ai import BioAIReport, BioAIRisk
-from app.core.errors import ProviderUnavailableError
-from app.main import app
+from app.contracts.common import IntentType, KnowledgeScope
+from app.contracts.query import QueryPlan
 from app.pipeline.answer_consistency import _RAISED
 from app.providers.registry import get_registry
-
-client = TestClient(app)
 
 
 def risk(code, status, score=None, name=None, **extra):
@@ -116,57 +114,57 @@ def test_blood_results_never_create_a_predicted_risk():
     assert "thyroid_health" not in groups(ov)
 
 
-# ---- endpoints ----------------------------------------------------------------------------
-
-AS_DEMO = {"X-Cura-User-Id": "demo-user-001"}
-
-
-def test_endpoints_require_auth():
-    assert client.get("/api/me/body-systems").status_code == 401
-    assert client.get("/api/me/bio-ai-risks").status_code == 401
+def _principal(user_id: str) -> AuthenticatedPrincipal:
+    return AuthenticatedPrincipal(subject_id=user_id)
 
 
-def test_body_systems_endpoint_builds_from_the_members_report():
-    body = client.get("/api/me/body-systems", headers=AS_DEMO).json()
-    assert body["state"] == "ready" and body["totals"]["unique_results"] == len(body["results"])
-    assert sum(s["available_count"] for s in body["systems"] if s["scope"] == "primary") == len(body["results"])
-    assert body["registry_version"]
+def _blood(user_id: str, report_id: str | None = None):
+    reports = get_registry().blood.query(
+        _principal(user_id),
+        QueryPlan(intent=IntentType.latest_result, history=True, knowledge_scope=KnowledgeScope.personal, needs_blood=True),
+    ) or []
+    return build_body_system_overview(reports, report_id)
+
+
+def _risks(user_id: str, report_id: str | None = None):
+    reports = get_registry().bio_ai.query(
+        _principal(user_id),
+        QueryPlan(intent=IntentType.bio_ai_score, needs_bio_ai=True, history=True, knowledge_scope=KnowledgeScope.personal),
+    ) or []
+    return build_risk_overview(reports, report_id)
+
+
+def test_body_systems_builder_uses_the_members_report():
+    body = _blood("demo-user-001")
+    assert body.state == "ready" and body.totals.unique_results == len(body.results)
+    assert sum(s.available_count for s in body.systems if s.scope == "primary") == len(body.results)
+    assert body.registry_version
 
 
 def test_a_member_with_no_reports_gets_an_empty_overview():
-    body = client.get("/api/me/body-systems", headers={"X-Cura-User-Id": "no-such-member"}).json()
-    assert body["state"] == "no_report" and body["systems"] == []
-    risks = client.get("/api/me/bio-ai-risks", headers={"X-Cura-User-Id": "no-such-member"}).json()
-    assert risks["state"] == "no_report" and risks["groups"] == []
+    body = _blood("no-such-member")
+    assert body.state == "no_report" and body.systems == []
+    risks = _risks("no-such-member")
+    assert risks.state == "no_report" and risks.groups == []
 
 
 def test_members_only_see_their_own_results():
-    one = client.get("/api/me/body-systems", headers=AS_DEMO).json()
-    two = client.get("/api/me/body-systems", headers={"X-Cura-User-Id": "demo-user-002"}).json()
-    assert {r["result_id"] for r in one["results"]}.isdisjoint({r["result_id"] for r in two["results"]})
+    one = _blood("demo-user-001")
+    two = _blood("demo-user-002")
+    assert {r.result_id for r in one.results}.isdisjoint({r.result_id for r in two.results})
 
 
-def test_report_id_selects_a_historical_report_and_an_unknown_id_is_404():
-    older = client.get("/api/me/body-systems?report_id=blood-001", headers=AS_DEMO).json()
-    assert older["report"]["report_id"] == "blood-001"
-    assert client.get("/api/me/body-systems?report_id=nope", headers=AS_DEMO).status_code == 404
-    assert client.get("/api/me/bio-ai-risks?report_id=nope", headers=AS_DEMO).status_code == 404
+def test_report_id_selects_a_historical_report_and_an_unknown_id_is_not_found():
+    older = _blood("demo-user-001", "blood-001")
+    assert older.report.report_id == "blood-001"
+    with pytest.raises(ReportNotFound):
+        _blood("demo-user-001", "nope")
+    with pytest.raises(ReportNotFound):
+        _risks("demo-user-001", "nope")
 
 
-def test_bio_ai_endpoint_separates_predictions_from_blood_results():
-    body = client.get("/api/me/bio-ai-risks", headers=AS_DEMO).json()
-    assert body["state"] == "ready" and body["disclaimer"] == DISCLAIMER
-    assert all(r["kind"] == "predicted_risk" for r in body["risks"])
-    assert body["totals"]["risk_count"] == len(body["risks"])
-
-
-def test_provider_outage_is_a_plain_503(monkeypatch):
-    def down(*args, **kwargs):
-        raise ProviderUnavailableError("db down")
-
-    registry = get_registry()
-    monkeypatch.setattr(registry.blood, "query", down)
-    monkeypatch.setattr(registry.bio_ai, "query", down)
-    for path in ("/api/me/body-systems", "/api/me/bio-ai-risks"):
-        res = client.get(path, headers=AS_DEMO)
-        assert res.status_code == 503 and "db down" not in res.text
+def test_bio_ai_builder_separates_predictions_from_blood_results():
+    body = _risks("demo-user-001")
+    assert body.state == "ready" and body.disclaimer == DISCLAIMER
+    assert all(r.kind == "predicted_risk" for r in body.risks)
+    assert body.totals.risk_count == len(body.risks)

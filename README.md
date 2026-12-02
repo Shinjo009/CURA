@@ -150,7 +150,7 @@ Composer: 📎 PDF attach (upload is separate from sending a chat message), then
 
 - `POST /api/chat` supports `Idempotency-Key`.
 - `POST /api/chat/stream` emits SSE `status`, `token`, and `complete` events.
-- `GET /api/capabilities` exposes only capabilities backed by available data.
+- `GET /api/me` exposes only capabilities backed by available data.
 - `GET /api/context/{type}/{id}` validates contextual Ask Cura references.
 - Redis is used for short-term rate limiting/idempotency when configured.
 - Run Cura-owned PostgreSQL migrations with `alembic -c alembic.ini upgrade head`

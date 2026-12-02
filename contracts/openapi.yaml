@@ -250,32 +250,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
-  /api/capabilities:
-    get:
-      summary: Capabilities
-      operationId: capabilities_api_v1_capabilities_get
-      parameters:
-      - name: language
-        in: query
-        required: false
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-          title: Language
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CapabilitiesResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
   /api/voice/transcribe:
     post:
       summary: Transcribe

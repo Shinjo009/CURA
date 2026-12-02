@@ -21,23 +21,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/capabilities": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Capabilities */
-        get: operations["capabilities_api_capabilities_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/chat": {
         parameters: {
             query?: never;
@@ -272,57 +255,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/health-explanation/categories/{category_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Category */
-        get: operations["category_api_health_explanation_categories__category_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/health-explanation/findings/{finding_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Finding */
-        get: operations["finding_api_health_explanation_findings__finding_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/health-explanation/overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Overview */
-        get: operations["overview_api_health_explanation_overview_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/health-explanation/refresh": {
         parameters: {
             query?: never;
@@ -357,23 +289,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/health-snapshot": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Health Snapshot */
-        get: operations["health_snapshot_api_health_snapshot_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -384,64 +299,6 @@ export interface paths {
         /** Me */
         get: operations["me_api_me_get"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/bio-ai-risks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Bio Ai Risks
-         * @description Predicted risks the member's Bio-AI report returned, grouped for display. No model call.
-         */
-        get: operations["bio_ai_risks_api_me_bio_ai_risks_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/body-systems": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Body Systems
-         * @description Blood report grouped by body system, from the member's structured results. No model call.
-         */
-        get: operations["body_systems_api_me_body_systems_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/goals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Goals */
-        get: operations["get_goals_api_me_goals_get"];
-        /** Put Goals */
-        put: operations["put_goals_api_me_goals_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -634,19 +491,6 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** AllergySubsection */
-        AllergySubsection: {
-            /** Abnormal Count */
-            abnormal_count: number;
-            /** Available Count */
-            available_count: number;
-            /** Name */
-            name: string;
-            /** Result Ids */
-            result_ids: string[];
-            /** Source Groups */
-            source_groups: string[];
-        };
         /** ApprovedRecommendation */
         ApprovedRecommendation: {
             /**
@@ -677,34 +521,6 @@ export interface components {
              * @default routine
              */
             urgency: string;
-        };
-        /** BioAIRisk */
-        BioAIRisk: {
-            /** Assessment Instance Id */
-            assessment_instance_id?: string | null;
-            /** Code */
-            code: string;
-            /** Contributing Factors */
-            contributing_factors?: string[];
-            /** Lifestyle Contribution */
-            lifestyle_contribution?: number | null;
-            /** Measured At */
-            measured_at?: string | null;
-            /** Name */
-            name: string;
-            /** Percentile */
-            percentile?: number | null;
-            /** Report Id */
-            report_id?: string | null;
-            /** Score */
-            score?: number | null;
-            /**
-             * Source
-             * @default supershyft
-             */
-            source: string;
-            /** Status */
-            status?: string | null;
         };
         /**
          * BioAiExpanded
@@ -763,86 +579,6 @@ export interface components {
              */
             short_description: string;
         };
-        /** BiomarkerResult */
-        BiomarkerResult: {
-            /** Canonical Id */
-            canonical_id?: string | null;
-            /** Change */
-            change?: ("increased" | "decreased" | "unchanged") | null;
-            /** Conflicting Values */
-            conflicting_values?: number[];
-            /** Cura Key */
-            cura_key?: string | null;
-            /** Display Name */
-            display_name: string;
-            /**
-             * Duplicates Collapsed
-             * @default 0
-             */
-            duplicates_collapsed: number;
-            /** History */
-            history?: components["schemas"]["HistoryPoint"][];
-            /** History Note */
-            history_note?: string | null;
-            /**
-             * Is Derived
-             * @default false
-             */
-            is_derived: boolean;
-            /**
-             * Mapping Method
-             * @default unmapped
-             */
-            mapping_method: string;
-            /** Measured On */
-            measured_on?: string | null;
-            /**
-             * Needs Mapping Review
-             * @default false
-             */
-            needs_mapping_review: boolean;
-            /** Note */
-            note?: string | null;
-            /** Original Name */
-            original_name: string;
-            /** Previous On */
-            previous_on?: string | null;
-            /** Previous Value */
-            previous_value?: number | null;
-            /** Reference High */
-            reference_high?: number | null;
-            /** Reference Low */
-            reference_low?: number | null;
-            /** Report Flag */
-            report_flag?: string | null;
-            /** Report Id */
-            report_id?: string | null;
-            /** Result Id */
-            result_id: string;
-            /** Secondary System Ids */
-            secondary_system_ids?: string[];
-            /** Source Group */
-            source_group?: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "normal" | "low" | "high" | "critical" | "no_range" | "no_value";
-            /**
-             * Status Source
-             * @default none
-             * @enum {string}
-             */
-            status_source: "report_flag" | "reference_range" | "none";
-            /** System Id */
-            system_id: string;
-            /** Trend */
-            trend?: ("toward_range" | "away_from_range" | "steady" | "in_range") | null;
-            /** Unit */
-            unit?: string | null;
-            /** Value */
-            value?: number | null;
-        };
         /** BlockItem */
         BlockItem: {
             /** Evidence */
@@ -853,62 +589,6 @@ export interface components {
             title?: string | null;
             /** Values */
             values?: components["schemas"]["ResolvedValue"][];
-        };
-        /** BloodMarker */
-        BloodMarker: {
-            /** Category */
-            category?: string | null;
-            /** @default unknown */
-            flag: components["schemas"]["MarkerFlag"];
-            /** Id */
-            id: string;
-            /** Key */
-            key: string;
-            /** Measured At */
-            measured_at?: string | null;
-            /** Name */
-            name: string;
-            /** Reference High */
-            reference_high?: number | null;
-            /** Reference Low */
-            reference_low?: number | null;
-            /** Report Id */
-            report_id?: string | null;
-            /**
-             * Source
-             * @default supershyft
-             */
-            source: string;
-            status?: components["schemas"]["MarkerFlag"] | null;
-            /** Unit */
-            unit?: string | null;
-            /** Value */
-            value?: number | null;
-        };
-        /** BodySystemOverview */
-        BodySystemOverview: {
-            allergy?: components["schemas"]["SystemSummary"] | null;
-            /**
-             * Available
-             * @default false
-             */
-            available: boolean;
-            /** Available Reports */
-            available_reports?: components["schemas"]["ReportRef"][];
-            /** Registry Version */
-            registry_version: string;
-            report?: components["schemas"]["ReportRef"] | null;
-            /** Results */
-            results?: components["schemas"]["BiomarkerResult"][];
-            /**
-             * State
-             * @default no_report
-             * @enum {string}
-             */
-            state: "ready" | "no_report" | "no_results";
-            /** Systems */
-            systems?: components["schemas"]["SystemSummary"][];
-            totals?: components["schemas"]["ReportTotals"];
         };
         /** Body_transcribe_api_voice_transcribe_post */
         Body_transcribe_api_voice_transcribe_post: {
@@ -928,11 +608,6 @@ export interface components {
             conversation_id?: string | null;
             /** File */
             file: string;
-        };
-        /** CapabilitiesResponse */
-        CapabilitiesResponse: {
-            capabilities: components["schemas"]["MeCapabilities"];
-            starters: components["schemas"]["StarterQuestionSet"];
         };
         /**
          * CatalogItemKind
@@ -1335,51 +1010,6 @@ export interface components {
             semantic?: components["schemas"]["SemanticResponse"] | null;
             testing_option?: components["schemas"]["TestingOption"] | null;
         };
-        /**
-         * CommunicationStyle
-         * @enum {string}
-         */
-        CommunicationStyle: "QUICK" | "STANDARD" | "DEEP" | "ACTION_FOCUSED";
-        /** CompactLongitudinal */
-        CompactLongitudinal: {
-            /** Important Previous */
-            important_previous?: {
-                [key: string]: number | string;
-            };
-            /** Latest */
-            latest?: {
-                [key: string]: number | string;
-            };
-            /** Trend Summary */
-            trend_summary?: string[];
-        };
-        /** Comparison */
-        Comparison: {
-            /** Absolute Delta */
-            absolute_delta?: number | null;
-            /** Current Date */
-            current_date?: string | null;
-            /** Current Report Id */
-            current_report_id?: string | null;
-            /** Current Unit */
-            current_unit?: string | null;
-            /** Current Value */
-            current_value?: number | null;
-            /** Direction */
-            direction?: string | null;
-            /** Percentage Change */
-            percentage_change?: number | null;
-            /** Previous Date */
-            previous_date?: string | null;
-            /** Previous Report Id */
-            previous_report_id?: string | null;
-            /** Previous Unit */
-            previous_unit?: string | null;
-            /** Previous Value */
-            previous_value?: number | null;
-            /** Topic */
-            topic: string;
-        };
         /** ConsentRequest */
         ConsentRequest: {
             /** Accepted */
@@ -1711,11 +1341,6 @@ export interface components {
             /** Title */
             title: string;
         };
-        /**
-         * FactKind
-         * @enum {string}
-         */
-        FactKind: "MEASURED_DATA" | "MEASURED_PERSONAL_FACT" | "USER_PROVIDED_DATA" | "USER_STATED_HEALTH_INFORMATION" | "QUESTIONNAIRE_RESPONSE" | "BIO_AI_ASSESSMENT" | "MEDICAL_EVIDENCE" | "GENERAL_MEDICAL_KNOWLEDGE" | "MODEL_INTERPRETATION" | "USER_PREFERENCE" | "MODEL_RECOMMENDATION";
         /** FeedbackRequest */
         FeedbackRequest: {
             /** Comment */
@@ -1824,82 +1449,6 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** GoalListRequest */
-        GoalListRequest: {
-            /** Goals */
-            goals?: string[];
-        };
-        /** GoalListResponse */
-        GoalListResponse: {
-            /** Goals */
-            goals?: components["schemas"]["HealthGoal"][];
-            /** Progress */
-            progress?: components["schemas"]["GoalProgress"][];
-            /** Subject Id */
-            subject_id: string;
-        };
-        /** GoalProgress */
-        GoalProgress: {
-            /** Direction */
-            direction?: string | null;
-            /** Goal Code */
-            goal_code: string;
-            /** Improving */
-            improving?: string[];
-            /** Label */
-            label: string;
-            /** Metrics */
-            metrics?: components["schemas"]["ProvenancedFact"][];
-            /** Missing Metrics */
-            missing_metrics?: string[];
-            /** Stable */
-            stable?: string[];
-            /**
-             * Status
-             * @default active
-             */
-            status: string;
-            /**
-             * Sufficient History
-             * @default false
-             */
-            sufficient_history: boolean;
-            /** Summary */
-            summary: string;
-            /** Worsening */
-            worsening?: string[];
-        };
-        /** GoalProgressDetail */
-        GoalProgressDetail: {
-            /** Goal Code */
-            goal_code: string;
-            /** Improving */
-            improving?: string[];
-            /** Insufficient History */
-            insufficient_history?: string[];
-            /** Missing Metrics */
-            missing_metrics?: string[];
-            /** Stable */
-            stable?: string[];
-            /** Worsening */
-            worsening?: string[];
-        };
-        /**
-         * GoalSource
-         * @enum {string}
-         */
-        GoalSource: "user_goal" | "questionnaire" | "conversation" | "profile";
-        /** GroupCoverage */
-        GroupCoverage: {
-            /** Observed Count */
-            observed_count: number;
-            /** Partial */
-            partial: boolean;
-            /** Registry Count */
-            registry_count: number;
-            /** Source Group */
-            source_group: string;
-        };
         /** GuidancePoint */
         GuidancePoint: {
             /**
@@ -1921,48 +1470,6 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
-        };
-        /** HealthGoal */
-        HealthGoal: {
-            /** Created At */
-            created_at?: string | null;
-            /** Goal Code */
-            goal_code: string;
-            /** Id */
-            id?: string | null;
-            /** Label */
-            label: string;
-            /** Review Interval */
-            review_interval?: string | null;
-            /**
-             * Source
-             * @default user_goal
-             */
-            source: string;
-            /**
-             * Status
-             * @default active
-             */
-            status: string;
-            /** Subject Id */
-            subject_id: string;
-            /** Target Metrics */
-            target_metrics?: string[];
-        };
-        /** HealthJourney */
-        HealthJourney: {
-            /** Current Focus */
-            current_focus?: string[];
-            /** Goal Progress */
-            goal_progress?: components["schemas"]["GoalProgressDetail"][];
-            /** Improving */
-            improving?: string[];
-            /** Missing Information */
-            missing_information?: string[];
-            /** Needs Attention */
-            needs_attention?: string[];
-            /** Stable */
-            stable?: string[];
         };
         /** HealthOverview */
         HealthOverview: {
@@ -2064,53 +1571,6 @@ export interface components {
                 [key: string]: string[];
             };
         };
-        /** HistoryPoint */
-        HistoryPoint: {
-            /** Date */
-            date: string;
-            /**
-             * Status
-             * @default unknown
-             */
-            status: string;
-            /** Value */
-            value: number;
-        };
-        /**
-         * InsightCandidate
-         * @description Computed change candidate. Never sent unsolicited in chat.
-         */
-        InsightCandidate: {
-            /**
-             * Delivery
-             * @default on_request
-             */
-            delivery: string;
-            /** Direction */
-            direction?: string | null;
-            /** Insight Type */
-            insight_type: string;
-            /** Report Ids */
-            report_ids?: string[];
-            /**
-             * Source
-             * @default cura_derived
-             */
-            source: string;
-            /** Summary */
-            summary: string;
-            /**
-             * Suppressed
-             * @default false
-             */
-            suppressed: boolean;
-            /** Title */
-            title?: string | null;
-            /** Topic */
-            topic: string;
-            /** Trigger */
-            trigger?: string | null;
-        };
         /** InsightOverview */
         InsightOverview: {
             /** Marker Key */
@@ -2120,64 +1580,6 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** KeyFinding */
-        KeyFinding: {
-            /** How Far */
-            how_far?: ("slightly" | "moderately" | "clearly") | null;
-            /** Label */
-            label: string;
-            /** Result Id */
-            result_id: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "normal" | "low" | "high" | "critical" | "no_range" | "no_value";
-            /** Unit */
-            unit?: string | null;
-            /** Value */
-            value?: number | null;
-        };
-        /** KnownLifestyle */
-        KnownLifestyle: {
-            /** Activity */
-            activity?: string | null;
-            /** Alcohol */
-            alcohol?: string | null;
-            /** Already Supportive */
-            already_supportive?: string[];
-            /** Diet */
-            diet?: string | null;
-            /** Hydration */
-            hydration?: string | null;
-            /** Sleep */
-            sleep?: string | null;
-            /** Smoking */
-            smoking?: string | null;
-            /** Stress */
-            stress?: string | null;
-        };
-        /**
-         * LanguageRegister
-         * @enum {string}
-         */
-        LanguageRegister: "SIMPLE_LANGUAGE" | "TECHNICAL";
-        /** LifestyleSummary */
-        LifestyleSummary: {
-            activity_level?: components["schemas"]["ProvenancedFact"] | null;
-            dietary_pattern?: components["schemas"]["ProvenancedFact"] | null;
-            sleep_pattern?: components["schemas"]["ProvenancedFact"] | null;
-        };
-        /**
-         * LongitudinalClass
-         * @enum {string}
-         */
-        LongitudinalClass: "NEWLY_ABNORMAL" | "PERSISTENTLY_ABNORMAL" | "IMPROVED_BUT_STILL_ABNORMAL" | "RETURNED_TO_RANGE" | "WORSENED" | "IMPROVED" | "STABLE" | "NEWLY_AVAILABLE" | "NO_LONGITUDINAL_DATA";
-        /**
-         * MarkerFlag
-         * @enum {string}
-         */
-        MarkerFlag: "low" | "high" | "critical" | "normal" | "missing" | "unknown";
         /** MarkerOverview */
         MarkerOverview: {
             /** History */
@@ -2444,159 +1846,6 @@ export interface components {
          * @enum {string}
          */
         PackageRelevance: "HIGH_RELEVANCE" | "MODERATE_RELEVANCE" | "OPTIONAL" | "NOT_RECOMMENDED_NOW";
-        /** PersonalBaseline */
-        PersonalBaseline: {
-            /** Absolute Change */
-            absolute_change?: number | null;
-            /** @default NO_LONGITUDINAL_DATA */
-            classification: components["schemas"]["LongitudinalClass"];
-            /** Direction */
-            direction?: string | null;
-            /** Entity */
-            entity: string;
-            /** Historical Median */
-            historical_median?: number | null;
-            /** Latest */
-            latest?: number | null;
-            /** Latest Flag */
-            latest_flag?: string | null;
-            /** Near Personal Baseline */
-            near_personal_baseline?: boolean | null;
-            /**
-             * Newly Abnormal
-             * @default false
-             */
-            newly_abnormal: boolean;
-            /**
-             * Observations
-             * @default 0
-             */
-            observations: number;
-            /** Percentage Change */
-            percentage_change?: number | null;
-            /**
-             * Persistent Abnormality
-             * @default false
-             */
-            persistent_abnormality: boolean;
-            /** Previous */
-            previous?: number | null;
-            /** Previous Flag */
-            previous_flag?: string | null;
-            /** Unit */
-            unit?: string | null;
-        };
-        /** PersonalHealthProfile */
-        PersonalHealthProfile: {
-            /** Allergies */
-            allergies?: components["schemas"]["ProvenancedFact"][];
-            /** Dietary Preferences */
-            dietary_preferences?: components["schemas"]["ProvenancedFact"][];
-            /** Display Name */
-            display_name?: string | null;
-            /** Health Goals */
-            health_goals?: components["schemas"]["ProvenancedFact"][];
-            /** Lifestyle */
-            lifestyle?: components["schemas"]["ProvenancedFact"][];
-            /** Medications */
-            medications?: components["schemas"]["ProvenancedFact"][];
-            /** Missing */
-            missing?: string[];
-            /** Preferences */
-            preferences?: components["schemas"]["ProvenancedFact"][];
-            /** Questionnaire */
-            questionnaire?: components["schemas"]["ProvenancedFact"][];
-            /** Relevant Conditions */
-            relevant_conditions?: components["schemas"]["ProvenancedFact"][];
-            /** Subject Id */
-            subject_id: string;
-        };
-        /** PersonalHealthSnapshot */
-        PersonalHealthSnapshot: {
-            /**
-             * Available
-             * @default false
-             */
-            available: boolean;
-            /** Bio Ai Scores */
-            bio_ai_scores?: components["schemas"]["BioAIRisk"][];
-            /** Facts */
-            facts?: components["schemas"]["ProvenancedFact"][];
-            /** Goal Progress */
-            goal_progress?: components["schemas"]["GoalProgress"][];
-            /** Health Goals */
-            health_goals?: components["schemas"]["HealthGoal"][];
-            health_journey?: components["schemas"]["HealthJourney"] | null;
-            /** Insight Candidates */
-            insight_candidates?: components["schemas"]["InsightCandidate"][];
-            /** Latest Biomarkers */
-            latest_biomarkers?: components["schemas"]["BloodMarker"][];
-            lifestyle_summary?: components["schemas"]["LifestyleSummary"] | null;
-            /** Missing */
-            missing?: string[];
-            /** Notable Trends */
-            notable_trends?: components["schemas"]["Comparison"][];
-            personalization?: components["schemas"]["PersonalizationContext"] | null;
-            profile?: components["schemas"]["PersonalHealthProfile"] | null;
-            /** Recent Changes */
-            recent_changes?: components["schemas"]["Comparison"][];
-            /** Recent Reports */
-            recent_reports?: components["schemas"]["SnapshotReport"][];
-            /** Subject Id */
-            subject_id: string;
-            timeline?: components["schemas"]["PersonalHealthTimeline"] | null;
-        };
-        /** PersonalHealthTimeline */
-        PersonalHealthTimeline: {
-            /** Events */
-            events?: components["schemas"]["TimelineEvent"][];
-            /** Subject Id */
-            subject_id: string;
-        };
-        /**
-         * PersonalizationContext
-         * @description Compact overlay. Authoritative labs/goals/lifestyle remain on HealthContext.
-         */
-        PersonalizationContext: {
-            /** Activity Preferences */
-            activity_preferences?: string[];
-            /** @default STANDARD */
-            communication_preference: components["schemas"]["CommunicationStyle"];
-            compact_longitudinal?: components["schemas"]["CompactLongitudinal"];
-            /** Dietary Preferences */
-            dietary_preferences?: string[];
-            goal_source?: components["schemas"]["GoalSource"] | null;
-            /** Health Focus Areas */
-            health_focus_areas?: string[];
-            /** Health Literacy Level */
-            health_literacy_level?: string | null;
-            /** Improved Domains */
-            improved_domains?: string[];
-            known_lifestyle?: components["schemas"]["KnownLifestyle"];
-            language_register?: components["schemas"]["LanguageRegister"] | null;
-            /** Personal Baselines */
-            personal_baselines?: {
-                [key: string]: components["schemas"]["PersonalBaseline"];
-            };
-            /** Primary Health Goal */
-            primary_health_goal?: string | null;
-            /** Reassuring Domains */
-            reassuring_domains?: string[];
-            /** Recent Trends */
-            recent_trends?: string[];
-            recent_user_context?: components["schemas"]["RecentContext"];
-            /** Recurring Concerns */
-            recurring_concerns?: string[];
-            /** Secondary Health Goals */
-            secondary_health_goals?: string[];
-            /**
-             * Session Only
-             * @default true
-             */
-            session_only: boolean;
-            /** Stable Domains */
-            stable_domains?: string[];
-        };
         /** PresentedFinding */
         PresentedFinding: {
             /** Canonical Key */
@@ -2681,75 +1930,6 @@ export interface components {
             /** Url */
             url?: string | null;
         };
-        /** ProvenancedFact */
-        ProvenancedFact: {
-            /** Confidence */
-            confidence?: string | null;
-            /** Document Id */
-            document_id?: string | null;
-            /** Fact */
-            fact: string;
-            fact_type: components["schemas"]["FactKind"];
-            /** Measured At */
-            measured_at?: string | null;
-            /** Notes */
-            notes?: string[];
-            /** Page */
-            page?: number | null;
-            /** Question Id */
-            question_id?: string | null;
-            /** Questionnaire Id */
-            questionnaire_id?: string | null;
-            /** Report Id */
-            report_id?: string | null;
-            /** Response Id */
-            response_id?: string | null;
-            /** Response Type */
-            response_type?: string | null;
-            /** Source */
-            source: string;
-            /** Source Id */
-            source_id?: string | null;
-            /** Source Type */
-            source_type?: string | null;
-            /** Status */
-            status?: string | null;
-            /** Subject Id */
-            subject_id?: string | null;
-            /** Unit */
-            unit?: string | null;
-            /** Value */
-            value?: number | string | null;
-        };
-        /**
-         * RecentContext
-         * @description Session-level user-stated context. Never treated as laboratory history.
-         */
-        RecentContext: {
-            /** Fasting Status */
-            fasting_status?: string | null;
-            /** Illness */
-            illness?: string[];
-            /** Medications */
-            medications?: string[];
-            /** Notes */
-            notes?: string[];
-            /** Pregnancy */
-            pregnancy?: string | null;
-            /** Routine Changes */
-            routine_changes?: string[];
-            /**
-             * Source
-             * @default conversation
-             */
-            source: string;
-            /** Supplements */
-            supplements?: string[];
-            /** Symptoms */
-            symptoms?: string[];
-            /** Travel */
-            travel?: string[];
-        };
         /** RelatedTest */
         RelatedTest: {
             finding: components["schemas"]["PresentedFinding"];
@@ -2807,49 +1987,6 @@ export interface components {
             date: string;
             /** Title */
             title: string;
-        };
-        /** ReportRef */
-        ReportRef: {
-            /** Report Date */
-            report_date: string;
-            /** Report Id */
-            report_id: string;
-            /** Source Line */
-            source_line?: string | null;
-        };
-        /** ReportTotals */
-        ReportTotals: {
-            /**
-             * Abnormal
-             * @default 0
-             */
-            abnormal: number;
-            /**
-             * Allergy
-             * @default 0
-             */
-            allergy: number;
-            /**
-             * Conflicting Duplicates
-             * @default 0
-             */
-            conflicting_duplicates: number;
-            /**
-             * Duplicates Collapsed
-             * @default 0
-             */
-            duplicates_collapsed: number;
-            status_breakdown?: components["schemas"]["StatusBreakdown"];
-            /**
-             * Unique Results
-             * @default 0
-             */
-            unique_results: number;
-            /**
-             * Unmapped
-             * @default 0
-             */
-            unmapped: number;
         };
         /**
          * ResolvedValue
@@ -2995,172 +2132,6 @@ export interface components {
             related_title: string;
             score_card?: components["schemas"]["RiskScoreCard"] | null;
         };
-        /** RiskGroupSummary */
-        RiskGroupSummary: {
-            /**
-             * About
-             * @default
-             */
-            about: string;
-            /** Id */
-            id: string;
-            /** Key Findings */
-            key_findings?: components["schemas"]["RiskKeyFinding"][];
-            /** Name */
-            name: string;
-            /**
-             * Needs Mapping Review
-             * @default false
-             */
-            needs_mapping_review: boolean;
-            /** Raised Count */
-            raised_count: number;
-            /** Risk Codes */
-            risk_codes?: string[];
-            /** Risk Count */
-            risk_count: number;
-            /** Status Breakdown */
-            status_breakdown?: {
-                [key: string]: number;
-            };
-            /**
-             * Topic
-             * @default
-             */
-            topic: string;
-        };
-        /** RiskHistoryPoint */
-        RiskHistoryPoint: {
-            /** Date */
-            date: string;
-            /** Score */
-            score?: number | null;
-            /** Status */
-            status?: string | null;
-        };
-        /** RiskKeyFinding */
-        RiskKeyFinding: {
-            /** Code */
-            code: string;
-            /** Name */
-            name: string;
-            /** Score */
-            score?: number | null;
-            /** Status */
-            status?: string | null;
-        };
-        /** RiskOverview */
-        RiskOverview: {
-            /**
-             * Available
-             * @default false
-             */
-            available: boolean;
-            /** Available Reports */
-            available_reports?: components["schemas"]["ReportRef"][];
-            /** Disclaimer */
-            disclaimer: string;
-            /** Groups */
-            groups?: components["schemas"]["RiskGroupSummary"][];
-            /** Registry Version */
-            registry_version: string;
-            report?: components["schemas"]["RiskReportRef"] | null;
-            /** Risks */
-            risks?: components["schemas"]["RiskResult"][];
-            /**
-             * Same Day Alternatives
-             * @default false
-             */
-            same_day_alternatives: boolean;
-            /**
-             * State
-             * @default no_report
-             * @enum {string}
-             */
-            state: "ready" | "no_report" | "no_results";
-            totals?: components["schemas"]["RiskTotals"];
-        };
-        /** RiskReportRef */
-        RiskReportRef: {
-            /** Metabolic Age */
-            metabolic_age?: number | null;
-            /** Metabolic Score */
-            metabolic_score?: number | null;
-            /** Report Date */
-            report_date: string;
-            /** Report Id */
-            report_id: string;
-            /** Source Line */
-            source_line?: string | null;
-        };
-        /** RiskResult */
-        RiskResult: {
-            /**
-             * About
-             * @default
-             */
-            about: string;
-            /** Change */
-            change?: ("increased" | "decreased" | "unchanged") | null;
-            /** Code */
-            code: string;
-            /** Contributing Factors */
-            contributing_factors?: string[];
-            /**
-             * Display Name
-             * @default
-             */
-            display_name: string;
-            /**
-             * Duplicates Collapsed
-             * @default 0
-             */
-            duplicates_collapsed: number;
-            /**
-             * Explain
-             * @default
-             */
-            explain: string;
-            /** Group Id */
-            group_id: string;
-            /** History */
-            history?: components["schemas"]["RiskHistoryPoint"][];
-            /**
-             * Kind
-             * @default predicted_risk
-             * @constant
-             */
-            kind: "predicted_risk";
-            /**
-             * Level
-             * @default unknown
-             * @enum {string}
-             */
-            level: "raised" | "not_raised" | "unknown";
-            /** Lifestyle Contribution */
-            lifestyle_contribution?: number | null;
-            /** Measured On */
-            measured_on?: string | null;
-            /**
-             * Medical Name
-             * @default
-             */
-            medical_name: string;
-            /** Name */
-            name: string;
-            /** Percentile */
-            percentile?: number | null;
-            /** Previous On */
-            previous_on?: string | null;
-            /** Previous Score */
-            previous_score?: number | null;
-            /** Report Id */
-            report_id?: string | null;
-            /** Score */
-            score?: number | null;
-            /** Status */
-            status?: string | null;
-        };
         /**
          * RiskScoreCard
          * @description Verified Bio-AI values from the report. Never written by the model.
@@ -3191,24 +2162,6 @@ export interface components {
             score?: number | null;
             /** Status */
             status?: string | null;
-        };
-        /** RiskTotals */
-        RiskTotals: {
-            /**
-             * Duplicates Collapsed
-             * @default 0
-             */
-            duplicates_collapsed: number;
-            /**
-             * Raised Count
-             * @default 0
-             */
-            raised_count: number;
-            /**
-             * Risk Count
-             * @default 0
-             */
-            risk_count: number;
         };
         /** ScoreOverview */
         ScoreOverview: {
@@ -3254,17 +2207,6 @@ export interface components {
             sources?: components["schemas"]["ResponseSource"][];
             /** Summary */
             summary: string;
-        };
-        /** SnapshotReport */
-        SnapshotReport: {
-            /** Report Date */
-            report_date?: string | null;
-            /** Report Id */
-            report_id: string;
-            /** Source */
-            source: string;
-            /** Title */
-            title: string;
         };
         /** SourceAvailability */
         SourceAvailability: {
@@ -3338,39 +2280,6 @@ export interface components {
              * @default false
              */
             personal_unavailable: boolean;
-        };
-        /** StatusBreakdown */
-        StatusBreakdown: {
-            /**
-             * Critical
-             * @default 0
-             */
-            critical: number;
-            /**
-             * High
-             * @default 0
-             */
-            high: number;
-            /**
-             * Low
-             * @default 0
-             */
-            low: number;
-            /**
-             * No Range
-             * @default 0
-             */
-            no_range: number;
-            /**
-             * No Value
-             * @default 0
-             */
-            no_value: number;
-            /**
-             * Normal
-             * @default 0
-             */
-            normal: number;
         };
         /**
          * StreamPolicy
@@ -3465,58 +2374,6 @@ export interface components {
          * @enum {string}
          */
         SummaryStyle: "RAW_HEALTH_SNAPSHOT" | "NARRATIVE_HEALTH_SUMMARY";
-        /** SystemSummary */
-        SystemSummary: {
-            /** Abnormal Count */
-            abnormal_count: number;
-            /**
-             * About
-             * @default
-             */
-            about: string;
-            /** Available Count */
-            available_count: number;
-            /** Caveat */
-            caveat?: string | null;
-            /** Group Coverage */
-            group_coverage?: components["schemas"]["GroupCoverage"][];
-            /** Id */
-            id: string;
-            /** Key Findings */
-            key_findings?: components["schemas"]["KeyFinding"][];
-            /** Latest Measured On */
-            latest_measured_on?: string | null;
-            /** Name */
-            name: string;
-            /**
-             * Needs Mapping Review
-             * @default false
-             */
-            needs_mapping_review: boolean;
-            /**
-             * Related Abnormal Count
-             * @default 0
-             */
-            related_abnormal_count: number;
-            /** Related Result Ids */
-            related_result_ids?: string[];
-            /** Result Ids */
-            result_ids?: string[];
-            /**
-             * Scope
-             * @default primary
-             * @enum {string}
-             */
-            scope: "primary" | "related_only";
-            /**
-             * State
-             * @enum {string}
-             */
-            state: "attention" | "all_in_range" | "partly_assessed" | "no_values";
-            status_breakdown: components["schemas"]["StatusBreakdown"];
-            /** Subsections */
-            subsections?: components["schemas"]["AllergySubsection"][];
-        };
         /**
          * TestingOption
          * @description Patient-facing package recommendation. Metadata is catalog-authored.
@@ -3608,23 +2465,6 @@ export interface components {
          * @enum {string}
          */
         ThemeStatus: "needs_attention" | "monitor" | "reassuring" | "uncertain";
-        /** TimelineEvent */
-        TimelineEvent: {
-            /** Document Id */
-            document_id?: string | null;
-            /** Event Type */
-            event_type: string;
-            /** Facts */
-            facts?: components["schemas"]["ProvenancedFact"][];
-            /** Occurred At */
-            occurred_at?: string | null;
-            /** Report Id */
-            report_id?: string | null;
-            /** Source */
-            source: string;
-            /** Title */
-            title: string;
-        };
         /** TranscribeResponse */
         TranscribeResponse: {
             /** Confidence */
@@ -3771,37 +2611,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-        };
-    };
-    capabilities_api_capabilities_get: {
-        parameters: {
-            query?: {
-                language?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CapabilitiesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4334,88 +3143,6 @@ export interface operations {
             };
         };
     };
-    category_api_health_explanation_categories__category_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                category_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CategoryDetail"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    finding_api_health_explanation_findings__finding_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                finding_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Finding"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    overview_api_health_explanation_overview_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UnifiedOverview"];
-                };
-            };
-        };
-    };
     refresh_api_health_explanation_refresh_post: {
         parameters: {
             query?: never;
@@ -4456,26 +3183,6 @@ export interface operations {
             };
         };
     };
-    health_snapshot_api_health_snapshot_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PersonalHealthSnapshot"];
-                };
-            };
-        };
-    };
     me_api_me_get: {
         parameters: {
             query?: {
@@ -4494,121 +3201,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    bio_ai_risks_api_me_bio_ai_risks_get: {
-        parameters: {
-            query?: {
-                report_id?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RiskOverview"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    body_systems_api_me_body_systems_get: {
-        parameters: {
-            query?: {
-                report_id?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BodySystemOverview"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_goals_api_me_goals_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoalListResponse"];
-                };
-            };
-        };
-    };
-    put_goals_api_me_goals_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GoalListRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GoalListResponse"];
                 };
             };
             /** @description Validation Error */
