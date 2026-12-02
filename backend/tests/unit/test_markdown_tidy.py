@@ -58,13 +58,12 @@ def test_empty_headings_and_narrow_headings_are_removed():
     assert strip_headings("## Overall Health Summary\n\n- a\n\n## Important Findings\n\n- b") == "- a\n\n- b"
 
 
-def test_plain_answer_keeps_report_headings_but_strips_them_for_narrow_questions():
-    from app.core.config import settings
+def test_plain_answer_keeps_headings_the_model_wrote():
     from app.pipeline.response_mode import plain_answer
 
     text = "## Overall Health Summary\n\n- a\n\n## Important Findings\n\n- b"
     assert "## Important Findings" in plain_answer(text, None, None, whole_report=True)
-    assert "##" not in plain_answer(text, None, None, whole_report=False)
+    assert "## Important Findings" in plain_answer(text, None, None, whole_report=False)
 
 
 def test_whole_report_bullets_are_capped_in_total():

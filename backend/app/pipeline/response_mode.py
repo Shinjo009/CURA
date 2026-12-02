@@ -35,7 +35,6 @@ from app.pipeline.markdown_tidy import (
     cap_total_bullets,
     drop_empty_headings,
     friendly_text,
-    strip_headings,
     tidy_markdown,
 )
 from app.pipeline.presentation import prefer_report_range, sanitize_internal_ids
@@ -135,8 +134,6 @@ def plain_answer(answer: str, path: str | None, context, *, whole_report: bool =
         pass
     elif whole_report:
         cleaned = cap_total_bullets(cap_report_sections(drop_empty_headings(drop_doctor_for_healthy(drop_repeated_limits(cleaned)))))
-    else:
-        cleaned = strip_headings(cleaned)
     return cleaned
 
 
