@@ -39,6 +39,12 @@ backend/.prompt_debug/
 .prompt_debug/
 backend/data/nutrition/
 
+# Local diagnostics and one-off content drafts. Not application data.
+backend/var/
+backend/app/medical_content/backups/
+backend/app/medical_content/library/LANGUAGE_SIMPLIFICATION_REPORT.md
+backend/app/medical_content/library/tools/simplify_user_language.py
+
 # Local evaluation script outputs
 trace_*.json
 trace_*.md

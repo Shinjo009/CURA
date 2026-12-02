@@ -54,26 +54,26 @@ LLM. The Jev adapter derives OpenRouter's official
 `/api/alpha/decisions` endpoint; no second API key or configuration system is
 required.
 
-## Runtime-only deployment
+## Runtime deployment without containers
 
-Deploy from a trusted CI build or a clean checkout of the intended release commit.
-The root Dockerfile copies only the locked backend dependencies, application code
-(including the medical knowledge library and registries), integrations, Alembic
-configuration and migrations, and the document-worker and retention entry points.
+Supported runtime: Python 3.13 and Node.js 22 for the frontend build. Node is
+needed only to build `frontend/dist`. The API process does not need Node.
 
-The Docker context excludes backend tests and fixtures, development evaluation
-scripts, local databases and uploads, frontend sources, development reports,
-credentials and caches. Keep tests and governance documents in the source
-repository; do not delete them from Git just to shrink the server image.
-
-Build the API image from the repository root:
+Deploy from a clean checkout of the release commit. Install locked backend
+dependencies, run Alembic against the CURA application database (never the
+SuperShyft database), and start uvicorn. Build the frontend with the
+deployment `VITE_*` values and serve `frontend/dist` from the reverse proxy.
+Keep tests, evaluation scripts, and governance documents in Git. Do not copy
+`.venv`, `node_modules`, `backend/var`, local databases, or upload caches onto
+the server from a developer machine.
 
 ```bash
-docker build -t cura-api .
+cd backend
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements.lock
+.venv/bin/alembic upgrade head
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 4 --proxy-headers --no-server-header
 ```
-
-Build the React frontend separately in CI with the deployment-specific
-`VITE_*` settings (public client configuration only):
 
 ```bash
 cd frontend
@@ -81,15 +81,19 @@ npm ci
 npm run build
 ```
 
-Serve only the resulting `frontend/dist/` static assets through the configured
-web server or static hosting service. Node development tooling is not needed
-on the runtime server.
+The reverse proxy terminates HTTPS, forwards `/api/` to `127.0.0.1:8000`, and
+serves the frontend build as static files. Do not buffer
+`POST /api/v1/chat/stream`. Set the proxy timeout above the model timeout.
+Supervise the API, `scripts/document_worker.py`, and the daily
+`scripts/purge_expired.py` with the same environment file. Inject secrets at
+runtime. Keep PostgreSQL, Redis, and uploaded documents on durable storage
+outside the application directory.
 
-Use the same versioned API image for migrations, the API, the external document
-worker, and the scheduled retention job. Run migrations once per deployment
-against the CURA application database, never against the SuperShyft database.
-Inject production secrets at runtime. Keep persistent database and document
-storage outside the container filesystem.
+Before traffic, check `/health/live`, `/health/ready`, authentication, an
+authorised member read, one chat, and the document worker. See operations and
+security. `LANGGRAPH_NON_DOCUMENT` selects the non-document LangGraph path.
+Uploaded-document turns keep their existing execution path. Do not infer the
+live flag from a checkout.
 
 Before traffic is enabled, verify the production configuration, image build,
 migration status, readiness, authentication, authorised member data access,
@@ -172,6 +176,15 @@ Startup always refuses `AUTH_PROVIDER=mock` with `HEALTH_PROVIDER=supershyft` wh
 - The LLM has no provider, SQL, filesystem, credential, or identity access.
 - Recommendations are not visible until deterministic policy approval.
 - Current health facts are never sourced from conversation memory.
+
+## Known limitations
+
+These are current product limits. They are not resolved.
+
+- A first message that only names a biomarker or assessment, without wording that it is the member's own result, can be answered as general education.
+- That general explanation can use a teaching score, such as 60, which is not the member's score.
+- Closing a chat with a short phrase such as "enough" or "ok" can start a new greeting instead of ending the conversation.
+- Informal and Hinglish first turns are less reliable than an explicit "what is my …" question.
 
 ## Assistant quality flag
 

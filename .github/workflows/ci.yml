@@ -39,11 +39,21 @@ jobs:
       - name: Backend tests
         run: python -m pytest -q
 
-  docker:
+  native-import:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t cura-api:ci .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - run: pip install -r requirements.lock
+      - name: Import the API without a container
+        run: python -c "from app.main import app"
 
   backend-postgres:
     runs-on: ubuntu-latest

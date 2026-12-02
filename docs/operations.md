@@ -2,23 +2,35 @@
 
 ## Run
 
+From a clean checkout, on the server, without a container:
+
 ```
-docker build -t cura-api .
-docker run -p 8000:8000 --env-file backend/.env -e WEB_CONCURRENCY=4 cura-api
+cd backend
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements.lock
+.venv/bin/alembic upgrade head
+WEB_CONCURRENCY=4 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers ${WEB_CONCURRENCY:-4} --proxy-headers --no-server-header
 ```
 
-The image runs several uvicorn workers without `--reload` as a non-root user. Wire the
-load balancer to `GET /health/live` (liveness) and `GET /health/ready` (readiness).
+Document jobs use the same environment:
+
+```
+cd backend
+.venv/bin/python scripts/document_worker.py
+```
+
+Run the API as a supervised process (systemd or an equivalent). Restart the process after a deploy. Wire the reverse proxy to `GET /health/live` and `GET /health/ready`. Terminate HTTPS at the proxy. Proxy `POST /api/v1/chat/stream` without buffering, and allow the request to run at least as long as `LLM_TIMEOUT_SECONDS`. Logs go to the process supervisor.
 Dependencies are pinned in `backend/requirements.lock`. To update them, edit
 `requirements.txt` and run `pip-compile --strip-extras --no-header --output-file=requirements.lock requirements.txt`.
 
 ## Document workers
 
 Outside development the API only queues uploaded documents (`DOCUMENT_WORKER_MODE=external`).
-Run one or more workers from the same image:
+Run one or more workers with the same environment as the API:
 
 ```
-docker run --env-file backend/.env cura-api python scripts/document_worker.py
+cd backend
+.venv/bin/python scripts/document_worker.py
 ```
 
 Workers claim jobs atomically, so several can run at once. If a worker dies, its job is
@@ -29,7 +41,7 @@ and its document are marked failed and the member sees a "please upload again" m
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `WEB_CONCURRENCY` | 4 | Worker processes per container |
+| `WEB_CONCURRENCY` | 4 | Uvicorn worker processes |
 | `MAX_IN_FLIGHT_CHATS` | 32 | Chats a single process handles at once. Beyond this, Cura returns 429 with a `Retry-After` header |
 | `WORKER_THREADS` | 64 | Thread pool for sync handlers. Keep it above `MAX_IN_FLIGHT_CHATS` × 2, because streaming uses an extra thread |
 | `LLM_TIMEOUT_SECONDS` | 30 | Model call timeout. The safe fallback answer is used after it |
