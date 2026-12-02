@@ -54,6 +54,50 @@ LLM. The Jev adapter derives OpenRouter's official
 `/api/alpha/decisions` endpoint; no second API key or configuration system is
 required.
 
+## Runtime-only deployment
+
+Deploy from a trusted CI build or a clean checkout of the intended release commit.
+The root Dockerfile copies only the locked backend dependencies, application code
+(including the medical knowledge library and registries), integrations, Alembic
+configuration and migrations, and the document-worker and retention entry points.
+
+The Docker context excludes backend tests and fixtures, development evaluation
+scripts, local databases and uploads, frontend sources, development reports,
+credentials and caches. Keep tests and governance documents in the source
+repository; do not delete them from Git just to shrink the server image.
+
+Build the API image from the repository root:
+
+```bash
+docker build -t cura-api .
+```
+
+Build the React frontend separately in CI with the deployment-specific
+`VITE_*` settings (public client configuration only):
+
+```bash
+cd frontend
+npm ci
+npm run build
+```
+
+Serve only the resulting `frontend/dist/` static assets through the configured
+web server or static hosting service. Node development tooling is not needed
+on the runtime server.
+
+Use the same versioned API image for migrations, the API, the external document
+worker, and the scheduled retention job. Run migrations once per deployment
+against the CURA application database, never against the SuperShyft database.
+Inject production secrets at runtime. Keep persistent database and document
+storage outside the container filesystem.
+
+Before traffic is enabled, verify the production configuration, image build,
+migration status, readiness, authentication, authorised member data access,
+chat/SSE, and the configured document worker. See the operations and security
+documents. The `LANGGRAPH_NON_DOCUMENT` deployment flag selects the existing
+non-document LangGraph path; uploaded-document paths retain their existing
+execution behavior. Do not infer the live flag from a source checkout.
+
 ## Migrations and startup
 
 ```bash

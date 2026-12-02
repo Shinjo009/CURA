@@ -13,7 +13,12 @@ COPY backend/requirements.lock ./requirements.lock
 RUN pip install --no-deps -r requirements.lock
 
 COPY integrations /srv/cura/integrations
-COPY backend /srv/cura/backend
+# Runtime-only application, data migrations and operational entry points.
+# Keep tests and evaluation tooling in Git/CI, not in the production image.
+COPY backend/app ./app
+COPY backend/alembic.ini ./alembic.ini
+COPY backend/migrations ./migrations
+COPY backend/scripts/document_worker.py backend/scripts/purge_expired.py ./scripts/
 
 RUN useradd --system --uid 10001 cura \
     && mkdir -p /srv/cura/backend/data \
