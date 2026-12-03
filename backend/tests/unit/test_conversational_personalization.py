@@ -303,7 +303,7 @@ def test_card_duplicating_text_is_cleaned():
     assert drop_good_news_opener("Great news, your iron is steady.") == "Your iron is steady."
     assert drop_rule_lines("a\n-\n---\nb") == "a\nb"
     assert "range" not in trim_card_numbers("Vitamin D is low (range 30 to 100 ng/mL) today.")
-    assert trim_card_numbers("**Vitamin D: 12 ng/mL** is low") == "**Vitamin D** is low"
+    assert "12" in trim_card_numbers("**Vitamin D: 12 ng/mL** is low")
 
 
 def test_nutrition_answer_stays_as_written():

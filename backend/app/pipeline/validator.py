@@ -290,8 +290,17 @@ def _drop_unsupported(answer: str, unsupported: list[tuple[str, str]]) -> str | 
         if not line.strip():
             rebuilt.append(line)
             continue
+        from app.pipeline.grounding import _without_unverified_clauses
+
         sentences = re.split(r"(?<=[.!?।])\s+", line)
-        kept = [s for s in sentences if s.strip() not in bad]
+        kept = []
+        for sentence in sentences:
+            if sentence.strip() not in bad:
+                kept.append(sentence)
+                continue
+            repaired = _without_unverified_clauses(sentence, [item for item in unsupported if item[0].strip() == sentence.strip()])
+            if repaired and re.search(r"\d", repaired):
+                kept.append(repaired)
         total += len(sentences)
         kept_count += len(kept)
         if kept:

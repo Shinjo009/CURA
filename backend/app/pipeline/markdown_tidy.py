@@ -260,7 +260,10 @@ def drop_routine_doctor(text: str) -> str:
         if not _ROUTINE_DOCTOR.search(line):
             out.append(line)
             continue
-        kept = [x for x in re.split(r"(?<=[.!?])\s+", line) if not _ROUTINE_DOCTOR.search(x)]
+        kept = [
+            x for x in re.split(r"(?<=[.!?])\s+", line)
+            if not _ROUTINE_DOCTOR.search(x) or re.search(r"\d", x)
+        ]
         joined = " ".join(kept).strip()
         marker = re.match(r"^(\s*[-*]\s+)", line)
         if joined and (not marker or len(joined.split()) > 2) and joined not in ("-", "*"):

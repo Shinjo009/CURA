@@ -206,6 +206,8 @@ _BOLD_VALUE = re.compile(r"\*\*([A-Za-z][A-Za-z0-9 ,/%\-]{1,40}?):\s*[<>]?\d[\d.
 
 
 def trim_card_numbers(text: str) -> str:
-    """The result cards already show values and ranges, so remove range notes and bold value labels."""
-    text = _RANGE_NOTE.sub("", text or "")
-    return _BOLD_VALUE.sub(r"**\1**", text)
+    """Drop a parenthetical range note. Keep a measured value written in the answer.
+
+    Result cards are not shown in the chat, so the bold value is the member's only copy.
+    """
+    return _RANGE_NOTE.sub("", text or "")

@@ -109,6 +109,15 @@ class GroundingChecker:
         for risk in context.bio_ai_risks or []:
             if risk.score is not None:
                 bio.setdefault(_canonical_code(risk.code or risk.name or "bio_ai"), set()).add(_norm(float(risk.score)))
+        package = getattr(context, "evidence_package", None) or {}
+        for row in package.get("measurements") or []:
+            put(measured, row.get("key") or row.get("name"), row.get("value"), unit=row.get("unit"))
+            add_range(row.get("key") or row.get("name"), row.get("reference_low"))
+            add_range(row.get("key") or row.get("name"), row.get("reference_high"))
+        for row in package.get("bio_ai_risks") or []:
+            if row.get("score") is None:
+                continue
+            bio.setdefault(_canonical_code(row.get("code") or row.get("name") or "bio_ai"), set()).add(_norm(float(row["score"])))
         for row in context.comparisons or []:
             put(measured, row.topic, row.previous_value, current=False)
             put(measured, row.topic, row.current_value, current=True)
@@ -208,6 +217,8 @@ def _without_unverified_clauses(line: str, issues: list[tuple[str, str]]) -> str
             except (TypeError, ValueError):
                 continue
         if any(number in bad for number in norms):
+            continue
+        if re.match(r"^(?:within|above|below|inside|outside|compared)\b", part.strip(), re.I):
             continue
         if part.strip():
             kept.append(part.strip())

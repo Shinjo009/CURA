@@ -210,7 +210,9 @@ def drop_unsupported_lifestyle(answer: str, context: HealthContext) -> tuple[str
 
 
 _TREND = re.compile(
-    r"\b(increased|decreased|improved|getting worse|worsened|newly abnormal)\b",
+    r"\b(getting worse|worsened|newly abnormal|improved)\b"
+    r"|\b(?:increased|decreased)\b.{0,48}\b(?:level|result|score|value|reading|marker)\b"
+    r"|\b(?:level|result|score|value|reading|marker)\b.{0,48}\b(?:increased|decreased)\b",
     re.I,
 )
 
@@ -314,9 +316,16 @@ def review_clinical_output(answer: str, *, plan: QueryPlan, context: HealthConte
             return None
         return sentence
 
-    sentences = re.split(r"(?<=[.!?])\s+", out.strip())
-    cleaned = [item for item in (_clean_sentence(part) for part in sentences if part.strip()) if item]
-    out = " ".join(cleaned)
+    lines = []
+    for line in out.split("\n"):
+        if not line.strip():
+            lines.append(line)
+            continue
+        sentences = re.split(r"(?<=[.!?])\s+", line.strip())
+        cleaned = [item for item in (_clean_sentence(part) for part in sentences if part.strip()) if item]
+        if cleaned:
+            lines.append(" ".join(cleaned))
+    out = "\n".join(lines)
     if _BIOAI_DX.search(out) and context.bio_ai_risks:
         rewritten_dx = _BIOAI_DX.sub(_rewrite_unless_negated, out)
         if rewritten_dx != out:

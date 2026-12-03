@@ -151,3 +151,27 @@ def test_a_true_result_is_kept_when_another_number_in_the_line_is_not():
     ctx = _ctx(markers=[marker])
     line = "Your alkaline phosphatase is 148 U/L, just above a general cutoff of 120."
     assert "148" in drop_unverified_claims(line, ctx)
+
+
+def test_a_sentence_keeps_the_verified_value_when_another_number_is_removed():
+    from app.pipeline.validator import _drop_unsupported
+
+    sentence = "Your HbA1c is 9.1% and your glucose is 999 mg/dl."
+    revised = _drop_unsupported(sentence, [(sentence, "999")])
+    assert revised and "9.1" in revised and "999" not in revised
+
+
+def test_prompt_evidence_is_accepted_when_the_marker_list_was_narrowed():
+    ctx = _ctx(markers=[], evidence_package={
+        "measurements": [{"key": "hba1c", "name": "HbA1c", "value": 5.4, "unit": "%"}],
+    })
+    assert GroundingChecker().unsupported_number_sentences("Your HbA1c is **5.4%**.", ctx) == []
+
+
+def test_increased_body_hair_is_not_treated_as_a_result_trend():
+    ctx = _ctx(markers=[_hba1c()])
+    revised, flags = drop_unsupported_trends(
+        "It can include increased facial or body hair.", ctx
+    )
+    assert flags == []
+    assert "facial" in revised
