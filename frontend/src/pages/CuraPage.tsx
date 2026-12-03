@@ -22,7 +22,7 @@ import { PageDropZone } from "../components/documents/PageDropZone";
 import { ReviewValues } from "../components/documents/ReviewValues";
 import { listConversationState, sendFeedback } from "../lib/api";
 import { homeQuestions } from "../welcome/homeQuestions";
-import { recentSafeTopic, selectGreeting } from "../welcome/selectGreeting";
+import { recentSafeTopic, selectGreeting, type GreetingChoice } from "../welcome/selectGreeting";
 import { markReportsExplored, readVisit, type HomeVisit } from "../welcome/visitState";
 
 export function CuraPage() {
@@ -93,7 +93,9 @@ export function CuraPage() {
   const seen = new Set(visit?.seenReportIds || []);
   const hasUnexploredReport = reportsKnown && hasReports && reportIds.some((id) => !seen.has(id));
   const firstVisitPending = Boolean(history.data?.ok && history.data.items.length === 0 && !visit?.previousVisitAt && (health.isLoading || health.isPending));
-  const greeting = meLoading || history.isLoading || history.isPending || !visit || firstVisitPending
+  const greeting = me?.home
+    ? { id: me.home.id as GreetingChoice["id"], heading: me.home.heading, primary: me.home.primary, supporting: me.home.supporting }
+    : meLoading || history.isLoading || history.isPending || !visit || firstVisitPending
     ? null
     : selectGreeting({
         firstName: me?.first_name || me?.display_name || null,

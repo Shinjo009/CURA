@@ -14,6 +14,15 @@ class MeCapabilities(BaseModel):
     voice_input: bool = False
 
 
+class HomeWelcome(BaseModel):
+    """The three lines on the CURA home screen. The app prints these; it does not keep its own copy."""
+
+    id: str
+    heading: str
+    primary: str
+    supporting: str
+
+
 class MeResponse(BaseModel):
     user_id: str | int
     first_name: str | None = None
@@ -23,3 +32,4 @@ class MeResponse(BaseModel):
     profile_available: bool = False
     capabilities: MeCapabilities = Field(default_factory=MeCapabilities)
     starters: StarterQuestionSet = Field(default_factory=StarterQuestionSet)
+    home: HomeWelcome

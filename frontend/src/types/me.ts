@@ -20,6 +20,13 @@ export type StarterQuestionSet = {
   personal_unavailable: boolean;
 };
 
+export type HomeWelcome = {
+  id: string;
+  heading: string;
+  primary: string;
+  supporting: string;
+};
+
 export type MeResponse = {
   user_id: string | number | null;
   first_name: string | null;
@@ -29,4 +36,5 @@ export type MeResponse = {
   profile_available: boolean;
   capabilities: MeCapabilities;
   starters?: StarterQuestionSet;
+  home?: HomeWelcome;
 };

@@ -7,6 +7,7 @@ from app.auth.models import AuthenticatedPrincipal
 from app.contracts.me import MeCapabilities, MeResponse
 from app.core.copy import greeting_for_first_name
 from app.core.errors import ProviderUnavailableError
+from app.pipeline.home_welcome import build_home_welcome
 from app.pipeline.starters import HealthSnapshot, build_starters
 from app.providers.registry import ProviderRegistry
 from app.voice.providers import voice_input_available
@@ -47,6 +48,7 @@ def _snapshot_from_cache(principal: AuthenticatedPrincipal, registry: ProviderRe
         snap.has_blood = True
         ordered = sorted(blood, key=lambda report: (report.report_date, report.report_id))
         latest = ordered[-1]
+        snap.latest_report_at = getattr(latest, "report_date", None)
         snap.markers = [marker for marker in latest.markers if marker.value is not None]
         counts: dict[str, int] = {}
         for report in ordered:
@@ -57,6 +59,9 @@ def _snapshot_from_cache(principal: AuthenticatedPrincipal, registry: ProviderRe
         snap.has_bio = True
         latest_bio = sorted(bio, key=lambda report: (report.report_date, report.report_id))[-1]
         snap.bio_risks = list(latest_bio.risks or [])
+        bio_on = getattr(latest_bio, "report_date", None)
+        if bio_on and (snap.latest_report_at is None or bio_on > snap.latest_report_at):
+            snap.latest_report_at = bio_on
     _apply_lifestyle(snap, principal, registry)
     return snap
 
@@ -185,6 +190,7 @@ def build_me_response(
             profile_available=False,
             capabilities=MeCapabilities(voice_input=voice_input_available()),
             starters=starters,
+            home=build_home_welcome(None, has_reports=False, conversations=_conversations(principal, db)),
         )
 
     first = (profile.first_name or "").strip() or None
@@ -212,4 +218,18 @@ def build_me_response(
             snapshot=snap,
             profile_available=True,
         ),
+        home=build_home_welcome(
+            first,
+            has_reports=bool(snap.has_blood or snap.has_bio),
+            conversations=_conversations(principal, db),
+            latest_report_at=snap.latest_report_at,
+        ),
     )
+
+
+def _conversations(principal: AuthenticatedPrincipal, db):
+    if db is None:
+        return []
+    from app.db.repositories import ConversationRepository
+
+    return ConversationRepository(db).list_for_subject(principal.subject_id)

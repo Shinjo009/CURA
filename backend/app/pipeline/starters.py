@@ -54,6 +54,7 @@ class HealthSnapshot:
     has_bio: bool = False
     has_questionnaire: bool = False
     lifestyle_topics: set[str] = field(default_factory=set)
+    latest_report_at: object | None = None
 
 
 def collect_snapshot(principal: AuthenticatedPrincipal, registry: ProviderRegistry) -> HealthSnapshot:

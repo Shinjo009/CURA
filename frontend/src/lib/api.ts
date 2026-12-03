@@ -61,6 +61,12 @@ export function fallbackMe(): MeResponse {
       ],
       personal_unavailable: true,
     },
+    home: {
+      id: "no_reports",
+      heading: "Hi there 👋",
+      primary: "Better health begins with curiosity.",
+      supporting: "From understanding your body to building healthier everyday habits, there's so much we can explore together. Feel free to ask me anything about your health.",
+    },
   };
 }
 
