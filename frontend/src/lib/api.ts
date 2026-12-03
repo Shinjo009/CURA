@@ -1,4 +1,4 @@
-import { explicitLocale, t } from "../i18n";
+import { explicitLocale } from "../i18n";
 import type { AnswerPreview, ChatResponse, ContextRef, ExperienceBlock } from "../types/chat";
 import type { MeResponse } from "../types/me";
 import type { HealthOverview } from "../types/overview";
@@ -27,43 +27,6 @@ function authHeaders(): HeadersInit {
 function languageFields(): Record<string, string> {
   const locale = explicitLocale();
   return locale ? { language: locale, language_mode: "manual" } : {};
-}
-
-type ConsentStatus = { version: string; notice: string; required: boolean; accepted: boolean };
-
-export async function getConsent(): Promise<ConsentStatus> {
-  const res = await fetch(`${API}/api/consent`, { headers: authHeaders(), credentials: "include" });
-  if (!res.ok) throw new Error("The data notice isn't available right now.");
-  return (await res.json()) as ConsentStatus;
-}
-
-export async function acceptConsent(version: string, accepted = true): Promise<ConsentStatus> {
-  const res = await fetch(`${API}/api/consent`, {
-    method: "POST",
-    headers: authHeaders(),
-    credentials: "include",
-    body: JSON.stringify({ version, accepted, language: navigator.language || null }),
-  });
-  if (!res.ok) throw new Error("Couldn't save your choice. Please try again.");
-  return (await res.json()) as ConsentStatus;
-}
-
-async function isConsentRequired(res: Response): Promise<boolean> {
-  if (res.status !== 403) return false;
-  const data = await parseJson(res.clone());
-  return (data.error as { code?: string } | undefined)?.code === "CONSENT_REQUIRED";
-}
-
-// Shows the versioned data notice once, records the member's answer, and retries.
-// Interim UI until the dedicated consent screen ships in the web and Flutter apps.
-async function fetchWithConsent(url: string, init: RequestInit): Promise<Response> {
-  const res = await fetch(url, init);
-  if (!(await isConsentRequired(res))) return res;
-  const status = await getConsent();
-  const ok = window.confirm(`${status.notice}\n\n${t("consent.question", "Do you agree?")}`);
-  if (!ok) throw new Error(t("consent.required", "Cura needs your consent before it can answer health questions."));
-  await acceptConsent(status.version, true);
-  return fetch(url, init);
 }
 
 async function parseJson(res: Response): Promise<Record<string, unknown>> {
@@ -186,7 +149,6 @@ export async function transcribeVoice(
   };
 }
 
-const CONSENT_REQUIRED_EN = "Cura needs your consent before it can answer health questions.";
 const RETRY_STATUSES = new Set([429, 502, 503, 504]);
 const MAX_ATTEMPTS = 3;
 
@@ -213,9 +175,8 @@ async function postWithRetry(url: string, init: RequestInit): Promise<Response> 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     let res: Response | null = null;
     try {
-      res = await fetchWithConsent(url, init);
+      res = await fetch(url, init);
     } catch (error) {
-      if (error instanceof Error && error.message === t("consent.required", CONSENT_REQUIRED_EN)) throw error;
       lastError = error;
     }
     if (res && !RETRY_STATUSES.has(res.status)) return res;

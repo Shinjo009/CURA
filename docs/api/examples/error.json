@@ -1,7 +1,7 @@
 {
   "error": {
-    "code": "CONSENT_REQUIRED",
-    "message": "Please review and accept Cura's data notice before chatting.",
-    "details": {"consent_version": "2026-10-v1"}
+    "code": "UNAUTHORIZED",
+    "message": "Sign in to continue.",
+    "details": {}
   }
 }

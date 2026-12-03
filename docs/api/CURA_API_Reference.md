@@ -14,25 +14,15 @@ The field-level contract is `docs/api/openapi.json`, exported from the running F
 {"error": {"code": "UNAUTHORIZED", "message": "Authentication required", "details": {}}}
 ```
 
-Codes include `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `CONSENT_REQUIRED` (403), `NOT_FOUND` (404), `AMBIGUOUS_DATA` (409), `RATE_LIMITED` (429), `OVERLOADED` (429, `Retry-After` header), `PROVIDER_UNAVAILABLE` (503), `VOICE_UNAVAILABLE` (503), `LLM_UNAVAILABLE` (503), `INTERNAL_ERROR` (500). FastAPI validation errors use its 422 body, not this envelope.
-
-**Consent.** Only chat routes call `require_consent`. When consent is enforced and the current version is not accepted, chat returns 403 `CONSENT_REQUIRED` with `details.consent_version`. Other member reads do not require consent.
+Codes include `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `AMBIGUOUS_DATA` (409), `RATE_LIMITED` (429), `OVERLOADED` (429, `Retry-After` header), `PROVIDER_UNAVAILABLE` (503), `VOICE_UNAVAILABLE` (503), `LLM_UNAVAILABLE` (503), `INTERNAL_ERROR` (500). FastAPI validation errors use its 422 body, not this envelope.
 
 **Headers.** `Authorization` as above. `X-Request-Id` is optional and echoed into chat metadata. `Idempotency-Key` applies to both chat routes. `Content-Type: application/json` for JSON bodies. Document and voice uploads are `multipart/form-data`.
 
-## Authentication and consent
+## Authentication
 
 ### POST /api/auth/session
 
-Creates an httpOnly cookie `cura_session` from the bearer token. Max age 8 hours. `Secure` is on outside development. `SameSite=lax`. Path `/`. Response: `{"status":"ok","user_id":"<subject>"}`. Requires a bearer token. No body. No consent. The CURA web app does not call this. A host may. 401 if the bearer is missing or invalid.
-
-### GET /api/consent
-
-Auth required. No body. Response fields: `version`, `notice`, `required`, `accepted`, `accepted_version`. `required` follows `consent_enforced()`. Reads the CURA consent table. No LLM. No SuperShyft read.
-
-### POST /api/consent
-
-Body: `version` (string, required), `accepted` (boolean, required), `language` (string, optional). Writes one consent row and returns the same shape as GET. The web app calls GET then POST only after chat returns `CONSENT_REQUIRED`, and only if the member confirms.
+Creates an httpOnly cookie `cura_session` from the bearer token. Max age 8 hours. `Secure` is on outside development. `SameSite=lax`. Path `/`. Response: `{"status":"ok","user_id":"<subject>"}`. Requires a bearer token. No body. The CURA web app does not call this. A host may. 401 if the bearer is missing or invalid.
 
 ## Chat
 
@@ -59,7 +49,7 @@ Idempotency: the same member, key, and body returns the stored response and sets
 
 ### POST /api/chat/stream and POST /cura/chat/stream
 
-Same request, consent, rate limit, and idempotency as `/api/chat`. Response is `text/event-stream` with `Cache-Control: no-cache` and `X-Accel-Buffering: no`. Each event is:
+Same request, rate limit, and idempotency as `/api/chat`. Response is `text/event-stream` with `Cache-Control: no-cache` and `X-Accel-Buffering: no`. Each event is:
 
 ```
 event: <name>
@@ -83,7 +73,7 @@ Example: `docs/api/examples/chat-stream.sse`. The progress stage names in that f
 
 ## Conversations and feedback
 
-All require auth. No consent check. They read and write the CURA database only.
+All require auth. They read and write the CURA database only.
 
 | Method | Path | Body | Success | Frontend |
 | --- | --- | --- | --- | --- |
@@ -98,7 +88,7 @@ Another member's id returns not found. There is no pagination.
 
 ## Member reads
 
-Auth required. No consent check. No medical-model call.
+Auth required. No medical-model call.
 
 - `GET /api/me` — profile, capabilities, starters. Optional query `language`. Reads SuperShyft profile, blood, Bio-AI, lifestyle, and whether CURA goal rows exist. Home uses this.
 - `GET /api/me/overview` — latest markers with history for the marker sheet. Built from the personal snapshot service, not MemberSnapshot.
@@ -133,7 +123,7 @@ Auth required. No body. With the snapshot flag on, rebuilds the snapshot (`refre
 
 ## Documents and voice
 
-Auth required. No consent check.
+Auth required.
 
 - `POST /api/documents` — multipart file field `file`, optional form field `conversation_id`. Queues extraction. In development the API may run the job in-process. Outside development, `scripts/document_worker.py` must be running. Returns `DocumentOut`.
 - `GET /api/documents` — `{documents: [...]}`.

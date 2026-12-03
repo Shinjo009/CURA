@@ -32,8 +32,6 @@
   "escalation.soon": "Agle ek din mein doctor se milein.",
   "escalation.clinician": "Iske baare mein kisi qualified doctor se baat karein.",
   "escalation.call": "{label} {number} par call karein",
-  "consent.question": "Kya aap sahmat hain?",
-  "consent.required": "Health sawaalon ke jawaab dene se pehle Cura ko aapki sahmati chahiye.",
   "ui.AppShell.close_conversations": "Conversations band karein",
   "ui.Composer.attach_pdf": "PDF jodein",
   "ui.Composer.remove_attachment": "Attachment hatayein",

@@ -60,24 +60,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/consent": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Consent */
-        get: operations["get_consent_api_consent_get"];
-        put?: never;
-        /** Post Consent */
-        post: operations["post_consent_api_consent_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/context/{context_type}/{object_id}": {
         parameters: {
             query?: never;
@@ -1009,15 +991,6 @@ export interface components {
             recommendations?: components["schemas"]["ApprovedRecommendation"][];
             semantic?: components["schemas"]["SemanticResponse"] | null;
             testing_option?: components["schemas"]["TestingOption"] | null;
-        };
-        /** ConsentRequest */
-        ConsentRequest: {
-            /** Accepted */
-            accepted: boolean;
-            /** Language */
-            language?: string | null;
-            /** Version */
-            version: string;
         };
         /** ContextRef */
         ContextRef: {
@@ -2672,63 +2645,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_consent_api_consent_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    post_consent_api_consent_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsentRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
             /** @description Validation Error */

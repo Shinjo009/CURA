@@ -100,3 +100,21 @@ def test_numeric_answer_is_contract_violation():
     parsed = parse_llm_structured({"answer": 42})
     assert parsed.answer == ""
     assert parsed.parse_error == "non_string_answer:int"
+
+
+def test_object_safety_flag_is_json_not_python_repr():
+    parsed = parse_llm_structured({
+        "answer": "See a doctor about the low haemoglobin.",
+        "safety_flags": [{"flag": "Review low iron before supplements.", "evidence": ["iron"]}],
+    })
+    loaded = json.loads(parsed.safety_flags[0])
+    assert loaded["flag"] == "Review low iron before supplements."
+    assert loaded["evidence"] == ["iron"]
+
+
+def test_chat_meta_rewrites_python_dict_safety_flags():
+    from app.contracts.chat import ChatMeta
+
+    meta = ChatMeta(safety_flags=["{'flag': 'Review this.', 'evidence': ['iron']}"])
+    loaded = json.loads(meta.safety_flags[0])
+    assert loaded == {"flag": "Review this.", "evidence": ["iron"]}

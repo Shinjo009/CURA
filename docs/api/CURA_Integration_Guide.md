@@ -25,8 +25,6 @@ Create a conversation with `POST /api/conversations` when the member has no id y
 
 Parse `text/event-stream`. Show `progress` as status. Render `answer` (or `complete`; they are the same JSON) as the finished reply. Show `follow_ups` as chips. On `error`, show `message` and do not treat the turn as saved unless a later `GET` conversation contains it.
 
-If the HTTP status is 403 and `error.code` is `CONSENT_REQUIRED`, call `GET /api/consent`, show `notice`, and `POST /api/consent` with the member's choice. Retry the stream only after `accepted: true`.
-
 Send `Idempotency-Key` if a retry must not run the turn twice. A disconnect does not cancel the server worker. Reconcile the conversation before retrying without a key.
 
 `POST /api/chat` is the same turn as one JSON response. Use it for a client that cannot read SSE. `/cura/chat` and `/cura/chat/stream` are the old paths. New clients should use `/api/...`.
@@ -57,6 +55,6 @@ Production environment must set `ENABLE_LLM=true`, `LANGGRAPH_NON_DOCUMENT=true`
 
 ## 7. QA notes
 
-Member A must not receive member B's conversation, document, or finding. A missing conversation id is not found, not an empty success. Declined consent must not be followed by a chat retry. Removed routes in the API reference must 404.
+Member A must not receive member B's conversation, document, or finding. A missing conversation id is not found, not an empty success. Removed routes in the API reference must 404.
 
 Do not use a production member record for write tests. Chat writes to the CURA database. Document upload stores a file. SuperShyft reads are select-only when the database role is select-only.

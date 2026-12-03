@@ -13,10 +13,9 @@ from app.biomarkers.unified_overview import build_category_detail, build_unified
 from app.contracts.common import IntentType, KnowledgeScope
 from app.contracts.query import QueryPlan
 from app.core.config import settings
-from app.core.consent import has_current_consent
 from app.core.errors import ProviderUnavailableError
 from app.health_explanation.category_guidance import category_guidance
-from app.health_explanation.category_story import CategoryProfile, build_story, load_profile
+from app.health_explanation.category_story import build_story, load_profile
 from app.pipeline.unified_wording import model_wording
 from app.providers.registry import ProviderRegistry
 
@@ -64,13 +63,7 @@ def _wording(principal, registry, db, blood, bio):
 
 
 def _can_use_model(principal: AuthenticatedPrincipal, db: Session | None) -> bool:
-    return settings.enable_llm and _has_consent(principal, db)
-
-
-def _has_consent(principal: AuthenticatedPrincipal, db: Session | None) -> bool:
-    return (
-        not settings.consent_enforced() or (db is not None and has_current_consent(db, principal.subject_id))
-    )
+    return settings.enable_llm
 
 
 def build_overview(principal: AuthenticatedPrincipal, registry: ProviderRegistry, db: Session | None = None, *, with_wording: bool = True):
@@ -101,9 +94,8 @@ def build_category(principal: AuthenticatedPrincipal, registry: ProviderRegistry
         if row.system_id == category_id and (row.cura_key or row.canonical_id)
     ]
     entities.extend(f.id.removeprefix("risk:") for f in detail.findings if f.source_type == "predicted_risk")
-    consent = _has_consent(principal, db)
-    profile = load_profile(principal, registry, entities) if consent else CategoryProfile(None, None, [])
-    use_model = settings.enable_llm and consent if allow_model is None else bool(allow_model and consent)
+    profile = load_profile(principal, registry, entities)
+    use_model = settings.enable_llm if allow_model is None else bool(allow_model)
     detail.story = build_story(detail, profile, principal.subject_id, allow_model=use_model)
     detail.guidance = category_guidance(detail, profile, principal.subject_id, allow_model=use_model)
     return detail

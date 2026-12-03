@@ -1,4 +1,4 @@
-"""Production readiness plan P0 items: config, read-only DB, consent, public meta, safe mode."""
+"""Production readiness plan P0 items: config, read-only DB, public meta, safe mode."""
 
 from __future__ import annotations
 
@@ -72,21 +72,9 @@ def test_supershyft_sessions_are_read_only_with_statement_timeout():
     assert "statement_timeout=" in options
 
 
-def test_chat_requires_consent_when_enforced(monkeypatch):
-    monkeypatch.setattr(settings, "consent_required", True)
-    headers = {"X-Cura-User-Id": f"consent-user-{uuid.uuid4().hex[:8]}"}
-    blocked = client.post("/api/chat", headers=headers, json={"message": "what is HbA1c"})
-    assert blocked.status_code == 403
-    assert blocked.json()["error"]["code"] == "CONSENT_REQUIRED"
-
-    notice = client.get("/api/consent", headers=headers).json()
-    assert notice["accepted"] is False and notice["notice"]
-    stale = client.post("/api/consent", headers=headers, json={"version": "old", "accepted": True})
-    assert stale.status_code == 409
-    accepted = client.post(
-        "/api/consent", headers=headers, json={"version": notice["version"], "accepted": True}
-    ).json()
-    assert accepted["accepted"] is True
+def test_chat_does_not_require_a_consent_record():
+    headers = {"X-Cura-User-Id": f"member-{uuid.uuid4().hex[:8]}"}
+    assert client.get("/api/consent", headers=headers).status_code == 404
     assert client.post("/api/chat", headers=headers, json={"message": "what is HbA1c"}).status_code == 200
 
 

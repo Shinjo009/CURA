@@ -284,18 +284,14 @@ def test_story_uses_only_current_relevant_answers_for_the_principal():
     assert [(factor.key, factor.value) for factor in profile.factors] == [("diet_preference", "Vegetarian")]
 
 
-def test_category_consent_keeps_existing_report_view_without_enriching(monkeypatch):
+def test_category_view_builds_without_a_consent_gate(monkeypatch):
     from app.auth.models import AuthenticatedPrincipal
+    from app.health_explanation.category_story import CategoryProfile
     from app.pipeline import unified_service
 
-    def unexpected_profile(*args):
-        pytest.fail("A member without current consent must not enter story enrichment")
-
     monkeypatch.setattr(unified_service.settings, "enable_llm", True)
-    monkeypatch.setattr(type(unified_service.settings), "consent_enforced", lambda self: True)
     monkeypatch.setattr(unified_service, "_load", lambda *args: (blood(MEENA), bio(RISKS)))
-    monkeypatch.setattr(unified_service, "load_profile", unexpected_profile)
-    monkeypatch.setattr(unified_service, "has_current_consent", lambda db, subject: False)
+    monkeypatch.setattr(unified_service, "load_profile", lambda *args, **kwargs: CategoryProfile(None, None, []))
     detail = unified_service.unified_category(AuthenticatedPrincipal(subject_id="member"), object(), "heart_circulation", object())
     assert detail.story is not None
     assert detail.story.self_reported == []

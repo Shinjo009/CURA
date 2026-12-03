@@ -1,5 +1,8 @@
+import ast
+import json
+
 from app.contracts.semantic_response import SemanticResponse
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.contracts.diagnostics import TestingOption
 from app.contracts.evidence import EvidenceRecord
@@ -54,6 +57,30 @@ class ChatMeta(BaseModel):
     supershyft_record_count: int | None = None
     safety_flags: list[str] = Field(default_factory=list)
     safety_mode: str | None = None
+
+    @field_validator("safety_flags", mode="before")
+    @classmethod
+    def safety_flags_as_json(cls, value):
+        """A flag object must leave the API as JSON, not as a Python dict string."""
+        if not isinstance(value, list):
+            return value
+        cleaned = []
+        for item in value:
+            if isinstance(item, dict):
+                cleaned.append(json.dumps(item, ensure_ascii=False))
+                continue
+            text = str(item).strip() if item is not None else ""
+            if text.startswith("{") and text.endswith("}") and '"' not in text:
+                try:
+                    parsed = ast.literal_eval(text)
+                except (SyntaxError, ValueError):
+                    parsed = None
+                if isinstance(parsed, dict):
+                    cleaned.append(json.dumps(parsed, ensure_ascii=False))
+                    continue
+            if text:
+                cleaned.append(text)
+        return cleaned
     recommendation_flags: list[str] = Field(default_factory=list)
     grounding_flags: list[str] = Field(default_factory=list)
     escalation: str | None = None

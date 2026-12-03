@@ -32,8 +32,6 @@
   "escalation.soon": "अगले एक दिन में डॉक्टर से मिलें।",
   "escalation.clinician": "इसके बारे में किसी योग्य डॉक्टर से बात करें।",
   "escalation.call": "{label} {number} पर कॉल करें",
-  "consent.question": "क्या आप सहमत हैं?",
-  "consent.required": "स्वास्थ्य सवालों के जवाब देने से पहले Cura को आपकी सहमति चाहिए।",
   "ui.AppShell.close_conversations": "बातचीत बंद करें",
   "ui.Composer.attach_pdf": "PDF जोड़ें",
   "ui.Composer.remove_attachment": "अटैचमेंट हटाएँ",

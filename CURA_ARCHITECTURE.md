@@ -4,7 +4,7 @@ Verified checkpoint: tag `cura-2.0-consolidated` at `910e048`. Earlier checkpoin
 
 ## Repository
 
-- `backend/app/api` — HTTP routes. Auth, consent, rate limits, and capacity stay here.
+- `backend/app/api` — HTTP routes. Auth, rate limits, and capacity stay here.
 - `backend/app/pipeline` — one package. Planning, context, generation, validation, and persistence cross-import, so they stay in this directory. `module_inventory.py` records which file owns which responsibility. Subpackages were not added.
 - `backend/app/orchestration` — LangGraph state and the non-document graph.
 `stages.py` is gone. Routing lives on `RouteStage` in `turn_plan.py`. The local safety check lives on `SafetyStage` in `safety_gate.py`.

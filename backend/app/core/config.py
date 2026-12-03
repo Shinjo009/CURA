@@ -177,9 +177,6 @@ class Settings(BaseSettings):
     safety_answer_judge_enabled: bool = False
     # Production /chat responses carry only a small public meta; full meta stays in logs.
     public_meta_only: bool | None = None
-    # Consent: chat requires an accepted consent record at this version when enforced.
-    consent_version: str = "2026-12-v2"
-    consent_required: bool | None = None
     # Languages Cura answers in (English pivot + translation). Plan suggests en,hi for the pilot.
     answer_languages: str = "en,hi,hinglish"
     answer_translation_enabled: bool = True
@@ -380,11 +377,6 @@ class Settings(BaseSettings):
     def document_workers_external(self) -> bool:
         if self.document_worker_mode:
             return self.document_worker_mode.strip().lower() == "external"
-        return not self.is_development
-
-    def consent_enforced(self) -> bool:
-        if self.consent_required is not None:
-            return bool(self.consent_required)
         return not self.is_development
 
     def cura_database_is_sqlite(self) -> bool:

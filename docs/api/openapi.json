@@ -1610,35 +1610,6 @@
         "title": "ChatResponse",
         "type": "object"
       },
-      "ConsentRequest": {
-        "properties": {
-          "accepted": {
-            "title": "Accepted",
-            "type": "boolean"
-          },
-          "language": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Language"
-          },
-          "version": {
-            "title": "Version",
-            "type": "string"
-          }
-        },
-        "required": [
-          "version",
-          "accepted"
-        ],
-        "title": "ConsentRequest",
-        "type": "object"
-      },
       "ContextRef": {
         "properties": {
           "category_id": {
@@ -6022,64 +5993,6 @@
           }
         },
         "summary": "Chat Stream"
-      }
-    },
-    "/api/consent": {
-      "get": {
-        "operationId": "get_consent_api_consent_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Get Consent Api Consent Get",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Get Consent"
-      },
-      "post": {
-        "operationId": "post_consent_api_consent_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ConsentRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Post Consent Api Consent Post",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Post Consent"
       }
     },
     "/api/context/{context_type}/{object_id}": {

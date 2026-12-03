@@ -12,7 +12,6 @@ from app.auth.deps import get_current_user
 from app.auth.models import AuthenticatedPrincipal
 from app.contracts.chat import ChatRequest, ChatResponse, public_chat_response
 from app.core.config import settings
-from app.core.consent import require_consent
 from app.core.errors import CuraError
 from app.core.metrics import observe_chat
 from app.core.request_controls import chat_capacity, request_controls
@@ -60,7 +59,6 @@ def chat(
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> ChatResponse:
     request_id = request.headers.get("X-Request-Id") or request.state.request_id
-    require_consent(db, principal.subject_id)
     request_controls.check_rate_limit(principal.subject_id)
     request_controls.check_token_budget(principal.subject_id)
     cached = request_controls.begin_idempotency(principal.subject_id, idempotency_key, payload)
@@ -102,10 +100,7 @@ async def chat_stream(
     progress reaches the client through an asyncio queue, so a stream no longer holds an
     extra raw thread plus a pool thread blocked on a queue (readiness plan 5.3)."""
     request_id = request.headers.get("X-Request-Id") or request.state.request_id
-    # The independent checks (consent, rate limit, token budget) run side by side, so the stream opens after
-    # the slowest one and not after the sum of all three. Any of them can still reject the request.
     await asyncio.gather(
-        run_in_threadpool(_check_consent, principal),
         run_in_threadpool(request_controls.check_rate_limit, principal.subject_id),
         run_in_threadpool(request_controls.check_token_budget, principal.subject_id),
     )
@@ -185,14 +180,6 @@ async def chat_stream(
 _RUNNING: set[asyncio.Future] = set()
 
 
-def _check_consent(principal: AuthenticatedPrincipal) -> None:
-    consent_session = SessionLocal()
-    try:
-        require_consent(consent_session, principal.subject_id)
-    finally:
-        consent_session.close()
-
-
 def _stream_idempotency(principal: AuthenticatedPrincipal, payload: ChatRequest, idempotency_key: str | None):
     cached = request_controls.begin_idempotency(principal.subject_id, idempotency_key, payload)
     if cached:
@@ -202,8 +189,7 @@ def _stream_idempotency(principal: AuthenticatedPrincipal, payload: ChatRequest,
 
 
 def _stream_prelude(principal: AuthenticatedPrincipal, payload: ChatRequest, idempotency_key: str | None):
-    """Blocking checks (database, Redis) kept off the event loop."""
-    _check_consent(principal)
+    """Blocking checks (Redis) kept off the event loop."""
     request_controls.check_rate_limit(principal.subject_id)
     request_controls.check_token_budget(principal.subject_id)
     return _stream_idempotency(principal, payload, idempotency_key)

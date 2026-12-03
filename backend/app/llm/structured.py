@@ -243,11 +243,22 @@ def _parse_recommendations(raw: Any) -> list[RecommendationCandidate]:
 def _parse_strings(raw: Any) -> list[str]:
     if not raw:
         return []
-    if isinstance(raw, str):
-        return [raw.strip()] if raw.strip() else []
+    if isinstance(raw, (str, dict)):
+        raw = [raw]
     if not isinstance(raw, list):
         return []
-    return [str(item).strip() for item in raw if str(item).strip()]
+    out: list[str] = []
+    for item in raw:
+        if isinstance(item, str):
+            text = item.strip()
+        elif isinstance(item, dict):
+            # Keep a flag object as JSON. str(dict) is Python syntax and is not valid JSON.
+            text = json.dumps(item, ensure_ascii=False)
+        else:
+            text = str(item).strip()
+        if text:
+            out.append(text)
+    return out
 
 
 def _parse_optional_text(raw: Any) -> str | None:
