@@ -43,8 +43,8 @@ class PromptBuilder:
                 evidence_block = f"ANSWER EVIDENCE JSON:\n{compact_json(evidence.payload())}\n"
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                f"{_answer_preamble(user_message)}"
-                "VERIFIED PATIENT EVIDENCE is the only source of this member's measurements and scores; add no other value. "
+                f"{_answer_preamble(user_message, context)}"
+                "VERIFIED PATIENT EVIDENCE is the only source of this member's measurements and scores, and it is for reasoning. A listed measurement does not have to appear in the answer. Add no value that is not listed. "
                 "Answer the task's response type only. "
                 "Each entry under missing has a status. NOT_PRESENT means the report was checked and does not include it: say so only if the "
                 "question needs it, and do not ask for an upload. NOT_RETRIEVED means it was not looked up for this answer, so never say the report "
@@ -82,7 +82,7 @@ class PromptBuilder:
             trace("ANSWER EVIDENCE", **{k: v for k, v in evidence.trace.items() if not isinstance(v, list)})
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                f"{_answer_preamble(user_message)}"
+                f"{_answer_preamble(user_message, context)}"
                 "ANSWER EVIDENCE was selected from the member's full record for this question. Facts that are not "
                 "listed were left out on purpose: do not mention, guess or ask about them.\n"
                 "SOURCE BOUNDARIES: each fact carries its source. Measured blood results are the only lab values. "
@@ -114,7 +114,7 @@ class PromptBuilder:
             # follow-up turns share a long prefix that providers can cache (plan 6, lever 3).
             user = (
                 "Mode: PERSONAL_HEALTH\n"
-                f"{_answer_preamble(user_message)}"
+                f"{_answer_preamble(user_message, context)}"
                 "DISPLAY_ENTITIES were asked for; REASONING_CONTEXT is background, used only when it changes the answer.\n"
                 f"Data source: {context.data_source}\n"
                 + _fact_kind_blocks(context)
@@ -161,9 +161,8 @@ class PromptBuilder:
                 + (
                     "VERIFIED RELEVANT PERSONAL CONTEXT (optional; not the main answer):\n"
                     f"{compact_json(personal_context)}\n"
-                    "Teach the concept first in everyday words. If these facts help, add one or two plain sentences "
-                    "about how they relate. Do not add a heading, do not repeat numbers that cards will show, "
-                    "and do not say a habit or score caused a result.\n"
+                    "Teach the concept first in everyday words. If these facts help, mention them inside the explanation. "
+                    "Do not open a separate results section, and do not say a habit or score caused a result.\n"
                     + (
                         "VISIBLE RESULT CARDS will show exact values for: "
                         + ", ".join(
@@ -697,18 +696,27 @@ def _lifestyle_notes(context: HealthContext | None) -> list[str]:
 _PROCESS_QUESTION = re.compile(r"\b(how does that|how do they|inside (?:my |the )?body|in the body)\b", re.I)
 
 
-def _answer_preamble(message: str) -> str:
+def _answer_preamble(message: str, context: HealthContext | None = None) -> str:
+    goal = ((getattr(context, "task_contract", None) or {}).get("goal") or "") if context is not None else ""
     if _PROCESS_QUESTION.search(message or ""):
-        return (
-            "Write the entire answer in English. Explain the body process in this question. "
+        opening = (
+            "Explain the body process in this question. "
             "Do not restate a score, classification, report date, or disclaimer unless they asked for it. "
-            "In the same JSON, put 2 to 4 follow_up_questions the user would ask about this process, unless the turn is urgent or closing.\n"
         )
+    elif goal == "lookup":
+        opening = "They asked for a result. State that value, score or classification and its category first. Keep that number exact. "
+    elif goal == "advise":
+        opening = "They asked for guidance. Open with the relevant advice. Use personal results only where they change that advice. "
+    elif goal == "compare":
+        opening = "They asked for a comparison. Open with the relationship or difference. "
+    elif goal == "synthesize":
+        opening = "They asked about the overall picture. Open with the meaningful synthesis, not a recitation of every result. "
+    else:
+        opening = "Open with the answer to the question. Include a number only when it answers the question or materially improves the explanation. "
     return (
-        "Write the entire answer in English. Keep every verified number exact. Use the display name supplied in the evidence, without adding a technical name in brackets. "
-        "If they asked for a value, score or classification, state that result and its category first. "
-        "If they asked what something means, explain it in everyday words and then connect their result. "
-        "In the same JSON, put 2 to 4 follow_up_questions the user would ask next, unless the turn is urgent or closing.\n"
+        "Write the entire answer in English. Use the display name supplied in the evidence, without adding a technical name in brackets. "
+        + opening
+        + "In the same JSON, put 2 to 4 follow_up_questions the user would ask next, unless the turn is urgent or closing.\n"
     )
 
 

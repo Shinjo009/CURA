@@ -369,8 +369,18 @@ def assemble_evidence(plan: QueryPlan, context: HealthContext) -> EvidencePackag
     metabolic_question = bool(re.search(r"\bmetabolic age\b", message or "", re.I)) or _key(getattr(plan, "topic", None)) == "metabolic_age"
     # A whole-body food question ("how can I eat better for my body?") reads every food-relevant result and
     # risk; the narrower food theme is for questions about one habit.
-    lifestyle_theme = None if is_nutrition_overview(message) else _personal_lifestyle_theme(message)
-    if lifestyle_theme and not metabolic_question:
+    lifestyle_theme = _personal_lifestyle_theme(message)
+    if is_nutrition_overview(message) and not metabolic_question:
+        # Food-linked results, plus anything outside its range, plus markers the relationship map already ties to those.
+        # A normal unrelated result stays available for validation on the member record but is not dumped into the prompt.
+        focus, _risks = _LIFESTYLE_FOCUS["food"]
+        focused = [
+            item for item in context.markers or []
+            if _key(getattr(item, "key", None)) in focus or _outside(item)
+        ]
+        measurements = [_measurement(item) for item in _with_related(message, focused, context.markers)][:16]
+        lifestyle_theme = None
+    elif lifestyle_theme and not metabolic_question:
         markers, risks_kept = _LIFESTYLE_FOCUS[lifestyle_theme]
         measurements = [_measurement(item) for item in context.markers or [] if _key(getattr(item, "key", None)) in markers][:8]
     elif metabolic_question and re.search(r"\b(blood|result|habit|why|related|review|diet|exercise|hba1c|health)\b", message or "", re.I):

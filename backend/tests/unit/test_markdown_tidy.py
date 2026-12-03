@@ -53,8 +53,8 @@ def test_friendly_text_fixes_dates_ranges_units_and_names():
 def test_empty_headings_and_narrow_headings_are_removed():
     from app.pipeline.markdown_tidy import drop_empty_headings, strip_headings
 
-    text = "## Plan\n\n- a\n\n## When to Consult a Doctor\n"
-    assert drop_empty_headings(text) == "## Plan\n\n- a"
+    text = "## Plan\n\n- a\n\n## What this means\n\nLDL carries cholesterol in the blood.\n\n## When to Consult a Doctor\n"
+    assert drop_empty_headings(text) == "## Plan\n\n- a\n\n## What this means\n\nLDL carries cholesterol in the blood."
     assert strip_headings("## Overall Health Summary\n\n- a\n\n## Important Findings\n\n- b") == "- a\n\n- b"
 
 

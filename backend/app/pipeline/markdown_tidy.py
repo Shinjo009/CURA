@@ -152,13 +152,13 @@ def friendly_text(text: str) -> str:
 
 
 def drop_empty_headings(text: str) -> str:
-    """A heading with no bullet under it is removed."""
+    """A heading with nothing under it is removed. A heading followed by a paragraph stays."""
     lines = text.split("\n")
     out: list[str] = []
     for i, line in enumerate(lines):
         if line.startswith("## "):
             follow = next((x for x in lines[i + 1:] if x.strip()), "")
-            if not follow.startswith("- "):
+            if not follow or follow.startswith("## "):
                 continue
         out.append(line)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip()

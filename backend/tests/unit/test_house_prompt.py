@@ -163,7 +163,10 @@ def test_broad_nutrition_sends_food_results_risks_and_habits_together():
         intent=plan.intent,
         answer_depth=AnswerDepth.focused,
         knowledge_scope=KnowledgeScope.personal,
-        markers=[BloodMarker(id="1", key="vitamin_d", name="Vitamin D", value=12.0, unit="ng/mL", flag=MarkerFlag.low, reference_low=30, reference_high=100)],
+        markers=[
+            BloodMarker(id="1", key="vitamin_d", name="Vitamin D", value=12.0, unit="ng/mL", flag=MarkerFlag.low, reference_low=30, reference_high=100),
+            BloodMarker(id="2", key="iron", name="Iron", value=100.0, unit="ug/dL", flag=MarkerFlag.normal, reference_low=50, reference_high=170),
+        ],
         bio_ai_risks=[
             BioAIRisk(code="cardiac_health", name="Cardiac Health", score=40, status="Increased"),
             BioAIRisk(code="thyroid_health", name="Thyroid Health", score=10, status="Healthy"),
