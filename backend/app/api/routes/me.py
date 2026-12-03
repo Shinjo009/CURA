@@ -26,7 +26,7 @@ def me(
     return build_me_response(principal, registry, language=language, db=db)
 
 
-@router.get("/me/overview", response_model=HealthOverview)
+@router.get("/me/biomarkers-overview", response_model=HealthOverview)
 def health_overview(
     principal: AuthenticatedPrincipal = Depends(get_principal),
     registry: ProviderRegistry = Depends(get_registry),

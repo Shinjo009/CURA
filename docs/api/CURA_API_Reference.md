@@ -91,7 +91,7 @@ Another member's id returns not found. There is no pagination.
 Auth required. No medical-model call.
 
 - `GET /api/me` — profile, capabilities, starters. Optional query `language`. Reads SuperShyft profile, blood, Bio-AI, lifestyle, and whether CURA goal rows exist. Home uses this.
-- `GET /api/me/overview` — latest markers with history for the marker sheet. Built from the personal snapshot service, not MemberSnapshot.
+- `GET /api/me/biomarkers-overview` — latest markers with history for the marker sheet. Built from the personal snapshot service, not MemberSnapshot.
 - `GET /api/me/health-overview` — unified category list. Can call wording generation when the snapshot flag is off. The current Explore screen does not call it. It remains the data fallback.
 - `GET /api/me/health-overview/{category_id}` — one category, or 404 `That health category has no results.` The current Explore screen does not call it.
 

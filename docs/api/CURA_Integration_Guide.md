@@ -16,7 +16,7 @@ Never send `user_id` in the chat body. It is ignored.
 
 1. `GET /api/me` for the name, capabilities, and starters.
 2. `GET /api/conversations` for the sidebar.
-3. `GET /api/me/overview` when the marker sheet opens.
+3. `GET /api/me/biomarkers-overview` when the marker sheet opens.
 4. `GET /api/conversations/{id}` when a past thread opens.
 
 ## 3. Chat

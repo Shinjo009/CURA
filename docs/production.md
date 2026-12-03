@@ -183,7 +183,7 @@ Product routes are under `/api`. Older chat aliases remain.
 | POST | `/api/conversations/{id}/rewind` | Edit a sent message |
 | POST | `/api/feedback` | Answer rating |
 | GET | `/api/me` | Home profile and capabilities |
-| GET | `/api/me/overview` | Marker sheet |
+| GET | `/api/me/biomarkers-overview` | Marker sheet |
 | GET | `/api/me/health-overview` | Fallback when the snapshot view is absent |
 | GET | `/api/me/health-overview/{category_id}` | Same fallback, one category |
 | GET | `/api/health-explanation/view` | Explore My Health |

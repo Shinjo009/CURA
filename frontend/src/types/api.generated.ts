@@ -325,7 +325,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/me/overview": {
+    "/api/me/biomarkers-overview": {
         parameters: {
             query?: never;
             header?: never;

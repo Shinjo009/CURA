@@ -6637,7 +6637,7 @@
         "summary": "Unified Health Category"
       }
     },
-    "/api/me/overview": {
+    "/api/me/biomarkers-overview": {
       "get": {
         "description": "Latest values with history, active insights, scores and reports for the home dashboard.",
         "operationId": "health_overview_api_me_overview_get",

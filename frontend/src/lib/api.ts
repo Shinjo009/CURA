@@ -82,7 +82,7 @@ export async function getCurrentUser(): Promise<MeResponse> {
 }
 
 export async function getOverview(): Promise<HealthOverview> {
-  const res = await fetch(`${API}/api/me/overview`, { headers: authHeaders() });
+  const res = await fetch(`${API}/api/me/biomarkers-overview`, { headers: authHeaders() });
   if (!res.ok) throw new Error("Your health overview isn't available right now.");
   return (await res.json()) as HealthOverview;
 }

@@ -1,4 +1,4 @@
-"""GET /api/me/overview: latest values with dated history for the home dashboard."""
+"""GET /api/me/biomarkers-overview: latest values with dated history for the marker sheet."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ client = TestClient(app)
 
 
 def test_overview_endpoint_returns_latest_values_with_history_and_no_ids():
-    res = client.get("/api/me/overview", headers={"X-Cura-User-Id": "demo-user-001"})
+    res = client.get("/api/me/biomarkers-overview", headers={"X-Cura-User-Id": "demo-user-001"})
     assert res.status_code == 200
     body = res.json()
     markers = {item["key"]: item for item in body["markers"]}
@@ -38,8 +38,8 @@ def test_overview_endpoint_returns_latest_values_with_history_and_no_ids():
 
 
 def test_overview_is_owner_scoped():
-    other = client.get("/api/me/overview", headers={"X-Cura-User-Id": "demo-user-002"}).json()
-    mine = client.get("/api/me/overview", headers={"X-Cura-User-Id": "demo-user-001"}).json()
+    other = client.get("/api/me/biomarkers-overview", headers={"X-Cura-User-Id": "demo-user-002"}).json()
+    mine = client.get("/api/me/biomarkers-overview", headers={"X-Cura-User-Id": "demo-user-001"}).json()
     assert other["markers"] != mine["markers"]
 
 
