@@ -217,7 +217,7 @@ export function ExploreJourney({
   findingId: string | null;
   onPlace: (place: Place, categoryId?: string | null, findingId?: string | null) => void;
   onAsk: (text: string, contextRef: ContextRef) => void;
-  categoryChat?: { messages: ChatMessage[]; loading: boolean; error: string | null };
+  categoryChat?: { messages: ChatMessage[]; loading: boolean; error: string | null; processingSteps?: import("../../lib/processingMessages").ProcessingEvent[] };
   onCategoryAsk?: (text: string) => void;
 }) {
   const [openFinding, setOpenFinding] = useState<string | null>(null);
@@ -402,6 +402,7 @@ export function ExploreJourney({
           <div className="category-chat">
             <MessageList
               messages={categoryChat.messages}
+              processingEvents={categoryChat.loading ? categoryChat.processingSteps || [] : []}
               onFollowUp={askHere}
               onAskContext={(text) => askHere(text)}
               onFeedback={() => undefined}

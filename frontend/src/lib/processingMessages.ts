@@ -53,6 +53,8 @@ export type ProcessingEvent = {
   family?: RequestFamily;
   follow_up?: boolean;
   elapsed_ms?: number | null;
+  /** Verified display name for this turn, when the client already knows it. */
+  topic?: string | null;
 };
 
 const UI_STAGE: Record<string, CuraProcessingUiStage> = {
@@ -173,11 +175,58 @@ function familyFallback(family: RequestFamily | undefined, followUp: boolean | u
   }
 }
 
+const AREA_NAME: Record<string, string> = {
+  heart_circulation: "heart health",
+  immunity_inflammation: "immune health",
+  liver_health: "liver health",
+  kidney_urinary: "kidney health",
+  blood_iron: "blood results",
+  vitamins_nutrition: "nutrition",
+  blood_sugar_metabolism: "metabolic health",
+  thyroid_health: "thyroid health",
+  hormonal_health: "hormonal health",
+};
+
+type TopicSource = {
+  type?: string | null;
+  category_id?: string | null;
+  marker_code?: string | null;
+  risk_code?: string | null;
+  document_id?: string | null;
+} | null | undefined;
+
+export function processingTopic(context: TopicSource, text?: string): string | undefined {
+  if (context?.type === "uploaded_document" || context?.document_id) return undefined;
+  const area = context?.category_id ? AREA_NAME[context.category_id] : undefined;
+  if (area) return area;
+  const named = (context?.marker_code || context?.risk_code || "").replace(/[_-]+/g, " ").trim();
+  if (named) return named;
+  if (/\b(eat|eaten|diet|nutrition|food|foods)\b/i.test(text || "")) return "eating habits";
+  if (/^\s*(what is|what are|how does|how do)\b/i.test(text || "")) return undefined;
+  return undefined;
+}
+
+function withTopic(event: ProcessingEvent, sentence: string): string {
+  const name = (event.topic || "").trim();
+  if (!name) return sentence;
+  if (event.follow_up) return sentence;
+  if (event.stage === "PLANNING") return `Understanding your ${name}.`;
+  if (event.stage === "REASONING") return `Putting your ${name} into perspective.`;
+  if (event.stage === "COMPOSING_RESPONSE") return `Preparing guidance for your ${name}.`;
+  if (event.stage === "FETCHING_BLOOD_DATA") return `Taking a closer look at your ${name}.`;
+  if (event.stage === "FETCHING_BIOAI_DATA") return `Understanding your ${name} assessment.`;
+  if (event.stage === "PERSONALIZING" && name === "eating habits") return "Connecting nutrition with your health findings.";
+  return sentence;
+}
+
 export function processingCopy(event: ProcessingEvent): string {
   const keyed = COPY[event.message_key];
-  if (keyed) return t(`progress.${event.message_key}`, keyed);
-  const fallback = familyFallback(event.family, event.follow_up);
-  return fallback[event.stage] || fallback[event.message_key] || t("progress.working", "Working on your answer…");
+  const sentence = keyed
+    ? t(`progress.${event.message_key}`, keyed)
+    : familyFallback(event.family, event.follow_up)[event.stage]
+      || familyFallback(event.family, event.follow_up)[event.message_key]
+      || t("progress.working", "Working on your answer…");
+  return withTopic(event, sentence);
 }
 
 export function uiStageFor(stage: string): CuraProcessingUiStage {

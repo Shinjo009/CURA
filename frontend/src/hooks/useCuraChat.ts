@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { rewindConversation, streamChat, createConversation, getConversation } from "../lib/api";
 import type { ConversationDetail } from "../lib/api";
-import type { ProcessingEvent } from "../lib/processingMessages";
+import { processingTopic, type ProcessingEvent } from "../lib/processingMessages";
 import type { SemanticResponse } from "../types/semantic";
 import type { ChatMeta, ContextRef, EvidenceItem, ExperienceBlock, FollowUp, PresentedFinding, Recommendation, StructuredResponse, TestingOption, TurnExperience, UserProvenance } from "../types/chat";
 
@@ -71,7 +71,8 @@ export function useCuraChat() {
     setLoading(true);
     setError(null);
     setFailed(null);
-    const initial: ProcessingEvent = { stage: "PLANNING", message_key: "planning", family: "personal" };
+    const topic = processingTopic(contextRef, text);
+    const initial: ProcessingEvent = { stage: "PLANNING", message_key: "planning", family: "personal", topic };
     setProcessing(initial);
     setProcessingSteps([initial]);
     setMessages((m) => [...m, { role: "user", content: text, documentIds, contextRef }]);
@@ -131,7 +132,7 @@ export function useCuraChat() {
         },
         (event) => {
           if (event.stage === "COMPLETE") return;
-          flush(event);
+          flush({ ...event, topic: event.topic || topic });
         },
         (preview) => {
           setMessages((current) => {

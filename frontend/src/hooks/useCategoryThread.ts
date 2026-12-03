@@ -1,11 +1,18 @@
 import { useState } from "react";
 import { streamChat } from "../lib/api";
+import { processingTopic, type ProcessingEvent } from "../lib/processingMessages";
 import type { ChatMessage } from "./useCuraChat";
 import type { ContextRef } from "../types/chat";
 
-type Thread = { id: string | null; messages: ChatMessage[]; loading: boolean; error: string | null };
+type Thread = {
+  id: string | null;
+  messages: ChatMessage[];
+  loading: boolean;
+  error: string | null;
+  processingSteps: ProcessingEvent[];
+};
 
-const empty: Thread = { id: null, messages: [], loading: false, error: null };
+const empty: Thread = { id: null, messages: [], loading: false, error: null, processingSteps: [] };
 
 function storedId(categoryId: string): string | null {
   return window.sessionStorage.getItem(`cura_category_conversation:${categoryId}`);
@@ -22,9 +29,17 @@ export function useCategoryThread() {
 
   async function ask(categoryId: string, text: string, contextRef?: ContextRef) {
     const current = threads[categoryId] || { ...empty, id: storedId(categoryId) };
+    const topic = processingTopic(contextRef, text);
+    const initial: ProcessingEvent = { stage: "PLANNING", message_key: "planning", family: "personal", topic };
     setThreads((all) => ({
       ...all,
-      [categoryId]: { ...current, loading: true, error: null, messages: [...current.messages, { role: "user", content: text }, { role: "assistant", content: "" }] },
+      [categoryId]: {
+        ...current,
+        loading: true,
+        error: null,
+        processingSteps: [initial],
+        messages: [...current.messages, { role: "user", content: text }, { role: "assistant", content: "" }],
+      },
     }));
     try {
       let answer = "";
@@ -36,7 +51,14 @@ export function useCategoryThread() {
           const messages = thread.messages.slice();
           const last = messages.length - 1;
           if (last >= 0) messages[last] = { ...messages[last], content: answer };
-          return { ...all, [categoryId]: { ...thread, messages } };
+          return { ...all, [categoryId]: { ...thread, messages, processingSteps: answer ? [] : thread.processingSteps } };
+        });
+      }, (event) => {
+        if (event.stage === "COMPLETE") return;
+        setThreads((all) => {
+          const thread = all[categoryId];
+          if (!thread || !thread.loading) return all;
+          return { ...all, [categoryId]: { ...thread, processingSteps: [...thread.processingSteps, { ...event, topic: event.topic || topic }] } };
         });
       });
       if (response.conversation_id) window.sessionStorage.setItem(`cura_category_conversation:${categoryId}`, response.conversation_id);
@@ -60,12 +82,12 @@ export function useCategoryThread() {
             semantic: response.semantic || null,
           };
         }
-        return { ...all, [categoryId]: { id: response.conversation_id, messages, loading: false, error: null } };
+        return { ...all, [categoryId]: { id: response.conversation_id, messages, loading: false, error: null, processingSteps: [] } };
       });
     } catch (error) {
       setThreads((all) => ({
         ...all,
-        [categoryId]: { ...(all[categoryId] || current), loading: false, error: error instanceof Error ? error.message : "The answer could not be loaded." },
+        [categoryId]: { ...(all[categoryId] || current), loading: false, processingSteps: [], error: error instanceof Error ? error.message : "The answer could not be loaded." },
       }));
     }
   }

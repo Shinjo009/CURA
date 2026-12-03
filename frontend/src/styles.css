@@ -505,13 +505,20 @@ body { margin: 0; background: var(--bg); color: var(--text); }
   color: var(--text-muted);
   font-size: 14px;
 }
-.cura-processing p { margin: 0; }
+.cura-processing p { margin: 0; color: var(--text); animation: cura-line-in 0.28s ease; }
 .cura-processing-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--accent);
   animation: cura-pulse 1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cura-processing p, .cura-processing-dot { animation: none; }
+}
+@keyframes cura-line-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
 }
 .progress-stepper { max-width: 880px; margin: 8px 0 0; display: grid; gap: 4px; }
 .progress-stepper .cura-processing { margin: 0; }
