@@ -268,6 +268,8 @@ def build_task_contract(message: str | None) -> TaskContract:
     elif _bio_score_question(text):
         ops.append(ReasoningOperation.explain)
         sources.append("bio_ai")
+        if re.search(r"\b(?:mean|means|explain|understand|tell me about)\b", text, re.I):
+            sources.extend(["blood_report", "questionnaire"])
         response = "PERSONAL_RISK_EXPLANATION"
     elif (
         _names_own_marker(text)

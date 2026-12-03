@@ -280,8 +280,7 @@ def _select_measurements(kind: str, message: str, markers: list, *, broad: bool 
         chosen = [item for item in chosen if _outside(item)]
     elif kind == "PERSONAL_RISK_EXPLANATION" and not broad:
         related = _assessment_related_markers(text)
-        asks_labs = bool(re.search(r"\b(why|cause|factor|factors|blood|lab|labs|marker|markers|related)\b", text))
-        if related and asks_labs:
+        if related:
             chosen = [item for item in chosen if _key(getattr(item, "key", None)) in related or _key(getattr(item, "name", None)) in related]
         else:
             chosen = []

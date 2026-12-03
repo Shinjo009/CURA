@@ -54,7 +54,7 @@ def test_score_questions_stay_on_the_predicted_assessment():
     pressure = build_task_contract("What does my high blood pressure score mean?")
     cholesterol = build_task_contract("What does my cholesterol imbalance score mean?")
     assert pressure.response_type == "PERSONAL_RISK_EXPLANATION"
-    assert "bio_ai" in pressure.required_sources
+    assert {"bio_ai", "blood_report", "questionnaire"} <= set(pressure.required_sources)
     assert cholesterol.response_type == "PERSONAL_RISK_EXPLANATION"
     assert extract_topics("What does my cholesterol imbalance score mean?")[1] == "dyslipidemia"
     assert extract_topics("What does my high blood pressure score mean?")[1] == "hypertension"

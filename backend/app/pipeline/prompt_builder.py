@@ -761,9 +761,15 @@ def _bio_ai_opening(message: str, context: HealthContext | None = None) -> str:
     verified = _verified_score_line(message, context) if asked_for_score else ""
     return (
         "BIO-AI CONTEXT: This question is about the assessment in the evidence. Use its display name. "
-        + (verified or "If they asked for the score, state the score and classification in the first sentence. ")
-        + "If they asked what it means, explain the idea and then their result. "
-        "A measured result and the score can relate to the same area. Do not say a measurement is why the model produced the score unless a confirmed contributor is supplied. "
+        + (verified or "If they only asked for the score, state the score and classification and stop. ")
+        + "If they asked what it means, explain what the assessment represents, then their score and classification. "
+        "Use related measurements and recorded habits to show whether that area looks favourable or needs attention. "
+        "Say why a related result matters. An in-range result is supportive. An out-of-range result still matters when the classification is Healthy. "
+        "Do not invent a missing result or call it normal. Do not say a result or habit caused the score unless a confirmed contributor is supplied. "
+        "Do not describe alcohol as protective. "
+        "Healthy means maintain what already helps. Increased means name the concern and the habits that still help. "
+        "High or Very High means explain the concern calmly and mention professional review when it is warranted. "
+        "Follow-up questions stay with this assessment. For a Healthy classification, do not steer toward symptoms or treatment. "
         "On a follow-up, stay with this assessment. "
     )
 
