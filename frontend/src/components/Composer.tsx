@@ -1,7 +1,6 @@
 import { FormEvent, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
-import { transcribeVoice } from "../lib/api";
 import { useDocumentUpload, type DocumentUploader, type UploadChip } from "../hooks/useDocumentUpload";
-import { useAudioLevels } from "../hooks/useAudioLevels";
+import { useSpeechInput } from "../hooks/useSpeechInput";
 import { t } from "../i18n";
 
 type Props = {
@@ -40,23 +39,16 @@ export function Composer({
   useEffect(() => {
     if (restoreText) setValue((current) => (current.trim() ? current : restoreText));
   }, [restoreText]);
-  const [recording, setRecording] = useState(false);
-  const [transcribing, setTranscribing] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
-  const levels = useAudioLevels(liveStream);
+  const spokenRef = useRef("");
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const mediaRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-  const timerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) window.clearInterval(timerRef.current);
-      mediaRef.current?.stream?.getTracks().forEach((t) => t.stop());
-    };
-  }, []);
+  const speech = useSpeechInput({
+    onInterim: (text) => setValue(`${spokenRef.current} ${text}`.trim()),
+    onFinal: (text) => {
+      spokenRef.current = `${spokenRef.current} ${text}`.trim();
+      setValue(spokenRef.current);
+    },
+  });
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -87,90 +79,14 @@ export function Composer({
     void uploader.upload(file);
   }
 
-  function pickMimeType(): string {
-    const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
-    for (const type of candidates) {
-      try {
-        if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(type)) return type;
-      } catch {
-        /* ignore */
-      }
-    }
-    return "";
-  }
-
-  async function startRecording() {
+  function toggleVoice() {
     setVoiceError(null);
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setVoiceError("Voice input isn't available in this browser. You can continue by typing your message.");
+    if (speech.listening) {
+      speech.stop();
       return;
     }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = pickMimeType();
-      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-      chunksRef.current = [];
-      recorder.ondataavailable = (ev) => {
-        if (ev.data.size) chunksRef.current.push(ev.data);
-      };
-      recorder.onstop = async () => {
-        setLiveStream(null);
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || mimeType || "audio/webm" });
-        if (!blob.size) {
-          setVoiceError("I couldn't clearly transcribe that. Please try again or type your message.");
-          return;
-        }
-        setTranscribing(true);
-        try {
-          const result = await transcribeVoice(blob);
-          const text = (result.transcript || result.text || "").trim();
-          if (!text) {
-            setVoiceError("I couldn't clearly transcribe that. Please try again or type your message.");
-            return;
-          }
-          setValue(text);
-        } catch (err) {
-          setVoiceError(
-            err instanceof Error && /microphone|permission/i.test(err.message)
-              ? err.message
-              : "I couldn't clearly transcribe that. Please try again or type your message."
-          );
-        } finally {
-          setTranscribing(false);
-        }
-      };
-      mediaRef.current = recorder;
-      setLiveStream(stream);
-      recorder.start(250);
-      setRecording(true);
-      setElapsed(0);
-      timerRef.current = window.setInterval(() => {
-        setElapsed((s) => {
-          if (s + 1 >= 60) {
-            window.setTimeout(() => mediaRef.current?.stop(), 0);
-            return 60;
-          }
-          return s + 1;
-        });
-      }, 1000);
-    } catch (err) {
-      const name = err instanceof DOMException ? err.name : "";
-      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
-        setVoiceError("I couldn't access your microphone. Check your browser permission and try again.");
-      } else {
-        setVoiceError("Voice input isn't available in this browser. You can continue by typing your message.");
-      }
-    }
-  }
-
-  function stopRecording() {
-    if (timerRef.current) {
-      window.clearInterval(timerRef.current);
-      timerRef.current = null;
-    }
-    setRecording(false);
-    mediaRef.current?.stop();
+    spokenRef.current = value.trim();
+    void speech.start();
   }
 
   return (
@@ -185,7 +101,7 @@ export function Composer({
       <button
         type="button"
         className="attach"
-        disabled={disabled || transcribing}
+        disabled={disabled}
         onClick={() => fileRef.current?.click()}
         aria-label={t("ui.Composer.attach_pdf", "Attach PDF")}
       >
@@ -198,39 +114,30 @@ export function Composer({
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder={
-          transcribing
-            ? t("composer.transcribing", "Turning your voice into text…")
-            : recording
+          speech.listening
             ? t("composer.listening", "Listening…")
             : placeholder || t("composer.placeholder", "What's on your mind today?")
         }
-        disabled={disabled || transcribing}
+        disabled={disabled}
       />
-      {recording && levels.length > 0 ? (
-        <span className="waveform" aria-hidden="true" data-testid="waveform">
-          {levels.map((level, index) => (
-            <span key={index} style={{ height: `${Math.max(12, level * 100)}%` }} />
-          ))}
-        </span>
-      ) : null}
-      {recording ? (
+      {speech.listening ? (
         <span className="visually-hidden" role="status">
-          Recording. Press Stop when you're done.
+          Listening. Press Stop when you're done, then Send.
         </span>
       ) : null}
-      {voiceEnabled || recording ? (
+      {voiceEnabled ? (
       <button
         type="button"
-        className={recording ? "mic recording" : "mic"}
-        disabled={disabled || transcribing}
-        onClick={recording ? stopRecording : startRecording}
-        aria-label={recording ? "Stop recording" : "Start voice input"}
-        data-voice-engine="record-transcribe"
+        className={speech.listening ? "mic recording" : "mic"}
+        disabled={disabled}
+        onClick={toggleVoice}
+        aria-label={speech.listening ? "Stop voice input" : "Start voice input"}
+        data-voice-engine="on-device"
       >
-        {recording ? `Stop ${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}` : transcribing ? "…" : "🎙"}
+        {speech.listening ? "Stop" : "🎙"}
       </button>
       ) : null}
-      <button type="submit" disabled={disabled || transcribing}>
+      <button type="submit" disabled={disabled}>
         Send
       </button>
       {chip && (
@@ -254,7 +161,7 @@ export function Composer({
           </button>
         </div>
       )}
-      {voiceError && <p className="error voice-error">{voiceError}</p>}
+      {(voiceError || speech.error) && <p className="error voice-error">{voiceError || speech.error}</p>}
     </form>
   );
 }

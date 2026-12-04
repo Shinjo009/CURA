@@ -495,7 +495,9 @@ body { margin: 0; background: var(--bg); color: var(--text); }
   justify-content: center;
   flex-shrink: 0;
 }
-.mic.recording { background: var(--recording-bg); border-color: var(--recording-border); }
+.mic.recording { background: var(--recording-bg); border-color: var(--recording-border); animation: cura-mic-pulse 1.4s ease-in-out infinite; }
+@keyframes cura-mic-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .mic.recording { animation: none; } }
 .cura-processing {
   display: flex;
   align-items: center;

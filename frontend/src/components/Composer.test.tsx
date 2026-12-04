@@ -2,41 +2,42 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Composer } from "./Composer";
 
-const transcribeVoice = vi.fn();
-
 vi.mock("../lib/api", () => ({
-  transcribeVoice: (...args: unknown[]) => transcribeVoice(...args),
+  transcribeVoice: vi.fn(),
   getDocument: vi.fn(),
   uploadDocument: vi.fn(),
 }));
 
-function installRecorder() {
-  const tracks = [{ stop: vi.fn() }];
-  const stream = { getTracks: () => tracks };
-  class FakeRecorder {
-    mimeType = "audio/webm";
-    ondataavailable: ((ev: { data: Blob }) => void) | null = null;
-    onstop: (() => void) | null = null;
-    start = vi.fn();
-    stream = stream;
-    stop = vi.fn(() => {
-      this.ondataavailable?.({ data: new Blob(["abc"], { type: "audio/webm" }) });
-      void this.onstop?.();
+function installSpeech(finalText: string) {
+  class FakeRecognition {
+    lang = "";
+    interimResults = false;
+    continuous = false;
+    maxAlternatives = 1;
+    onstart: (() => void) | null = null;
+    onresult: ((event: { resultIndex: number; results: Array<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null = null;
+    onerror: ((event: { error: string }) => void) | null = null;
+    onend: (() => void) | null = null;
+    start = vi.fn(() => {
+      this.onstart?.();
+      this.onresult?.({
+        resultIndex: 0,
+        results: [
+          { isFinal: false, 0: { transcript: "What is " } },
+          { isFinal: true, 0: { transcript: finalText } },
+        ],
+      });
     });
+    stop = vi.fn(() => this.onend?.());
+    abort = vi.fn();
   }
-  (FakeRecorder as unknown as { isTypeSupported: (type: string) => boolean }).isTypeSupported = () => true;
-  vi.stubGlobal("MediaRecorder", FakeRecorder);
-  Object.defineProperty(navigator, "mediaDevices", {
-    configurable: true,
-    value: { getUserMedia: vi.fn().mockResolvedValue(stream) },
-  });
-  return { FakeRecorder };
+  vi.stubGlobal("SpeechRecognition", FakeRecognition);
+  return FakeRecognition;
 }
 
 describe("Composer voice input", () => {
   beforeEach(() => {
-    transcribeVoice.mockReset();
-    installRecorder();
+    installSpeech("मेरा कोलेस्ट्रॉल कितना है?");
   });
 
   afterEach(() => {
@@ -49,55 +50,52 @@ describe("Composer voice input", () => {
     expect(screen.getByLabelText("Start voice input")).toBeTruthy();
   });
 
-  it("records locally and inserts the Whisper transcript", async () => {
-    transcribeVoice.mockResolvedValue({ transcript: "मेरा कोलेस्ट्रॉल कितना है?", detected_language: "hi", confidence: 0.9 });
+  it("puts recognised text in the box and sends only when Send is pressed", async () => {
     const onSend = vi.fn();
     render(<Composer disabled={false} onSend={onSend} />);
     fireEvent.click(screen.getByLabelText("Start voice input"));
-    await waitFor(() => expect(screen.getByLabelText("Stop recording")).toBeTruthy());
-    fireEvent.click(screen.getByLabelText("Stop recording"));
     await waitFor(() =>
-      expect((screen.getByPlaceholderText("What's on your mind today?") as HTMLInputElement).value).toBe(
-        "मेरा कोलेस्ट्रॉल कितना है?"
-      )
+      expect((screen.getByLabelText("Message Cura") as HTMLInputElement).value).toContain("कोलेस्ट्रॉल")
     );
-    expect(transcribeVoice).toHaveBeenCalled();
-    fireEvent.submit(screen.getByPlaceholderText("What's on your mind today?").closest("form") as HTMLFormElement);
+    expect(onSend).not.toHaveBeenCalled();
+    fireEvent.submit(screen.getByLabelText("Message Cura").closest("form") as HTMLFormElement);
     expect(onSend).toHaveBeenCalledWith("मेरा कोलेस्ट्रॉल कितना है?", []);
   });
 
   it("explains permission denial", async () => {
-    Object.defineProperty(navigator, "mediaDevices", {
-      configurable: true,
-      value: {
-        getUserMedia: vi.fn().mockRejectedValue(Object.assign(new DOMException("denied", "NotAllowedError"))),
-      },
-    });
+    class Denied {
+      lang = "";
+      interimResults = false;
+      continuous = false;
+      maxAlternatives = 1;
+      onstart: (() => void) | null = null;
+      onresult: (() => void) | null = null;
+      onerror: ((event: { error: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      start = vi.fn(() => this.onerror?.({ error: "not-allowed" }));
+      stop = vi.fn();
+      abort = vi.fn();
+    }
+    vi.stubGlobal("SpeechRecognition", Denied);
     render(<Composer disabled={false} onSend={vi.fn()} />);
     fireEvent.click(screen.getByLabelText("Start voice input"));
-    await waitFor(() => expect(screen.getByText(/I couldn't access your microphone/i)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Microphone access is blocked/i)).toBeTruthy());
   });
 
   it("explains an unsupported browser", () => {
-    vi.stubGlobal("MediaRecorder", undefined);
-    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
+    vi.stubGlobal("SpeechRecognition", undefined);
+    vi.stubGlobal("webkitSpeechRecognition", undefined);
     render(<Composer disabled={false} onSend={vi.fn()} />);
     fireEvent.click(screen.getByLabelText("Start voice input"));
     expect(screen.getByText(/isn't available in this browser/i)).toBeTruthy();
   });
 
-  it("does not use Chrome SpeechRecognition network errors", async () => {
-    function SpeechRecognition() {
-      return { start: vi.fn(), stop: vi.fn() };
-    }
-    vi.stubGlobal("SpeechRecognition", SpeechRecognition);
-    transcribeVoice.mockResolvedValue({ transcript: "HDL vs LDL", detected_language: "en", confidence: 0.8 });
+  it("does not upload audio", async () => {
+    const { transcribeVoice } = await import("../lib/api");
     render(<Composer disabled={false} onSend={vi.fn()} />);
     fireEvent.click(screen.getByLabelText("Start voice input"));
-    await waitFor(() => expect(screen.getByLabelText("Stop recording")).toBeTruthy());
-    fireEvent.click(screen.getByLabelText("Stop recording"));
-    await waitFor(() => expect(transcribeVoice).toHaveBeenCalled());
-    expect(screen.queryByText(/lost its connection/i)).toBeNull();
+    await waitFor(() => expect(screen.getByLabelText("Stop voice input")).toBeTruthy());
+    expect(transcribeVoice).not.toHaveBeenCalled();
   });
 });
 

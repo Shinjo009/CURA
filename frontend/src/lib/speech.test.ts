@@ -20,7 +20,7 @@ describe("speech helpers", () => {
 
   it("classifies permission and recognition errors", () => {
     expect(voiceErrorMessage("permission_denied")).toMatch(/blocked/i);
-    expect(voiceErrorMessage("error", "network")).toMatch(/isn't available/i);
+    expect(voiceErrorMessage("error", "network")).toMatch(/keyboard/i);
   });
 
   it("extracts interim and final transcripts", () => {

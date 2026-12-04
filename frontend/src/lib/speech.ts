@@ -87,9 +87,61 @@ export function voiceErrorMessage(status: VoiceStatus, detail?: string): string 
     return "I couldn't hear a question. Please try again or type your message.";
   }
   if (detail === "network") {
-    return "The browser speech service isn't available. Use the mic to record, then stop so Cura can transcribe it, or type your question.";
+    return "On-device speech recognition isn't available right now. You can dictate with the phone keyboard or type your question.";
   }
   return "Voice input failed. You can continue by typing your message.";
+}
+
+export type NativeSpeechAvailability = {
+  onDevice: boolean;
+  languages: string[];
+};
+
+export type CuraNativeSpeech = {
+  available: () => Promise<NativeSpeechAvailability>;
+  start: (language: string) => Promise<void>;
+  stop: () => Promise<void>;
+  cancel: () => Promise<void>;
+};
+
+type NativeHandlers = {
+  onPartial: (text: string) => void;
+  onFinal: (text: string) => void;
+  onError: (code: string) => void;
+  onEnd: () => void;
+};
+
+const TRUSTED_ORIGINS = new Set(
+  (typeof window !== "undefined" ? [window.location.origin] : []).filter(Boolean),
+);
+
+export function nativeSpeechBridge(): CuraNativeSpeech | null {
+  if (typeof window === "undefined") return null;
+  const bridge = (window as Window & { CuraNativeSpeech?: CuraNativeSpeech }).CuraNativeSpeech;
+  if (!bridge || typeof bridge.available !== "function" || typeof bridge.start !== "function") return null;
+  return bridge;
+}
+
+export function bindNativeSpeechEvents(handlers: NativeHandlers): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  const onMessage = (event: MessageEvent) => {
+    if (event.source !== window.parent && event.source !== window) return;
+    if (!TRUSTED_ORIGINS.has(event.origin)) return;
+    const data = event.data;
+    if (!data || typeof data !== "object" || data.source !== "cura.nativeSpeech") return;
+    const text = typeof data.text === "string" ? data.text : "";
+    if (data.type === "partial") handlers.onPartial(text);
+    else if (data.type === "final") handlers.onFinal(text);
+    else if (data.type === "error") handlers.onError(typeof data.code === "string" ? data.code : "error");
+    else if (data.type === "end") handlers.onEnd();
+  };
+  window.addEventListener("message", onMessage);
+  const w = window as Window & { __curaSpeech?: NativeHandlers };
+  w.__curaSpeech = handlers;
+  return () => {
+    window.removeEventListener("message", onMessage);
+    if (w.__curaSpeech === handlers) delete w.__curaSpeech;
+  };
 }
 
 export function logVoiceEvent(event: string, extra?: Record<string, string | boolean | number | undefined>): void {
