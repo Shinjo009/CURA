@@ -182,14 +182,14 @@ _CUES: dict[ReasoningGoal, tuple[re.Pattern[str], ...]] = {
         _rx(r"\b(?:am i|is my|are my)\b.*\b(?:enough|okay|ok|fine|good|bad|healthy|normal|high|low)\b"),
     ),
     ReasoningGoal.action: (
-        _rx(r"\b(?:what (?:should|can|do) i do|what to do|how (?:can|do|should|to) (?:i )?(?:improve|lower|reduce|raise|increase|fix|manage|control|bring|get|boost|change)|improve|lower|reduce|raise|boost|fix|tips?|steps?|plan|recommend\w*|suggest\w*|advice|advise|work on|change|changes|what else|kaise|kya karu|kya karna)\b"),
+        _rx(r"\b(?:what (?:should|can|do) i do|what to do|how (?:can|do|should|to) (?:i )?(?:improve|lower|reduce|raise|increase|fix|manage|control|bring|get|boost|change)|what (?:tests?|investigations?|checks?) should|should i get (?:next|a test|tested|checked)|improve|lower|reduce|raise|boost|fix|tips?|steps?|plan|recommend\w*|suggest\w*|advice|advise|work on|change|changes|what else|kaise|kya karu|kya karna)\b"),
     ),
     ReasoningGoal.synthesize: (
         _rx(r"\b(?:pay attention to|stand(?:s)? out|reassuring|good news|(?:looks?|is|are) (?:fine|okay|ok|good) in my|anything (?:in|on|from) my|anything i should|what do my (?:reports|results) (?:say|show)|overall|overview|big picture|in general how|how am i doing|fit together|together|all my|everything|whole|complete|summar\w*|both|combined?)\b"),
     ),
     ReasoningGoal.explain: (
         _rx(r"\b(?:because of|due to|caused by|related to|linked to|connected (?:to|with)|is that why|is it from|has to do with)\b"),
-        _rx(r"\b(?:mean|means|meaning|explain|interpret\w*|understand|what does|what do|tell me about|how can both|both be true|makes? sense|matlab)\b"),
+        _rx(r"\b(?:mean|means|meaning|explain\w*|interpret\w*|understand|what does|what do|tell me about|how can both|both be true|makes? sense|matlab)\b"),
     ),
     ReasoningGoal.lookup: (
         _rx(r"\b(?:what(?:'s| is| was| are| were) my|show(?: me)? my|tell me my|my latest|value|level|reading|result|score|what did i (?:say|report|answer|write)|when was)\b"),

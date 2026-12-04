@@ -319,6 +319,25 @@ def _contains(text: str, *needles: str) -> bool:
     return any(n in text for n in needles)
 
 
+def _pure_value_lookup(text: str) -> bool:
+    """A stored value answers the turn only when that is the whole request.
+
+    A recognised goal other than retrieval keeps the question on the reasoning
+    path. Naming a result, with no other goal, is still a direct lookup.
+    """
+    from app.pipeline.semantic_plan import ReasoningGoal, _goals_in, infer_goals
+
+    primary, secondary = infer_goals(text or "")
+    if secondary:
+        return False
+    if primary == ReasoningGoal.lookup:
+        return True
+    found = _goals_in(text or "")
+    if primary == ReasoningGoal.document_lookup and ReasoningGoal.lookup in found:
+        return True
+    return not found
+
+
 def is_personal_utterance(message: str) -> bool:
     text = normalize_for_intent(message).lower()
     if _TELL_ME_ABOUT.search(text) and not _PERSONAL.search(text.replace("tell me about", " ")):
@@ -655,8 +674,10 @@ def classify_intent(
             r"\bhow (?:does|do)\b", text
         ):
             return IntentType.bio_ai_explanation, bio, _name(bio), AnswerDepth.focused
-        else:
+        elif _pure_value_lookup(text):
             return IntentType.bio_ai_score, bio, _name(bio), depth
+        else:
+            return IntentType.bio_ai_explanation, bio, _name(bio), AnswerDepth.focused
     if bio and not personal_turn:
         return IntentType.general_health_question, bio, _name(bio), depth
 
@@ -676,8 +697,10 @@ def classify_intent(
     if marker and is_personal_improvement_request(message):
         # Advice about the member's own result (a personal turn): interpret it, then personalize the steps.
         return IntentType.blood_marker_explanation, marker, _name(marker), AnswerDepth.focused
-    if marker:
+    if marker and _pure_value_lookup(text):
         return IntentType.latest_result, marker, _name(marker), AnswerDepth.simple
+    if marker:
+        return IntentType.blood_marker_explanation, marker, _name(marker), AnswerDepth.focused
 
     if personal_turn and _GOAL.search(text):
         return IntentType.health_goal_progress, None, "health goals", AnswerDepth.broad

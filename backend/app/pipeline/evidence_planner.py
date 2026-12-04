@@ -278,14 +278,21 @@ def reconcile_query_plan(plan: QueryPlan, semantic: SemanticHealthPlan) -> tuple
         if plan.history and plan.time_scope in {None, "", "none"}:
             plan.time_scope = "previous"
     elif (
-        plan.intent == IntentType.latest_result
-        and semantic.primary_goal in _EXPLAINING
+        plan.intent in {IntentType.latest_result, IntentType.bio_ai_score}
         and semantic.goal_from_cue
-        and semantic.markers
+        and semantic.primary_goal != ReasoningGoal.lookup
+        and (semantic.markers or semantic.bio_ai)
     ):
-        # "Help me understand my HbA1c result" asks for meaning, not just the number.
+        # The router kept a value lookup, but the accepted goal needs the rest of the question.
         changes.append("lookup_to_explanation")
-        plan = plan.model_copy(update={"intent": IntentType.blood_marker_explanation, "answer_depth": plan.answer_depth})
+        intent = _intent_for(semantic, semantic.markers, semantic.bio_ai)
+        metrics = list(dict.fromkeys([*(semantic.markers or []), *(plan.requested_metrics or [])]))
+        plan = plan.model_copy(update={
+            "intent": intent,
+            "requested_metrics": metrics or list(plan.requested_metrics or []),
+            "reasoning_required": True,
+            "answer_depth": plan.answer_depth,
+        })
     else:
         added = []
         flag_for = {
@@ -327,6 +334,10 @@ def reconcile_query_plan(plan: QueryPlan, semantic: SemanticHealthPlan) -> tuple
     if changes:
         plan.data_sources = list(dict.fromkeys([*data_sources, *(plan.data_sources or [])]))
         logger.info("semantic_reconcile changes=%s intent=%s sources=%s", changes, plan.intent.value, plan.data_sources)
+    if any(item.startswith("lookup_to_") or item in {"general_to_personal", "summary_to_focused", "clarification_removed"} for item in changes):
+        from app.pipeline.task_contract import stamp_answer_spec
+
+        plan = stamp_answer_spec(plan, plan.raw_message)
     return plan, changes
 
 
