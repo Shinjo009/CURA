@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LineIcon } from "../LineIcon";
 import { bioTone, measuredTone } from "../../lib/healthTone";
+import { formatScientificNotation } from "../../lib/scientificNotation";
 import { BODY_AT_WORK, CATEGORY_PLACEHOLDER, friendlyBiomarkerName } from "./bodyAtWork";
 import type { ChatMessage } from "../../hooks/useCuraChat";
 import { MessageList } from "../MessageList";
@@ -434,7 +435,7 @@ export function ExploreJourney({
         <section className="result-card">
           {finding.value != null ? (
             <>
-              <p><strong>{finding.value}</strong> {finding.unit || ""}</p>
+              <p><strong>{finding.value}</strong> {formatScientificNotation(finding.unit || "")}</p>
               <p>{finding.status_label}</p>
             </>
           ) : (
@@ -470,7 +471,7 @@ export function ExploreJourney({
         {finding.previous_value != null ? (
           <>
             <h2>Previous result</h2>
-            <p>{finding.previous_value} {finding.unit || ""}{finding.previous_on ? ` on ${friendlyDate(finding.previous_on)}` : ""}. It is shown because it is the same measurement.</p>
+            <p>{finding.previous_value} {formatScientificNotation(finding.unit || "")}{finding.previous_on ? ` on ${friendlyDate(finding.previous_on)}` : ""}. It is shown because it is the same measurement.</p>
           </>
         ) : null}
         {related.length > 0 ? (
@@ -555,7 +556,7 @@ function RangeNote({ finding }: { finding: Finding }) {
   const low = finding.reference_low;
   const high = finding.reference_high;
   const value = finding.value;
-  const unit = finding.unit || "";
+  const unit = formatScientificNotation(finding.unit || "");
   if (value == null) return null;
   if (low != null && high != null && high > low) {
     // The bar runs a little beyond the range on both sides, so a result outside the range is drawn outside the band.

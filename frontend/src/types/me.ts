@@ -12,6 +12,7 @@ export type StarterQuestion = {
   text: string;
   knowledge_scope: string;
   category: string;
+  context_ref?: Record<string, unknown> | null;
 };
 
 export type StarterQuestionSet = {

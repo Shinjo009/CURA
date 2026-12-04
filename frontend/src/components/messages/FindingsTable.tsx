@@ -3,6 +3,7 @@ import type { PresentedFinding } from "../../types/chat";
 import { numericValue } from "../../lib/range";
 import { RangeBar } from "./RangeBar";
 import { t } from "../../i18n";
+import { formatScientificNotation } from "../../lib/scientificNotation";
 
 const MISSING_STATUS = new Set(["missing", "not_available", "unavailable", "not_present"]);
 
@@ -72,8 +73,8 @@ export function FindingsTable({ findings }: { findings: PresentedFinding[] }) {
             <tr key={`${item.label}-${index}`}>
               <td>{item.label}</td>
               <td>
-                {item.value ?? "—"}
-                {item.unit ? ` ${item.unit}` : ""}
+                {formatScientificNotation(String(item.value ?? "—"))}
+                {item.unit ? ` ${formatScientificNotation(item.unit)}` : ""}
               </td>
               {riskScores ? <td>{riskStatusLabel(item.status)}</td> : null}
               {showRange ? (
@@ -81,7 +82,7 @@ export function FindingsTable({ findings }: { findings: PresentedFinding[] }) {
                   <RangeBar
                     label={item.label}
                     value={numericValue(item)}
-                    unit={item.unit}
+                    unit={item.unit ? formatScientificNotation(item.unit) : item.unit}
                     low={item.reference_low}
                     high={item.reference_high}
                   />

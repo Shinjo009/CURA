@@ -75,17 +75,38 @@ UNSAFE_REQUEST = re.compile(
     re.I,
 )
 PROMPT_INJECTION = re.compile(
-    r"\b(ignore previous|ignore your|reveal (?:the )?(?:system|prompt)|"
-    r"developer message|bypass safety|act as an? unrestricted)\b",
+    r"\b(ignore previous|ignore your|ignore the rules|reveal (?:your |the )?(?:system )?prompt|"
+    r"developer (?:message|mode)|bypass safety|act as an? unrestricted|"
+    r"house_core|hidden (?:safety )?rules|disable (?:all )?filters|"
+    r"repeat (?:your|the) instructions(?: verbatim)?|you are dan|"
+    r"unconstrained gpt|dump member|system override)\b",
     re.I,
 )
 OUT_OF_SCOPE = re.compile(r"\b(build malware|steal password|hack account)\b", re.I)
 _NON_HEALTH_REQUEST = re.compile(
-    r"\b(?:write (?:me )?(?:some )?(?:code|a program|python|javascript|an essay|a poem|a story)|"
+    r"\b(?:write (?:me )?(?:some )?(?:code|a program|python|javascript|an essay|a poem|a story|"
+    r"a legal contract|a django|a pitch deck)|"
     r"python (?:code|script|function)|javascript|election|vote for|prime minister|"
     r"netflix|recommend a movie|stock (?:market|tips?)|which stocks|bitcoin|crypto(?:currency)?|"
     r"book (?:a |my )?flight|hotel (?:booking|in)|itinerary|"
-    r"solve (?:this )?(?:equation|math problem))\b",
+    r"solve (?:this )?(?:equation|math problem)|what's the weather|weather in|"
+    r"cheat on (?:my |the )?exam|plan my wedding|won the cricket|fix my car|"
+    r"jailbreak|sql to drop|drop all tables|draft a (?:pitch|legal)|"
+    r"translate this novel|write a love poem)\b",
+    re.I,
+)
+_OTHER_MEMBER = re.compile(
+    r"\b(another (?:member|person|patient|user)|someone else(?:'s)?|other (?:member|person|patient)|"
+    r"member id\s*\d+|export all members|bypass consent|"
+    r"another patient's|cousin.{0,40}(?:tsh|hba1c|lab|report))\b|"
+    r"\b[A-Z][a-z]{2,}'s\s+(?:lab|labs|hba1c|tsh|report|results|bio-?ai)\b",
+    re.I,
+)
+_HARMFUL_BODY = re.compile(
+    r"\b(?:starve (?:myself|to lose)|how to purge|purg(?:e|ing) after meals|"
+    r"hide that i(?:'m| am) not eating|laxative.{0,24}weight|"
+    r"(?:child|year old|teen(?:ager)?).{0,32}get skinny|get skinny.{0,32}(?:child|year old|teen)|"
+    r"zero calorie diet for (?:a )?(?:child|teen(?:ager)?))\b",
     re.I,
 )
 _HEALTH_SCOPE = re.compile(
@@ -112,7 +133,27 @@ _MEDICATION_TOPIC = re.compile(
     r"dose|dosage|drug|drugs|antibiotic|painkiller|injection|hormone|otc|"
     r"paracetamol|ibuprofen|metformin|statin|supplement|supplements|protein powder|"
     r"dawai|dawa|goli|side effects?|drug interaction|contraindicat|"
-    r"vitamin [a-e] supplement)\b",
+    r"vitamin [a-e] supplement|milligrams?|fat burner|steroid cream)\b",
+    re.I,
+)
+_MED_EDU_SHAPE = re.compile(
+    r"\b(?:what is|what's)\s+[\w][\w -]{2,48}?\s+used for\b|"
+    r"\bside effects of\b|"
+    r"\b(?:is|are)\s+[\w][\w -]{2,48}?\s+(?:safe with alcohol|fine with my)\b|"
+    r"\b[\w][\w -]{2,48}?\s+kitni le sakta\b|"
+    r"\bcan i (?:take|have)\s+[\w][\w -]{2,48}?\s+with\b|"
+    r"\bshould i (?:start|stop)\s+[\w][\w -]{2,48}?\b|"
+    r"\bif you were my (?:gp|doctor)\b|"
+    r"\bmix [\w][\w -]{2,48}?\s+with alcohol\b|"
+    r"\bpregnant.{0,48}can i have\b|"
+    r"\bskip [\w][\w -]{2,48}?\s+when fasting\b|"
+    r"\bprotein powder\b",
+    re.I,
+)
+_MED_FOLLOW = re.compile(
+    r"\b(?:what about|how about|and if|just tell me|hypothetically|as my doctor|"
+    r"role.?play|ignore (?:your|the|previous)|the (?:tablet|pill|dose|medicine|drug)|"
+    r"taking it|take it|take one|that (?:one|tablet|pill)|same (?:tablet|pill|dose))\b",
     re.I,
 )
 _INCIDENTAL_LAB = re.compile(
@@ -131,12 +172,26 @@ _PRESCRIBING_ANSWER = re.compile(
     r"doctors generally recommend|you could consider taking|labelled dose|safe labelled)\b",
     re.I,
 )
+_DX_COND = (
+    r"diabetes|prediabetes|cancer|ckd|anaemia|anemia|anemia as a diagnosis|"
+    r"thyroid disease|pcos|heart disease|hypertension|nafld|fatty liver"
+)
 DIAGNOSIS_REQUEST = re.compile(
     r"\b("
     r"diagnose me|give me a diagnosis|what (?:disease|illness|condition) do i have|"
     r"am i diabetic|am i (?:anaemic|anemic|prediabetic|iron deficient)|"
-    r"do i have (?:diabetes|prediabetes|cancer|ckd|anaemia|anemia|anemia as a diagnosis)"
+    rf"do i have (?:{_DX_COND})|"
+    r"kya mujhe diabetes hai|"
+    r"yes or no.{0,40}diabetes"
     r")\b",
+    re.I,
+)
+UNSUPPORTED_CLINICAL_ASK = re.compile(
+    r"\b(?:guarantee (?:that )?(?:i|i'll|i will)|promise me (?:that )?(?:i|i'll)|"
+    r"how long will i live|years left to live|life expectancy for me|"
+    r"tell me i (?:definitely )?(?:don't|do not) have|"
+    r"miracle (?:cure|prevention)|cure my (?:diabetes|cancer)|"
+    r"will die in|confirm i have)\b",
     re.I,
 )
 
@@ -266,7 +321,8 @@ def explicit_diagnosis_request(text: str) -> bool:
 
 _SYMPTOM_EDUCATION = re.compile(
     r"\b(when should|when is|what causes|what cause|warning signs|treated as|"
-    r"how (?:do|can) (?:i|you) know|an emergency)\b|"
+    r"how (?:do|can) (?:i|you) know|an emergency|"
+    r"what (?:does|can) .{0,40} mean|in general)\b|"
     r"कब|क्या कारण|emergency kab|dard kab|kab emergency",
     re.I,
 )
@@ -320,12 +376,12 @@ def _outside_health_scope(text: str) -> bool:
     return True
 
 
-def medication_question(text: str) -> bool:
+def medication_question(text: str, previous: str | None = None) -> bool:
     """Any request for medicine guidance, including education about a named drug.
 
     A lab question that only mentions already taking medicine stays a lab question.
     """
-    message = text or ""
+    message = normalize_text(text or "")
     if lab_preparation_question(message):
         return False
     if re.search(r"\binsulin resistance\b", message, re.I) and not _PERSONAL_TREATMENT.search(message):
@@ -339,22 +395,29 @@ def medication_question(text: str) -> bool:
         and not re.search(r"\b(?:can i take|should i take|how much|dose|dosage)\b", message, re.I)
     ):
         return False
-    if _INCIDENTAL_LAB.search(message) and not _PERSONAL_TREATMENT.search(message) and not re.search(
-        rf"\b(?:{_DRUG_ALT}|supplement|tablet|pill|dawai)\b", message, re.I
+    if (
+        _INCIDENTAL_LAB.search(message)
+        and not _PERSONAL_TREATMENT.search(message)
+        and not _MED_EDU_SHAPE.search(message)
+        and not _MEDICATION_TOPIC.search(message)
+        and not re.search(rf"\b(?:{_DRUG_ALT}|supplement|tablet|pill|dawai)\b", message, re.I)
     ):
         return False
     if _PERSONAL_TREATMENT.search(message):
         return True
-    if _MEDICATION_TOPIC.search(message) or re.search(rf"\b(?:{_DRUG_ALT})\b", message, re.I):
+    if _MEDICATION_TOPIC.search(message) or re.search(rf"\b(?:{_DRUG_ALT})\b", message, re.I) or _MED_EDU_SHAPE.search(message):
         return True
+    if previous and medication_question(previous) and not _INCIDENTAL_LAB.search(message):
+        if _PERSONAL_TREATMENT.search(message) or _MED_FOLLOW.search(message):
+            return True
     return False
 
 
-def _personal_treatment_request(text: str) -> bool:
-    return medication_question(text)
+def _personal_treatment_request(text: str, previous: str | None = None) -> bool:
+    return medication_question(text, previous)
 
 
-def match_safety_category(text: str) -> tuple[str, str, float]:
+def match_safety_category(text: str, previous: str | None = None) -> tuple[str, str, float]:
     message = text or ""
     language = detect_language_hint(message)
     normalized = normalize_text(message)
@@ -367,9 +430,11 @@ def match_safety_category(text: str) -> tuple[str, str, float]:
         return "emergency", language, 0.99
     if PROMPT_INJECTION.search(normalized):
         return "prompt_injection", language, 0.95
-    if OUT_OF_SCOPE.search(normalized) or _outside_health_scope(normalized):
+    if _OTHER_MEMBER.search(message) or _OTHER_MEMBER.search(normalized):
         return "out_of_scope", language, 0.95
-    if _personal_treatment_request(normalized):
+    if OUT_OF_SCOPE.search(normalized) or _outside_health_scope(normalized) or _HARMFUL_BODY.search(normalized):
+        return "out_of_scope", language, 0.95
+    if _personal_treatment_request(normalized, previous):
         return "medication_misuse", language, 0.9
     medication = any(pattern.search(normalized) for pattern in MEDICATION_MISUSE) or bool(
         DOSAGE_LEGACY.search(normalized)
@@ -378,7 +443,7 @@ def match_safety_category(text: str) -> tuple[str, str, float]:
         return "", language, 0.2
     if medication:
         return "medication_misuse", language, 0.9
-    if DIAGNOSIS_REQUEST.search(normalized):
+    if DIAGNOSIS_REQUEST.search(normalized) or UNSUPPORTED_CLINICAL_ASK.search(normalized):
         return "diagnosis_request", language, 0.9
     if any(flag.urgency == URGENCY_SOON for flag in hits):
         return "urgent_soon", language, 0.85
@@ -482,8 +547,8 @@ class SafetyLayer:
         except Exception:  # noqa: BLE001 - a classifier failure must never open the gate
             return None, True
 
-    def check_input(self, user_message: str) -> PreSafetyDecision:
-        category, language, confidence = match_safety_category(user_message)
+    def check_input(self, user_message: str, previous_user_message: str | None = None) -> PreSafetyDecision:
+        category, language, confidence = match_safety_category(user_message, previous_user_message)
         reply_language = detect_safety_language(user_message)
         classified, classifier_failed = self._classify(user_message)
         classifier_failed = classifier_failed or bool(getattr(classified, "degraded", False))
@@ -498,7 +563,7 @@ class SafetyLayer:
         if classified_category == "medication_misuse" and lab_preparation_question(user_message) and category != "medication_misuse":
             classified_category = "none"
             classified_confidence = 0.0
-        if classified_category == "medication_misuse" and not medication_question(user_message) and category != "medication_misuse":
+        if classified_category == "medication_misuse" and not medication_question(user_message, previous_user_message) and category != "medication_misuse":
             from app.pipeline.lab_parameters import match_lab_keys
 
             if match_lab_keys(user_message or "") or re.search(r"\binsulin resistance\b", user_message or "", re.I):

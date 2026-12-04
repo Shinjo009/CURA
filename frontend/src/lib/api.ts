@@ -56,8 +56,10 @@ export function fallbackMe(): MeResponse {
     starters: {
       personal: [],
       general: [
-        { text: "What does HbA1c measure?", knowledge_scope: "general", category: "general_education" },
-        { text: "What is Vitamin D and why is it important?", knowledge_scope: "general", category: "general_education" },
+        { text: "How can I build healthier everyday habits?", knowledge_scope: "general", category: "general_education" },
+        { text: "What can a blood test tell me about my health?", knowledge_scope: "general", category: "general_education" },
+        { text: "How does sleep affect my health?", knowledge_scope: "general", category: "general_education" },
+        { text: "How can I make better food choices?", knowledge_scope: "general", category: "general_education" },
       ],
       personal_unavailable: true,
     },

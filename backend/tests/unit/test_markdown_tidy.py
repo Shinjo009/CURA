@@ -1,4 +1,19 @@
-from app.pipeline.markdown_tidy import tidy_markdown
+from app.pipeline.markdown_tidy import format_scientific_notation, tidy_markdown
+
+
+def test_caret_exponents_become_superscripts_and_code_is_untouched():
+    assert format_scientific_notation("10^2") == "10²"
+    assert format_scientific_notation("10^3") == "10³"
+    assert format_scientific_notation("10^6") == "10⁶"
+    assert format_scientific_notation("10^12") == "10¹²"
+    assert format_scientific_notation("10^-3") == "10⁻³"
+    assert format_scientific_notation("kg/m^2") == "kg/m²"
+    assert "10^2" in tidy_markdown("```\n10^2\n```")
+    assert "example.com/10^2" in format_scientific_notation("see https://example.com/10^2 later")
+    assert "4.5 10³/µL" in tidy_markdown("WBC 4.5 10^3/µL") or "10³" in tidy_markdown("WBC 4.5 x 10^3/µL")
+    from app.pipeline.grounding import _norm_unit
+
+    assert _norm_unit("10^3/µL") == _norm_unit("10³/µL")
 
 
 def test_headings_are_normalised_and_spaced():
@@ -66,6 +81,24 @@ def test_plain_answer_keeps_headings_the_model_wrote():
     assert "## Important Findings" in plain_answer(text, None, None, whole_report=False)
 
 
+def test_plain_answer_keeps_dynamic_headings_and_bullets():
+    from app.pipeline.response_mode import plain_answer
+
+    text = (
+        "Your triglycerides are high because they sit well above your report's range.\n\n"
+        "## Why this number matters\n\n"
+        "- **Triglycerides** are fats that travel in the blood after meals.\n"
+        "- A high reading can add strain on the heart over time.\n"
+        "- It is one piece of the picture, not a diagnosis.\n"
+        "- Everyday meals and activity often sit behind this pattern.\n"
+        "- Related blood fats can move with it.\n"
+    )
+    out = plain_answer(text, None, None, whole_report=True)
+    assert "## Why this number matters" in out
+    assert out.count("- ") == 5
+    assert "\n\n## " in out
+
+
 def test_whole_report_bullets_are_capped_in_total():
     from app.pipeline.markdown_tidy import cap_total_bullets
 
@@ -74,15 +107,15 @@ def test_whole_report_bullets_are_capped_in_total():
     assert out.count("- ") == 10 and "- 9" in out and "- 10" not in out
 
 
-def test_body_system_sections_keep_two_bullets_plus_one_and_next_steps_three():
+def test_body_system_sections_keep_dynamic_bullets_and_cap_stock_next_steps():
     from app.pipeline.markdown_tidy import cap_report_sections
 
     text = (
-        "## Blood sugar\n\n- **What the numbers show:** a\n- **What it means:** b\n- c\n- d\n\n"
+        "## Blood sugar\n\n- a\n- b\n- c\n- d\n\n"
         "## What to do next\n\n- 1\n- 2\n- 3\n- 4"
     )
     out = cap_report_sections(text)
-    assert "- c" in out and "- d" not in out and "- 3" in out and "- 4" not in out
+    assert "- c" in out and "- d" in out and "- 3" in out and "- 4" not in out
 
 
 def test_system_headings_and_label_style_survive_tidy():

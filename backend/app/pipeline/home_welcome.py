@@ -1,8 +1,7 @@
 """Home-screen lines for GET /api/me.
 
-The three lines used to live in the web app. This chooses the same situations
-from what the server already knows: the member's name, whether they have reports,
-and their CURA conversations.
+The heading and one line under the name come from the member's name, reports,
+and whether they have talked in CURA. Conversation titles are not shown as a recap.
 """
 
 from __future__ import annotations
@@ -13,33 +12,53 @@ from datetime import date, datetime, timezone
 from app.contracts.me import HomeWelcome
 
 _SENSITIVE = re.compile(
-    r"\b(suicid|self-harm|emergency|chest pain|cancer|tumou?r|hiv|pregnan|miscarriage|depress|anxiety|panic|medication|dose|diagnos|symptom|sexual|std|sti|abuse|overdose)\b",
+    r"\b(suicid|self-harm|emergency|chest pain|cancer|tumou?r|hiv|pregnan|miscarriage|"
+    r"depress|anxiety|panic|medication|dose|diagnos|symptom|sexual|std|sti|abuse|overdose)\b",
     re.I,
 )
+_DEFAULT_TITLE = re.compile(r"^(cura conversation|new conversation)$", re.I)
 
 
 def _heading(name: str | None, named: str, plain: str) -> str:
     return named.format(name=name) if name else plain
 
 
-def _safe_topic(title: str | None) -> str | None:
+def natural_topic(title: str | None) -> str | None:
+    """A short recap phrase such as 'your heart health'. Does not prepend 'your' onto 'my'."""
     text = re.sub(r"\s+", " ", title or "").strip()
-    if not text or len(text) > 80 or _SENSITIVE.search(text):
+    if not text or len(text) > 80 or _SENSITIVE.search(text) or _DEFAULT_TITLE.match(text):
         return None
-    if "?" in text or len(text.split(" ")) > 6:
+    if "?" in text:
         return None
-    if text.lower().startswith("your "):
-        return text
-    return f"your {text[:1].lower()}{text[1:]}"
+    while True:
+        stripped = re.sub(r"^(my|your)\s+", "", text, flags=re.I).strip()
+        if stripped == text:
+            break
+        text = stripped
+    if not text:
+        return None
+    words = text.split()
+    if len(words) > 6:
+        return None
+    if all(word[:1].isupper() for word in words if word[:1].isalpha()):
+        text = " ".join(word.lower() for word in words)
+    else:
+        text = text[:1].lower() + text[1:]
+    return f"your {text}"
 
 
-def _recent_topic(conversations: list, now: datetime) -> str | None:
-    ordered = sorted(conversations, key=lambda item: _when(item) or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+def recent_safe_topic(conversations: list, now: datetime | None = None) -> str | None:
+    now = now or datetime.now(timezone.utc)
+    ordered = sorted(
+        conversations or [],
+        key=lambda item: _when(item) or datetime.min.replace(tzinfo=timezone.utc),
+        reverse=True,
+    )
     for item in ordered:
         updated = _when(item)
         if updated is None or (now - updated).days > 7:
             continue
-        topic = _safe_topic(getattr(item, "title", None))
+        topic = natural_topic(getattr(item, "title", None))
         if topic:
             return topic
     return None
@@ -80,7 +99,7 @@ def build_home_welcome(
     report_at = _as_datetime(latest_report_at)
     new_results = bool(has_reports and talked and report_at and last_talk and report_at > last_talk)
     away = bool(talked and last_talk and (now - last_talk).days >= 30)
-    topic = _recent_topic(conversations, now) if talked else None
+    recent = bool(talked and last_talk and (now - last_talk).days <= 7)
 
     if not talked and has_reports:
         kind = "first_with_reports"
@@ -90,7 +109,7 @@ def build_home_welcome(
         kind = "new_report"
     elif away:
         kind = "long_absence"
-    elif topic:
+    elif recent:
         kind = "continue_conversation"
     elif not has_reports:
         kind = "no_reports"
@@ -130,7 +149,7 @@ def build_home_welcome(
             id=kind,
             heading=_heading(name, "Good to see you again, {name} 👋", "Good to see you again 👋"),
             primary="Let's pick up where we left off.",
-            supporting=f"Last time, we talked about {topic}. We can explore it a little further or talk about something new today.",
+            supporting="",
         )
     return HomeWelcome(
         id="returning",

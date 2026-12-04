@@ -408,7 +408,17 @@ class ChatService:
         # Jev routing (plan 2.3) and is joined before any data is fetched.
         from app.pipeline.safety_gate import SAFETY_POOL, join_model_classifier, local_safety_decision
 
-        pre_safety, classifier_future = local_safety_decision(payload.message, SAFETY_POOL)
+        previous_user_message = None
+        if payload.conversation_id:
+            prior = self.repo.get_for_subject(payload.conversation_id, principal.subject_id)
+            if prior:
+                for row in reversed(prior.messages or []):
+                    if row.role == "user" and row.content:
+                        previous_user_message = row.content
+                        break
+        pre_safety, classifier_future = local_safety_decision(
+            payload.message, SAFETY_POOL, previous_user_message
+        )
         eval_turn["pre_safety"] = pre_safety
         from app.pipeline.observability import trace
 

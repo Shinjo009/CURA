@@ -14,7 +14,7 @@ describe("WelcomeExperience", () => {
       hasUnexploredReport: false,
       previousVisitAt: null,
       now: "2026-11-26T00:00:00.000Z",
-      recentTopic: null,
+      hasRecentConversation: false,
     });
     render(
       <WelcomeExperience

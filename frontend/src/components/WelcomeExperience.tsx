@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
 import type { ContextRef } from "../types/chat";
+import type { LandingQuestion } from "../welcome/homeQuestions";
 import { StarterChips } from "./StarterChips";
 import { CARD_COPY } from "../welcome/greetings";
 import type { GreetingChoice } from "../welcome/selectGreeting";
@@ -13,7 +14,7 @@ export function WelcomeExperience({
   inputRef,
 }: {
   greeting: GreetingChoice | null;
-  questions: string[];
+  questions: Array<string | LandingQuestion>;
   reportsConfirmedAbsent?: boolean;
   onSend: (text: string, documentIds?: string[], contextRef?: ContextRef) => void;
   onOpenOverview?: (kind: "blood" | "bio_ai" | "unified") => void;
@@ -26,7 +27,7 @@ export function WelcomeExperience({
       {greeting && (
         <>
           <p className="welcome-primary">{greeting.primary}</p>
-          <p className="welcome-support">{greeting.supporting}</p>
+          {greeting.supporting ? <p className="welcome-support">{greeting.supporting}</p> : null}
         </>
       )}
       <div className="capability-grid">
@@ -66,8 +67,15 @@ export function WelcomeExperience({
         <>
           <p className="welcome-questions">Curious about your health?</p>
           <StarterChips
-            items={questions.slice(0, 4).map((text, i) => ({ id: `home-${i}`, label: text, prompt: text }))}
-            onPick={onSend}
+            items={questions.slice(0, 4).map((item, i) => {
+              const text = typeof item === "string" ? item : item.text;
+              return { id: `home-${i}`, label: text, prompt: text };
+            })}
+            onPick={(text) => {
+              const match = questions.find((item) => (typeof item === "string" ? item : item.text) === text);
+              const ref = match && typeof match !== "string" ? match.contextRef : undefined;
+              onSend(text, [], ref);
+            }}
             onAsk={() => inputRef.current?.focus()}
           />
         </>

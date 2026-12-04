@@ -21,8 +21,8 @@ import { useDocumentUpload } from "../hooks/useDocumentUpload";
 import { PageDropZone } from "../components/documents/PageDropZone";
 import { ReviewValues } from "../components/documents/ReviewValues";
 import { listConversationState, sendFeedback } from "../lib/api";
-import { homeQuestions } from "../welcome/homeQuestions";
-import { recentSafeTopic, selectGreeting, type GreetingChoice } from "../welcome/selectGreeting";
+import { landingQuestions } from "../welcome/homeQuestions";
+import { hasRecentConversation, selectGreeting, type GreetingChoice } from "../welcome/selectGreeting";
 import { markReportsExplored, readVisit, type HomeVisit } from "../welcome/visitState";
 
 export function CuraPage() {
@@ -105,9 +105,16 @@ export function CuraPage() {
         hasUnexploredReport,
         previousVisitAt: visit.previousVisitAt,
         now: new Date().toISOString(),
-        recentTopic: history.data?.ok ? recentSafeTopic(history.data.items, new Date().toISOString()) : null,
+        hasRecentConversation: history.data?.ok
+          ? hasRecentConversation(history.data.items, new Date().toISOString())
+          : false,
       });
-  const questions = homeQuestions(reportsKnown, hasReports, Object.values(health.data?.findings || {}));
+  const questions = landingQuestions(
+    me?.starters,
+    reportsKnown,
+    hasReports,
+    Object.values(health.data?.findings || {}),
+  );
   const [showExplore, setShowExplore] = useState(false);
   const [place, setPlace] = useState<"home" | "overview" | "category" | "marker" | "risk">("home");
   const [categoryId, setCategoryId] = useState<string | null>(null);

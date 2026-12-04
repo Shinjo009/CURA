@@ -12,16 +12,16 @@ def _marker(key, name, flag=MarkerFlag.normal):
 def test_blood_only_does_not_suggest_bio_ai():
     snap = HealthSnapshot(available=True, has_blood=True, markers=[_marker("ldl", "LDL", MarkerFlag.high)])
     ids = {item.id for item in candidates_for(snap)}
-    assert "blood.overview" in ids
+    assert any(item.startswith("marker.ldl") or item == "blood.overview" for item in ids)
     assert "bio.overview" not in ids
     assert "cross.blood_bio" not in ids
 
 
 def test_trend_requires_history():
     snap = HealthSnapshot(available=True, has_blood=True, markers=[_marker("hdl", "HDL")], marker_history={"hdl": 1})
-    assert "blood.trend" not in {item.id for item in candidates_for(snap)}
+    assert not any(item.id.startswith("blood.trend") for item in candidates_for(snap))
     snap.marker_history = {"hdl": 2}
-    assert "blood.trend" in {item.id for item in candidates_for(snap)}
+    assert any(item.id.startswith("blood.trend") for item in candidates_for(snap))
 
 
 def test_empty_profile_uses_general_education():

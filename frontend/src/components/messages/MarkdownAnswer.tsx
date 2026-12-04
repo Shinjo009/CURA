@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { bioTone, measuredTone } from "../../lib/healthTone";
+import { formatScientificNotation } from "../../lib/scientificNotation";
 import { displayAssistantText, type PresentedFinding } from "../../types/chat";
 import { debugMode } from "./debug";
 
@@ -11,7 +12,7 @@ import { debugMode } from "./debug";
  * injection), and never restructures the answer.
  */
 export function MarkdownAnswer({ content, findings = [] }: { content: string; findings?: PresentedFinding[] }) {
-  const text = displayAssistantText(content, debugMode());
+  const text = formatScientificNotation(displayAssistantText(content, debugMode()));
   return <div className="markdown-answer">{renderBlocks(text, findings)}</div>;
 }
 

@@ -58,7 +58,11 @@ def local_safety(state: ConversationState) -> dict:
             "persisted": False,
             "node_visits": visits,
         }
-    decision, future = local_safety_decision(state.get("message") or "", SAFETY_POOL)
+    decision, future = local_safety_decision(
+        state.get("message") or "",
+        SAFETY_POOL,
+        state.get("previous_user_question") or state.get("previous_user_message"),
+    )
     visits = [*(state.get("node_visits") or []), "local_safety"]
     return {
         "safety_blocked": bool(decision.blocked),

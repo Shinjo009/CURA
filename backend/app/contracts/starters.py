@@ -5,6 +5,7 @@ class StarterQuestion(BaseModel):
     text: str
     knowledge_scope: str
     category: str
+    context_ref: dict | None = None
 
 
 class StarterQuestionSet(BaseModel):

@@ -15,7 +15,7 @@ class MeCapabilities(BaseModel):
 
 
 class HomeWelcome(BaseModel):
-    """The three lines on the CURA home screen. The app prints these; it does not keep its own copy."""
+    """Heading and the one line under the name on the CURA home screen."""
 
     id: str
     heading: str

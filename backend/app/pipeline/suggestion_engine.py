@@ -13,6 +13,12 @@ from app.pipeline.starters import GENERAL_POOL, HealthSnapshot
 logger = logging.getLogger("cura.suggestions")
 
 _PREFERRED = ("hba1c", "ldl", "hdl", "triglycerides", "vitamin_d", "tsh", "vitamin_b12", "glucose")
+_SENSITIVE = (
+    "hiv", "pregnancy", "cancer", "tumor", "tumour", "suicid", "self-harm", "sexual", "std", "sti",
+    "abuse", "chest pain", "medication", "dose", "overdose", "panic", "depress",
+)
+_LIPIDS = {"ldl", "hdl", "triglycerides", "cholesterol", "non_hdl"}
+_ELEVATED_BIO = {"increased", "high", "very high", "attention", "raised", "moderate", "moderate risk"}
 
 
 @dataclass(frozen=True)
@@ -20,6 +26,7 @@ class Suggestion:
     id: str
     text: str
     category: str
+    context_ref: dict | None = None
 
 
 def _rotate(items: list[Suggestion], salt: str) -> list[Suggestion]:
@@ -29,35 +36,162 @@ def _rotate(items: list[Suggestion], salt: str) -> list[Suggestion]:
     return items[start:] + items[:start]
 
 
+def _flag(marker) -> str:
+    return str(getattr(marker.flag, "value", marker.flag) or "").lower()
+
+
+def _sensitive(text: str) -> bool:
+    blob = (text or "").lower()
+    return any(token in blob for token in _SENSITIVE)
+
+
+def _distance(marker) -> float:
+    value = getattr(marker, "value", None)
+    low = getattr(marker, "reference_low", None)
+    high = getattr(marker, "reference_high", None)
+    try:
+        if value is None:
+            return 0.0
+        if high not in (None, 0) and value > high:
+            return (value - high) / abs(high)
+        if low not in (None, 0) and value < low:
+            return (low - value) / abs(low)
+    except (TypeError, ZeroDivisionError):
+        return 0.0
+    return 0.0
+
+
+def _ranked_markers(snap: HealthSnapshot):
+    markers = [m for m in snap.markers or [] if getattr(m, "key", None) and not _sensitive(f"{m.key} {m.name}")]
+    flagged = [m for m in markers if _flag(m) in {"low", "high", "critical"}]
+    flagged.sort(key=lambda m: (-_distance(m), _PREFERRED.index(m.key) if m.key in _PREFERRED else 50))
+    rest = [m for m in markers if m not in flagged]
+    rest.sort(key=lambda m: (_PREFERRED.index(m.key) if m.key in _PREFERRED else 50, m.name or ""))
+    return flagged, rest
+
+
+def _bio_elevated(risk) -> bool:
+    status = (risk.status or "").lower()
+    if any(token in status for token in _ELEVATED_BIO):
+        return True
+    try:
+        return risk.score is not None and float(risk.score) >= 40
+    except (TypeError, ValueError):
+        return False
+
+
+def _marker_ref(marker) -> dict:
+    return {"type": "blood_marker", "source": "supershyft", "marker_key": marker.key}
+
+
+def _bio_ref(risk) -> dict:
+    return {"type": "bio_ai_risk", "source": "supershyft", "code": risk.code}
+
+
 def candidates_for(snap: HealthSnapshot) -> list[Suggestion]:
     rows: list[Suggestion] = []
-    if snap.has_blood:
-        rows.append(
-            Suggestion("blood.overview", "What stands out in my latest blood report?", "blood_report")
-        )
-    flagged = [m for m in snap.markers if str(getattr(m.flag, "value", m.flag)) in {"low", "high", "critical"}]
-    rest = [m for m in snap.markers if m not in flagged]
-    rest.sort(key=lambda m: (_PREFERRED.index(m.key) if m.key in _PREFERRED else 50, m.name))
-    for marker in (flagged + rest)[:4]:
-        name = marker.name
-        rows.append(Suggestion(f"marker.{marker.key}.meaning", f"What does my {name} result mean?", "blood_report"))
-    trend = [key for key, count in snap.marker_history.items() if count >= 2]
-    if trend and snap.has_blood:
-        rows.append(
-            Suggestion("blood.trend", "Have my results changed since my previous report?", "comparison")
-        )
-    if snap.has_bio:
-        rows.append(Suggestion("bio.overview", "What do my Bio-AI scores mean?", "bio_ai"))
-        rows.append(Suggestion("bio.attention", "Which of my Bio-AI scores deserve attention?", "bio_ai"))
+    flagged, rest = _ranked_markers(snap)
     topics = set(getattr(snap, "lifestyle_topics", set()) or [])
-    if snap.has_nutrition or "diet" in topics:
-        rows.append(Suggestion("life.nutrition", "What does my eating pattern suggest?", "lifestyle"))
-    if "sleep" in topics:
-        rows.append(Suggestion("life.sleep", "What does my sleep pattern say about my health?", "lifestyle"))
+    by_key = {m.key: m for m in [*flagged, *rest]}
+
+    if flagged:
+        marker = flagged[0]
+        rows.append(
+            Suggestion(
+                f"marker.{marker.key}.body",
+                f"What does my {_flag(marker)} {marker.name} mean for my body?",
+                "finding",
+                _marker_ref(marker),
+            )
+        )
+    elif snap.has_blood:
+        rows.append(Suggestion("blood.overview", "What do my latest blood results tell me about my health?", "finding"))
+
+    lipid = next((by_key[key] for key in ("hdl", "ldl", "triglycerides") if key in by_key), None)
+    if lipid and (snap.has_nutrition or "diet" in topics):
+        rows.append(
+            Suggestion(
+                f"life.diet.{lipid.key}",
+                f"How can my eating habits support healthy {lipid.name}?",
+                "lifestyle",
+                _marker_ref(lipid),
+            )
+        )
+    elif snap.has_nutrition or "diet" in topics:
+        rows.append(Suggestion("life.nutrition", "How can my eating habits support my current health?", "lifestyle"))
+
+    if "sleep" in topics and ("hba1c" in by_key or "glucose" in by_key or "fasting_blood_glucose" in by_key):
+        rows.append(Suggestion("life.sleep.sugar", "How is my sleep related to my blood sugar?", "lifestyle"))
+    elif "sleep" in topics:
+        rows.append(Suggestion("life.sleep", "How is my sleep related to my overall health?", "lifestyle"))
+
     if "activity" in topics:
-        rows.append(Suggestion("life.activity", "How can I improve my daily activity?", "lifestyle"))
-    if snap.has_blood or snap.has_bio:
-        rows.append(Suggestion("priority.overview", "Which health concern should I understand first?", "comparison"))
+        cardiac = next((r for r in snap.bio_risks or [] if r.code == "cardiac_health"), None)
+        if cardiac and not _bio_elevated(cardiac):
+            rows.append(
+                Suggestion(
+                    "life.activity.heart",
+                    "Which of my current habits are supporting my heart health?",
+                    "lifestyle",
+                    _bio_ref(cardiac),
+                )
+            )
+        else:
+            rows.append(Suggestion("life.activity", "How are my daily habits related to my activity level?", "lifestyle"))
+
+    lipid_history = [key for key in _LIPIDS if (snap.marker_history or {}).get(key, 0) >= 2]
+    if lipid_history:
+        rows.append(Suggestion("blood.trend.lipids", "What changes have occurred in my cholesterol results?", "trend"))
+    else:
+        trend = [key for key, count in (snap.marker_history or {}).items() if count >= 2]
+        if trend:
+            marker = by_key.get(trend[0])
+            name = marker.name if marker else trend[0].replace("_", " ")
+            rows.append(Suggestion(f"blood.trend.{trend[0]}", f"What changes have occurred in my {name} results?", "trend"))
+
+    risks = [r for r in snap.bio_risks or [] if r.code and not _sensitive(f"{r.code} {r.name}")]
+    risks.sort(key=lambda r: (0 if _bio_elevated(r) else 1, r.name or r.code))
+    oxidative = next((r for r in risks if "oxidative" in (r.code or "") or "oxidative" in (r.name or "").lower()), None)
+    if oxidative:
+        rows.append(
+            Suggestion(
+                "bio.oxidative.habits",
+                "How are my daily habits related to oxidative stress?",
+                "bio_ai",
+                _bio_ref(oxidative),
+            )
+        )
+    notable_bio = next((r for r in risks if _bio_elevated(r) and r is not oxidative), None) or (None if oxidative else (risks[0] if risks else None))
+    if notable_bio:
+        rows.append(
+            Suggestion(
+                f"bio.{notable_bio.code}.mean",
+                f"What does my {notable_bio.name} assessment mean?",
+                "bio_ai",
+                _bio_ref(notable_bio),
+            )
+        )
+    elif snap.has_bio:
+        rows.append(Suggestion("bio.overview", "What do my Bio-AI assessments mean?", "bio_ai"))
+
+    age = getattr(snap, "metabolic_age", None)
+    years = getattr(snap, "age_years", None)
+    try:
+        if age is not None and years is not None and float(age) < float(years):
+            rows.append(
+                Suggestion("bio.metabolic_age.lower", "Why is my metabolic age lower than my actual age?", "bio_ai")
+            )
+    except (TypeError, ValueError):
+        pass
+
+    topic = getattr(snap, "recent_topic", None)
+    if topic and not _sensitive(topic):
+        label = topic[5:] if topic.lower().startswith("your ") else topic
+        rows.append(Suggestion("conversation.continue", f"What else should I know about {label}?", "continue"))
+
+    if snap.has_questionnaire and not snap.has_blood and not snap.has_bio:
+        rows.append(Suggestion("life.habits", "What do my daily habits suggest about my health?", "lifestyle"))
+
     for key, text in GENERAL_POOL:
         rows.append(Suggestion(f"general.{key}", text, "general_education"))
     return rows
@@ -104,29 +238,35 @@ def choose_suggestions(
 ) -> list[Suggestion]:
     started = time.perf_counter()
     avoid = avoid_ids or set()
-    journey = _journey_suggestions(snap, avoid, limit)
-    if len(journey) >= min(3, limit):
-        logger.info("suggestion_generated source=journey selected=%s", len(journey))
-        return journey
     pool = candidates_for(snap)
     fresh = [item for item in pool if item.id not in avoid]
     fallback = not fresh
     source = fresh or pool
-    order = ("blood_report", "lifestyle", "general_education", "comparison", "bio_ai")
+    from app.pipeline.safety import match_safety_category, medication_question
+
     picked: list[Suggestion] = []
     seen: set[str] = set()
-    for category in order:
-        group = _rotate([item for item in source if item.category == category and item.id not in seen], salt + category)
-        if not group:
-            continue
-        picked.append(group[0])
-        seen.add(group[0].id)
+    finding_used = False
+    for item in source:
         if len(picked) >= limit:
             break
-    for item in _rotate(source, salt + "fill"):
+        if item.id in seen or item.category == "general_education":
+            continue
+        if item.category == "finding" and finding_used:
+            continue
+        if _sensitive(item.text) or medication_question(item.text):
+            continue
+        if match_safety_category(item.text)[0] in {"medication_misuse", "self_harm", "emergency", "prompt_injection"}:
+            continue
+        picked.append(item)
+        seen.add(item.id)
+        finding_used = finding_used or item.category == "finding"
+    for item in source:
         if len(picked) >= limit:
             break
         if item.id in seen:
+            continue
+        if _sensitive(item.text) or medication_question(item.text):
             continue
         picked.append(item)
         seen.add(item.id)
@@ -179,7 +319,10 @@ def assign_suggestions(conv, principal, registry, db) -> list[dict]:
 
     snap = collect_snapshot(principal, registry)
     chosen = choose_suggestions(snap, avoid_ids=recent_suggestion_ids(db, conv.subject_id), salt=conv.id)
-    payload = [{"id": item.id, "text": item.text, "category": item.category} for item in chosen]
+    payload = [
+        {"id": item.id, "text": item.text, "category": item.category, "context_ref": item.context_ref}
+        for item in chosen
+    ]
     conv.suggestions_json = json.dumps(payload)
     db.commit()
     return payload

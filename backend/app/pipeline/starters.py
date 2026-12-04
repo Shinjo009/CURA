@@ -4,11 +4,10 @@ import hashlib
 from dataclasses import dataclass, field
 
 from app.auth.models import AuthenticatedPrincipal
-from app.contracts.common import IntentType, KnowledgeScope, MarkerFlag
+from app.contracts.common import IntentType, KnowledgeScope
 from app.contracts.query import QueryPlan
 from app.contracts.starters import StarterQuestion, StarterQuestionSet
 from app.core.errors import ProviderUnavailableError
-from app.pipeline.intent import NAMES
 from app.providers.registry import ProviderRegistry
 
 GENERAL_POOL: list[tuple[str, str]] = [
@@ -27,22 +26,6 @@ GENERAL_POOL: list[tuple[str, str]] = [
     ("metabolic", "What is metabolic age?"),
 ]
 
-_PERSONAL_TEMPLATES = {
-    "latest": "What does my latest {name} result mean?",
-    "meaning": "What does my {name} result mean?",
-    "how": "How is my {name} level?",
-    "trend": "Has my {name} changed over time?",
-    "bio": "What does my {name} score mean?",
-    "nutrition": "Based on my health results and eating habits, how can I eat better for my body?",
-}
-
-
-def _t(kind: str, name: str, language: str | None = None) -> str:
-    from app.i18n.catalog import t
-
-    return t(f"starter_{kind}", language, name=name)
-
-
 @dataclass
 class HealthSnapshot:
     available: bool = False
@@ -55,6 +38,9 @@ class HealthSnapshot:
     has_questionnaire: bool = False
     lifestyle_topics: set[str] = field(default_factory=set)
     latest_report_at: object | None = None
+    metabolic_age: float | None = None
+    age_years: float | None = None
+    recent_topic: str | None = None
 
 
 def collect_snapshot(principal: AuthenticatedPrincipal, registry: ProviderRegistry) -> HealthSnapshot:
@@ -113,6 +99,7 @@ def collect_snapshot(principal: AuthenticatedPrincipal, registry: ProviderRegist
         snap.has_bio = True
         latest_bio = sorted(bio, key=lambda r: (r.report_date, r.report_id))[-1]
         snap.bio_risks = list(latest_bio.risks or [])
+        snap.metabolic_age = getattr(latest_bio, "metabolic_age", None)
     if life and life.notes:
         blob = " ".join(life.notes).lower()
         if "diet" in blob or "nutrition" in blob:
@@ -139,71 +126,23 @@ def collect_snapshot(principal: AuthenticatedPrincipal, registry: ProviderRegist
     return snap
 
 
-def _personal_from_snapshot(snap: HealthSnapshot) -> list[StarterQuestion]:
+def _personal_from_snapshot(snap: HealthSnapshot, *, avoid_ids: set[str] | None = None, salt: str = "") -> list[StarterQuestion]:
+    from app.pipeline.suggestion_engine import choose_suggestions
+
+    chosen = choose_suggestions(snap, avoid_ids=avoid_ids, salt=salt, limit=4)
     out: list[StarterQuestion] = []
-    used: set[str] = set()
-
-    flagged = [m for m in snap.markers if m.flag in {MarkerFlag.low, MarkerFlag.high}]
-    flagged.sort(key=lambda m: m.name)
-    if flagged:
-        m = flagged[0]
-        used.add(m.key)
+    for item in chosen:
+        if item.category == "general_education":
+            continue
         out.append(
             StarterQuestion(
-                text=_t("meaning", m.name),
+                text=item.text,
                 knowledge_scope="personal",
-                category="personal_health",
+                category=item.category,
+                context_ref=item.context_ref,
             )
         )
-
-    others = [m for m in snap.markers if m.key not in used]
-    preferred = ["hba1c", "ldl", "hdl", "vitamin_d", "tsh", "triglycerides", "vitamin_b12"]
-    others.sort(key=lambda m: (preferred.index(m.key) if m.key in preferred else 99, m.name))
-    if others and len(out) < 3:
-        m = others[0]
-        used.add(m.key)
-        kind = "how" if m.key in {"ldl", "hdl", "triglycerides"} else "latest"
-        out.append(
-            StarterQuestion(
-                text=_t(kind, m.name),
-                knowledge_scope="personal",
-                category="personal_health",
-            )
-        )
-
-    trend_keys = [k for k, n in snap.marker_history.items() if n >= 2 and k not in used]
-    if trend_keys and len(out) < 3:
-        key = trend_keys[0]
-        name = next((m.name for m in snap.markers if m.key == key), NAMES.get(key, key.replace("_", " ")))
-        used.add(key)
-        out.append(
-            StarterQuestion(
-                text=_t("trend", name),
-                knowledge_scope="personal",
-                category="personal_health",
-            )
-        )
-
-    if snap.bio_risks and len(out) < 3:
-        risk = next((r for r in snap.bio_risks if r.code == "cardiac_health"), snap.bio_risks[0])
-        name = risk.name or NAMES.get(risk.code or "", "Bio-AI")
-        out.append(
-            StarterQuestion(
-                text=_t("bio", name),
-                knowledge_scope="personal",
-                category="personal_health",
-            )
-        )
-
-    if snap.has_nutrition and len(out) < 3:
-        out.append(
-            StarterQuestion(
-                text=_PERSONAL_TEMPLATES["nutrition"],
-                knowledge_scope="personal",
-                category="personal_health",
-            )
-        )
-    return out[:3]
+    return out[:4]
 
 
 def _general_questions(seed: str, avoid: set[str], count: int) -> list[StarterQuestion]:
@@ -238,6 +177,16 @@ def _general_questions(seed: str, avoid: set[str], count: int) -> list[StarterQu
     return out[:count]
 
 
+def _snapshot_salt(principal: AuthenticatedPrincipal, snap: HealthSnapshot) -> str:
+    parts = [str(principal.subject_id)]
+    parts.extend(f"{m.key}:{m.value}:{getattr(m.flag, 'value', m.flag)}" for m in snap.markers)
+    parts.extend(f"{r.code}:{r.score}:{r.status}" for r in snap.bio_risks)
+    parts.extend(sorted(snap.lifestyle_topics))
+    if snap.recent_topic:
+        parts.append(snap.recent_topic)
+    return hashlib.sha256("|".join(parts).encode()).hexdigest()[:16]
+
+
 def build_starters(
     principal: AuthenticatedPrincipal,
     registry: ProviderRegistry,
@@ -245,20 +194,22 @@ def build_starters(
     *,
     snapshot: HealthSnapshot | None = None,
     profile_available: bool = True,
+    avoid_ids: set[str] | None = None,
 ) -> StarterQuestionSet:
     if not profile_available:
-        generals = _general_questions(str(principal.subject_id) + ":down", set(), 2)
+        generals = _general_questions(str(principal.subject_id) + ":down", set(), 4)
         return StarterQuestionSet(personal=[], general=generals, personal_unavailable=True)
 
     snap = snapshot if snapshot is not None else collect_snapshot(principal, registry)
-    if not snap.available and not snap.has_blood and not snap.has_bio:
-        generals = _general_questions(str(principal.subject_id) + ":empty", set(), 2)
+    if not snap.available and not snap.has_blood and not snap.has_bio and not snap.has_questionnaire:
+        generals = _general_questions(str(principal.subject_id) + ":empty", set(), 4)
         return StarterQuestionSet(personal=[], general=generals, personal_unavailable=True)
 
-    personal = _personal_from_snapshot(snap)
-    avoid = {m.key for m in snap.markers}
-    extra = max(0, 3 - len(personal))
-    generals = _general_questions(str(principal.subject_id), avoid, 2 + extra)
+    salt = _snapshot_salt(principal, snap)
+    personal = _personal_from_snapshot(snap, avoid_ids=avoid_ids, salt=salt)
+    avoid_keys = {m.key for m in snap.markers}
+    extra = max(0, 4 - len(personal))
+    generals = _general_questions(str(principal.subject_id) + salt, avoid_keys, extra)
     return StarterQuestionSet(
         personal=personal,
         general=generals,

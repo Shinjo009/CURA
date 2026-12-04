@@ -42,10 +42,27 @@ def _fix_labels(line: str) -> str:
     return line
 
 
+_SUPER_MAP = str.maketrans("0123456789+-", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻")
+_CARET_TEN = re.compile(r"(?<![:/\w.])(\b10)\s*\^\s*(-?\d+)\b")
+_CARET_UNIT = re.compile(r"(?<=/)([A-Za-zµ]{1,3})\s*\^\s*(-?\d+)\b")
+
+
+def format_scientific_notation(text: str) -> str:
+    """Turn 10^3 and kg/m^2 into 10³ and kg/m². Leaves URLs, ids and code fences alone."""
+    if not text or "^" not in text:
+        return text
+
+    def _exp(match: re.Match[str]) -> str:
+        return match.group(1) + match.group(2).translate(_SUPER_MAP)
+
+    return _CARET_UNIT.sub(_exp, _CARET_TEN.sub(_exp, text))
+
+
 def _fix_units(line: str) -> str:
     line = _PERCENT_GAP.sub(r"\1%", line)
     line = _UNIT_STICKY_SLASH.sub(lambda m: f"{m.group(1)} {m.group(2)}/{m.group(3)}", line)
-    return _UNIT_GAP.sub(r"\1 ", line)
+    line = _UNIT_GAP.sub(r"\1 ", line)
+    return format_scientific_notation(line)
 
 
 _GLUED_HEADING = re.compile(r"(?<=\S)[ \t]+(#{2,3}[ \t]+[A-Z][^\n#]{2,60})(?=\s*(?:\n|$|-\s))")
@@ -93,11 +110,8 @@ def tidy_markdown(text: str) -> str:
     return text.strip()
 
 
-# Most bullets a report section may keep. Bullets are written most important first, so
-# trimming drops the least important ones. Cards under the answer hold every value.
-# A body system section holds its two bullets and, at most, one extra short one.
-DEFAULT_SECTION_LIMIT = 3
-
+# Stock report-template headings still have a bullet cap. Dynamic headings the model
+# invented for this answer are left intact.
 SECTION_LIMITS = {
     "overall health summary": 2,
     "important findings": 4,
@@ -120,7 +134,7 @@ def cap_report_sections(text: str) -> str:
     for line in text.split("\n"):
         heading = re.match(r"^##\s+(.+?)\s*$", line)
         if heading:
-            limit = SECTION_LIMITS.get(heading.group(1).strip().lower(), DEFAULT_SECTION_LIMIT)
+            limit = SECTION_LIMITS.get(heading.group(1).strip().lower())
             kept = 0
             out.append(line)
             continue
@@ -146,6 +160,7 @@ def friendly_text(text: str) -> str:
     text = _ISO_DATE.sub(lambda m: f"{int(m.group(3))} {_MONTHS[int(m.group(2)) - 1]} {m.group(1)}", text)
     text = _RANGE_DASH.sub(" to ", text)
     text = _DL.sub("/dL", text)
+    text = format_scientific_notation(text)
     for wrong, right in _NAME_FIXES:
         text = text.replace(wrong, right)
     return text

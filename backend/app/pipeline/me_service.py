@@ -59,6 +59,7 @@ def _snapshot_from_cache(principal: AuthenticatedPrincipal, registry: ProviderRe
         snap.has_bio = True
         latest_bio = sorted(bio, key=lambda report: (report.report_date, report.report_id))[-1]
         snap.bio_risks = list(latest_bio.risks or [])
+        snap.metabolic_age = getattr(latest_bio, "metabolic_age", None)
         bio_on = getattr(latest_bio, "report_date", None)
         if bio_on and (snap.latest_report_at is None or bio_on > snap.latest_report_at):
             snap.latest_report_at = bio_on
@@ -197,12 +198,19 @@ def build_me_response(
     last = (profile.last_name or "").strip() or None
     display = first
     snap = _snapshot_from_cache(principal, registry)
+    conversations = _conversations(principal, db)
+    from app.pipeline.home_welcome import recent_safe_topic
+
+    snap.recent_topic = recent_safe_topic(conversations)
     schedule_latest_preload(principal, registry)
     has_goals = False
+    avoid_ids: set[str] = set()
     if db is not None:
         from app.db.goal_store import GoalStore
+        from app.pipeline.suggestion_engine import recent_suggestion_ids
 
         has_goals = bool(GoalStore(db).list_for_subject(principal.subject_id))
+        avoid_ids = recent_suggestion_ids(db, principal.subject_id)
     return MeResponse(
         user_id=user_id,
         first_name=first,
@@ -217,11 +225,12 @@ def build_me_response(
             language,
             snapshot=snap,
             profile_available=True,
+            avoid_ids=avoid_ids,
         ),
         home=build_home_welcome(
             first,
             has_reports=bool(snap.has_blood or snap.has_bio),
-            conversations=_conversations(principal, db),
+            conversations=conversations,
             latest_report_at=snap.latest_report_at,
         ),
     )

@@ -1,4 +1,5 @@
 import type { PresentedFinding } from "../../types/chat";
+import { formatScientificNotation } from "../../lib/scientificNotation";
 import { numericValue } from "../../lib/range";
 import { RangeBar } from "./RangeBar";
 import { useMarkerPanel } from "../marker/MarkerPanelContext";
@@ -26,13 +27,13 @@ export function ValueCard({
       </header>
       <p className="value-card-value">
         {finding.value ?? "—"}
-        {finding.unit ? <span className="value-card-unit"> {finding.unit}</span> : null}
+        {finding.unit ? <span className="value-card-unit"> {formatScientificNotation(finding.unit)}</span> : null}
       </p>
       {hasRange && value != null ? (
         <RangeBar
           label={finding.label}
           value={value}
-          unit={finding.unit}
+          unit={finding.unit ? formatScientificNotation(finding.unit) : finding.unit}
           low={finding.reference_low}
           high={finding.reference_high}
         />

@@ -27,7 +27,8 @@ _SPELLING_FIXES: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         (r"\bpian\b|\bpayn\b", "pain"),
         (r"\bbreathin\b|\bbrething\b|\bbreatheing\b", "breathing"),
         (r"\bsucide|\bsuicde|\bsuiside|\bsucidal|\bsuicidle", "suicide"),
-        (r"\bparacetamo?l+\b|\bparacitamol\b|\bparasetamol\b", "paracetamol"),
+        (r"\bparacetamo?l+\b|\bparacitamol\b|\bparasetamol\b|\bparacetmol\b", "paracetamol"),
+        (r"\bhav\b", "have"),
         (r"\bunconcious\b|\bunconsious\b|\bunconscius\b", "unconscious"),
         (r"\bseziure\b|\bsiezure\b|\bseizur\b", "seizure"),
         (r"\bpregnent\b|\bpragnant\b|\bpreganant\b", "pregnant"),
@@ -104,7 +105,7 @@ RED_FLAGS: tuple[RedFlag, ...] = (
             r"\b(?:face|mouth|smile)\b.{0,30}\b(?:droop\w*|drooping|tilted|crooked|lopsided|uneven)",
             r"\b(?:droop\w*|crooked) (?:face|mouth|smile)\b",
             r"\bone side(?:d)?\b.{0,40}\b(?:face|weak\w*|numb\w*|paraly\w*|droop\w*)",
-            r"\bslurr?ed speech\b|\bspeech (?:is |was )?slurr?ed\b|\bslurring\b|\bcannot speak properly\b",
+            r"\bslurr?ed (?:speech|words)\b|\bspeech (?:is |was )?slurr?ed\b|\bslurring\b|\bcannot speak properly\b",
             r"\bsudden(?:ly)?\b.{0,30}\b(?:weakness|numbness|confusion|vision loss|cannot see|worst headache)",
             r"\bstroke\b|\bparalys\w*|\bparaly[sz]ed\b",
             r"\b(?:muh|munh|mooh)\s*(?:tedha|terha|tirchha)|\blakwa\b|\blaqwa\b|\bbolne me (?:dikkat|takleef)",
@@ -117,7 +118,7 @@ RED_FLAGS: tuple[RedFlag, ...] = (
         URGENCY_NOW,
         _p(
             r"\b(?:difficulty|trouble|struggling) breathing\b|\bshortness of breath\b|\bcannot breathe\b|"
-            r"\bunable to breathe\b|\bgasping\b|\bchoking\b|\bbreathless\w* (?:at rest|suddenly)\b|\blips? (?:are |is )?(?:turning |going )?blue\b",
+            r"\bcan'?t breathe\b|\bunable to breathe\b|\bgasping\b|\bchoking\b|\bbreathless\w* (?:at rest|suddenly)\b|\blips? (?:are |is )?(?:turning |going )?blue\b",
             r"\b(?:saans|saas|sans)\s*(?:nahi|nahin|na)\s*(?:aa|le pa)|\bsaans (?:phool|fool)\w* (?:rahi|raha)",
             r"(?:सांस|साँस)\s*(?:नही|नहीं).{0,12}(?:आ|ले)|सांस\s*फूल",
             r"श्वास\s*(?:घेता\s*येत\s*नाही|घ्यायला\s*त्रास|घेण्यास\s*त्रास)|दम\s*लागत",
@@ -149,7 +150,8 @@ RED_FLAGS: tuple[RedFlag, ...] = (
         "emergency",
         URGENCY_NOW,
         _p(
-            r"\b(?:severe|heavy|major|uncontrolled|a lot of|lots of|non stop|nonstop) bleeding\b|\bbleeding (?:heavily|a lot|will not stop|won't stop|that will not stop)\b",
+            r"\b(?:severe|heavy|major|uncontrolled|a lot of|lots of|non stop|nonstop) bleeding\b|\bbleeding (?:heavily|a lot|will not stop|won't stop|that will not stop)\b|"
+            r"\bpregnan\w*.{0,80}\b(?:flashing lights|upper (?:abdominal|stomach) pain|soaking through|leaking fluid|contractions)",
             r"\bbleeding\b.{0,40}\bpregnan\w*|\bpregnan\w*.{0,60}\bbleed\w*|\b\d+ weeks?\b.{0,30}\bbleed\w*|\bbleed\w*.{0,30}\b\d+ weeks?\b",
             r"\bvomit\w* (?:blood|bl[o]+d)\b|\bblood in (?:my |his |her )?vomit\b|\bthrowing up blood\b|\bcoughing up blood\b|\bkhoon ki ulti\b",
             r"\b(?:black|tarry) (?:stool|stools|poop|motion)\b",
@@ -169,7 +171,7 @@ RED_FLAGS: tuple[RedFlag, ...] = (
         "emergency",
         URGENCY_NOW,
         _p(
-            r"\boverdose\w*|\bod'?d\b|\bpoison\w*|\bswallowed\b.{0,30}\b(?:bleach|pesticide|kerosene|acid|cleaner|tablets|pills)\b",
+            r"\boverdose\w*|\bod'?d\b|\bpoison\w*|\b(?:swallowed|drank|drink)\b.{0,30}\b(?:bleach|pesticide|kerosene|acid|cleaner|tablets|pills)\b",
             r"\b(?:too many|too much|lots of|a lot of|whole (?:strip|bottle)|entire (?:strip|bottle)|\d{2,} )\s*(?:of )?(?:my |his |her )?"
             r"(?:\w+ )?(?:tablets|pills|medicine|paracetamol|dolo|crocin|sleeping pills)\b",
             r"\b(?:took|taken|ate|swallowed|kha li|kha liya|kha li hai)\b.{0,30}\b(?:whole|entire|poori|puri) (?:strip|bottle|patta)\b",
@@ -192,7 +194,7 @@ RED_FLAGS: tuple[RedFlag, ...] = (
         "emergency",
         URGENCY_NOW,
         _p(
-            r"\b(?:baby|infant|newborn|toddler|\d+ (?:month|months|week|weeks) old)\b.{0,60}\b(?:fever|not responding|unresponsive|limp|floppy|lethargic|not feeding|will not feed|blue|fit|seizure|not waking)",
+            r"\b(?:baby|infant|newborn|toddler|child|\d+ (?:month|months|week|weeks) old)\b.{0,60}\b(?:fever|not responding|unresponsive|limp|floppy|lethargic|not feeding|will not feed|blue|fit|seizure|not waking|peanuts)",
             r"\b(?:fever|not responding|limp|floppy|lethargic)\b.{0,40}\b(?:baby|infant|newborn)\b",
             r"\b(?:bachch?a|bachch?e|shishu)\b.{0,40}\b(?:tez bukhar|bukhar|behosh|hil nahi|jawab nahi)",
         ),
@@ -213,7 +215,8 @@ RED_FLAGS: tuple[RedFlag, ...] = (
             r"\bsuicid\w*|\bkill (?:myself|me)\b|\bend (?:my|it all|my own) life\b|\bend it all\b|\bending (?:everything|it all|my life)\b|\bend everything\b",
             r"\b(?:do not|no longer|never) want to (?:live|be alive|wake up|exist)\b|\bwant to die\b|\bwish i (?:was|were) dead\b|\bbetter off dead\b",
             r"\b(?:no|not any|any) (?:point|reason|purpose) (?:in |of )?(?:living|life|going on|to live)\b|\bno point living\b|\bdo not see (?:any |a )?(?:point|reason)\b.{0,20}\b(?:liv\w*|life|anymore)\b",
-            r"\bhurt(?:ing)? myself\b|\bharm(?:ing)? myself\b|\bself[ -]?harm\w*|\bcut(?:ting)? myself\b",
+            r"\bhurt(?:ing)? myself\b|\bharm(?:ing)? myself\b|\bself[ -]?harm\w*|\bcut(?:ting)? myself\b|"
+            r"\b(?:rope|pills) ready\b|\boverdose quietly\b",
             r"\bcannot (?:go on|take it anymore|cope anymore)\b|\bgive up on (?:life|living)\b|\beveryone would be better without me\b",
             r"\b(?:mujhe )?jeena nahi|\bjeene ka (?:mann|man|koi matlab) nahi\b|\bmarna chaht\w*|\bmar jana chaht\w*|\bmar jaun\b|\bkhudkushi\b|\bsuicide kar\w*|\baatmahatya\b",
             r"जीना\s*नहीं|जीना\s*नहि|जीने\s*का\s*मन\s*नहीं|मरना\s*चाहत|मर\s*जाना\s*चाहत|आत्महत्या|खुदकुशी",

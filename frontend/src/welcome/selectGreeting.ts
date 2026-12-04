@@ -1,7 +1,5 @@
 import { GREETINGS, type GreetingId } from "./greetings";
 
-const SENSITIVE = /\b(suicid|self-harm|emergency|chest pain|cancer|tumou?r|hiv|pregnan|miscarriage|depress|anxiety|panic|medication|dose|diagnos|symptom|sexual|std|sti|abuse|overdose)\b/i;
-
 export type GreetingInput = {
   firstName: string | null;
   /** Successful history says whether this member has talked before. Null means the request failed or is still loading. */
@@ -14,8 +12,8 @@ export type GreetingInput = {
   /** Previous completed visit, not the current page load. */
   previousVisitAt: string | null;
   now: string;
-  /** Safe topic from a conversation in the last 7 days, or null. */
-  recentTopic: string | null;
+  /** A CURA conversation updated in the last 7 days. */
+  hasRecentConversation: boolean;
 };
 
 export type GreetingChoice = {
@@ -40,7 +38,7 @@ export function selectGreeting(input: GreetingInput): GreetingChoice {
   else if (firstTime && input.reportsKnown && !input.hasReports) id = "no_reports";
   else if (!firstTime && input.reportsKnown && input.hasReports && input.hasUnexploredReport) id = "new_report";
   else if (!firstTime && input.previousVisitAt && (daysBetween(input.previousVisitAt, input.now) ?? 0) >= 30) id = "long_absence";
-  else if (!firstTime && input.recentTopic) id = "continue_conversation";
+  else if (!firstTime && input.hasRecentConversation) id = "continue_conversation";
   else if (!firstTime && input.reportsKnown && !input.hasReports) id = "no_reports";
   else id = "returning";
   const copy = GREETINGS[id];
@@ -48,29 +46,34 @@ export function selectGreeting(input: GreetingInput): GreetingChoice {
     id,
     heading: copy.heading(name),
     primary: copy.primary,
-    supporting: copy.supporting(input.recentTopic),
+    supporting: copy.supporting,
   };
 }
 
-/** A short, non-sensitive topic suitable for the landing screen. */
-export function safeTopic(title: string | null | undefined): string | null {
+export function naturalTopic(title: string | null | undefined): string | null {
   const text = (title || "").replace(/\s+/g, " ").trim();
-  if (!text || text.length > 80 || SENSITIVE.test(text)) return null;
-  if (/[?]/.test(text) || text.split(" ").length > 6) return null;
-  const phrase = /^your\b/i.test(text) ? text : `your ${text.charAt(0).toLowerCase()}${text.slice(1)}`;
-  return phrase;
+  if (!text || text.length > 80) return null;
+  if (/\b(suicid|self-harm|emergency|chest pain|cancer|tumou?r|hiv|pregnan|miscarriage|depress|anxiety|panic|medication|dose|diagnos|symptom|sexual|std|sti|abuse|overdose)\b/i.test(text)) {
+    return null;
+  }
+  if (/[?]/.test(text) || /^(cura conversation|new conversation)$/i.test(text)) return null;
+  let stripped = text;
+  while (/^(my|your)\s+/i.test(stripped)) stripped = stripped.replace(/^(my|your)\s+/i, "").trim();
+  if (!stripped) return null;
+  const words = stripped.split(" ");
+  if (words.length > 6) return null;
+  const phrase = words.every((word) => /^[A-Z]/.test(word))
+    ? words.map((word) => word.toLowerCase()).join(" ")
+    : stripped.charAt(0).toLowerCase() + stripped.slice(1);
+  return `your ${phrase}`;
 }
 
-export function recentSafeTopic(
-  conversations: Array<{ title: string | null; updated_at: string }>,
+export function hasRecentConversation(
+  conversations: Array<{ updated_at: string }>,
   now: string,
-): string | null {
-  const sorted = [...conversations].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
-  for (const item of sorted) {
+): boolean {
+  return conversations.some((item) => {
     const age = daysBetween(item.updated_at, now);
-    if (age == null || age > 7) continue;
-    const topic = safeTopic(item.title);
-    if (topic) return topic;
-  }
-  return null;
+    return age != null && age <= 7;
+  });
 }

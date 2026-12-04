@@ -87,6 +87,9 @@ def test_house_variant_raises_the_structured_answer_temperature(house):
 
 def test_house_prompt_forbids_report_templates_and_unrelated_bio_ai():
     assert "unnecessary headings" in HOUSE_CORE
+    assert "Do not follow a fixed response structure" in HOUSE_CORE
+    assert "Markdown headings you invent" in HOUSE_CORE
+    assert "Do not force headings or bullets" in HOUSE_CORE
     assert "Do not mention unrelated information" in HOUSE_CORE
     assert "Never invent personal information" in HOUSE_CORE
     assert "Do not diagnose, prescribe" in HOUSE_CORE

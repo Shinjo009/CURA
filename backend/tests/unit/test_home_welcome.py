@@ -24,7 +24,7 @@ def test_new_results_are_the_two_lines_under_the_name():
     assert home.supporting.startswith("Let's understand what your body is telling you")
 
 
-def test_recent_topic_continues_the_conversation():
+def test_recent_conversation_uses_one_line_under_the_name():
     home = build_home_welcome(
         "Neha",
         has_reports=True,
@@ -33,8 +33,17 @@ def test_recent_topic_continues_the_conversation():
         now=NOW,
     )
     assert home.id == "continue_conversation"
+    assert home.heading == "Good to see you again, Neha 👋"
     assert home.primary == "Let's pick up where we left off."
-    assert "your nutrition guidance" in home.supporting
+    assert home.supporting == ""
+    assert "Last time" not in (home.heading + home.primary + home.supporting)
+
+
+def test_heart_health_title_does_not_say_your_my():
+    from app.pipeline.home_welcome import natural_topic
+
+    assert natural_topic("My Heart Health") == "your heart health"
+    assert natural_topic("your my Heart Health") == "your heart health"
 
 
 def test_first_visit_with_reports_does_not_claim_new_results():

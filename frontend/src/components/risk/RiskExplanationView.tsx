@@ -3,6 +3,7 @@ import type { RiskExplanationData } from "../../types/chat";
 import { ValueCard } from "../messages/ValueCard";
 import { t } from "../../i18n";
 import { LineIcon } from "../LineIcon";
+import { formatScientificNotation } from "../../lib/scientificNotation";
 
 
 type Card = NonNullable<RiskExplanationData["score_card"]>;
@@ -14,7 +15,7 @@ export function ExplainerSection({ title, paragraphs, id }: { title: string; par
       <h3 id={id}>{title}</h3>
       <div className="risk-points">
         {paragraphs.map((p) => (
-          <p key={p}>{p}</p>
+          <p key={p}>{formatScientificNotation(p)}</p>
         ))}
       </div>
     </section>
@@ -77,7 +78,7 @@ export function RelatedBiomarkers({ tests, riskName, onAsk, title, text, button 
         {tests.map((item) => (
           <li key={item.finding.label}>
             <span>{item.finding.label}</span>
-            <strong>{`${item.finding.value ?? ""}${item.finding.unit ? ` ${item.finding.unit}` : ""}`}</strong>
+            <strong>{formatScientificNotation(`${item.finding.value ?? ""}${item.finding.unit ? ` ${item.finding.unit}` : ""}`)}</strong>
           </li>
         ))}
       </ul>

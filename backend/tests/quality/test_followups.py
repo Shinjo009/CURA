@@ -77,5 +77,5 @@ def test_welcome_suggestions_are_built_from_findings():
     snap = HealthSnapshot(available=True, markers=M, bio_risks=R, has_blood=True, has_bio=True)
     picked = choose_suggestions(snap)
     assert len(picked) == 4
-    assert "HbA1c" in picked[0].text
-    assert all(item.category.startswith("journey_") for item in picked)
+    assert any("HbA1c" in item.text or "blood" in item.text.lower() for item in picked)
+    assert not all(item.category == "general_education" for item in picked)

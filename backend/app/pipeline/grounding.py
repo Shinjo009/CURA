@@ -256,8 +256,12 @@ def _personal_sentence(sentence: str) -> bool:
     return bool(re.search(r"\b(your|my|mine)\b", sentence or "", re.I))
 
 
+_SUPER_TO_ASCII = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+-")
+
+
 def _norm_unit(unit: str | None) -> str:
-    return re.sub(r"[^a-z0-9/%]+", "", (unit or "").lower())
+    value = (unit or "").translate(_SUPER_TO_ASCII).replace("^", "")
+    return re.sub(r"[^a-z0-9/%]+", "", value.lower())
 
 
 def _attribution_issues(sentence: str, catalog: dict) -> list[tuple[str, str]]:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recentSafeTopic, selectGreeting, type GreetingInput } from "./selectGreeting";
+import { hasRecentConversation, naturalTopic, selectGreeting, type GreetingInput } from "./selectGreeting";
 import { readVisit } from "./visitState";
 
 const now = "2026-11-26T00:00:00.000Z";
@@ -13,12 +13,17 @@ function input(over: Partial<GreetingInput> = {}): GreetingInput {
     hasUnexploredReport: false,
     previousVisitAt: null,
     now,
-    recentTopic: null,
+    hasRecentConversation: false,
     ...over,
   };
 }
 
 describe("selectGreeting", () => {
+  it("normalises conversation titles without saying your my", () => {
+    expect(naturalTopic("My Heart Health")).toBe("your heart health");
+    expect(naturalTopic("your my Heart Health")).toBe("your heart health");
+  });
+
   it("uses the first-time greeting when reports exist", () => {
     expect(selectGreeting(input()).id).toBe("first_with_reports");
     expect(selectGreeting(input()).heading).toBe("Hi Neha 👋");
@@ -41,7 +46,7 @@ describe("selectGreeting", () => {
       hasConversations: true,
       hasUnexploredReport: true,
       previousVisitAt: "2026-01-01T00:00:00.000Z",
-      recentTopic: "your vitamin D levels",
+      hasRecentConversation: true,
     }));
     expect(choice.id).toBe("new_report");
   });
@@ -50,26 +55,27 @@ describe("selectGreeting", () => {
     expect(selectGreeting(input({
       hasConversations: true,
       previousVisitAt: "2026-10-01T00:00:00.000Z",
-      recentTopic: "your vitamin D levels",
+      hasRecentConversation: true,
     })).id).toBe("long_absence");
   });
 
-  it("continues a safe recent topic", () => {
+  it("continues a recent conversation with one line under the name", () => {
     const choice = selectGreeting(input({
       hasConversations: true,
       previousVisitAt: "2026-11-20T00:00:00.000Z",
-      recentTopic: "your vitamin D levels",
+      hasRecentConversation: true,
     }));
     expect(choice.id).toBe("continue_conversation");
-    expect(choice.supporting).toBe("Last time, we talked about your vitamin D levels. We can explore it a little further or talk about something new today.");
+    expect(choice.primary).toBe("Let's pick up where we left off.");
+    expect(hasRecentConversation([{ updated_at: "2026-11-25T00:00:00.000Z" }], now)).toBe(true);
   });
 
-  it("uses the returning greeting when the recent topic is sensitive", () => {
-    expect(recentSafeTopic([{ title: "My chest pain", updated_at: "2026-11-25T00:00:00.000Z" }], now)).toBeNull();
+  it("uses the returning greeting when there is no recent conversation", () => {
+    expect(hasRecentConversation([{ updated_at: "2026-10-01T00:00:00.000Z" }], now)).toBe(false);
     expect(selectGreeting(input({
       hasConversations: true,
       previousVisitAt: "2026-11-20T00:00:00.000Z",
-      recentTopic: null,
+      hasRecentConversation: false,
     })).id).toBe("returning");
   });
 

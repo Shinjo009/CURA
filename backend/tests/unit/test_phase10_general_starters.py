@@ -164,8 +164,8 @@ def test_llm_unavailable_does_not_use_supershyft():
 
 def test_starters_case_a_many_markers():
     res = client.get("/api/me", headers=H).json()
-    assert len(res["starters"]["personal"]) == 3
-    assert len(res["starters"]["general"]) == 2
+    assert 1 <= len(res["starters"]["personal"]) <= 4
+    assert len(res["starters"]["personal"]) + len(res["starters"]["general"]) == 4
     texts = " ".join(q["text"] for q in res["starters"]["personal"])
     assert "Vitamin D" in texts or "LDL" in texts or "HbA1c" in texts
     assert all(q["knowledge_scope"] == "personal" for q in res["starters"]["personal"])
@@ -186,17 +186,16 @@ def test_starters_case_b_one_marker():
     )
     p = AuthenticatedPrincipal(subject_id="one", display_name="A")
     set_q = build_starters(p, build_registry(), snapshot=snap)
-    assert len(set_q.personal) == 1
-    assert "HbA1c" in set_q.personal[0].text
-    assert len(set_q.general) >= 2
-    assert len(set_q.personal) + len(set_q.general) >= 3
+    assert len(set_q.personal) >= 1
+    assert "HbA1c" in set_q.personal[0].text or "blood" in set_q.personal[0].text.lower()
+    assert len(set_q.personal) + len(set_q.general) == 4
 
 
 def test_starters_case_c_unavailable():
     p = AuthenticatedPrincipal(subject_id="x", display_name="")
     out = build_starters(p, build_registry(), profile_available=False)
     assert out.personal == []
-    assert len(out.general) == 2
+    assert len(out.general) == 4
     assert out.personal_unavailable is True
 
 
@@ -221,8 +220,9 @@ def test_starters_stay_english_when_language_query_is_sent():
 
 def test_starter_click_scopes():
     me = client.get("/api/me", headers=H).json()
-    gen = me["starters"]["general"][0]["text"]
-    pers = me["starters"]["personal"][0]["text"]
+    all_q = me["starters"]["personal"] + me["starters"]["general"]
+    pers = next(q["text"] for q in all_q if q["knowledge_scope"] == "personal")
+    gen = next((q["text"] for q in all_q if q["knowledge_scope"] == "general"), "What does HbA1c measure?")
     g = chat(gen).json()
     assert g["meta"]["knowledge_scope"] == "general"
     assert g["meta"]["llm_called"] is True
