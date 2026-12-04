@@ -36,7 +36,9 @@ function installSpeech(finalText: string) {
 }
 
 describe("Composer voice input", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    const { transcribeVoice } = await import("../lib/api");
+    vi.mocked(transcribeVoice).mockReset();
     installSpeech("मेरा कोलेस्ट्रॉल कितना है?");
   });
 
@@ -88,6 +90,47 @@ describe("Composer voice input", () => {
     render(<Composer disabled={false} onSend={vi.fn()} />);
     fireEvent.click(screen.getByLabelText("Start voice input"));
     expect(screen.getByText(/isn't available in this browser/i)).toBeTruthy();
+  });
+
+  it("uses Cura transcription when browser speech reports a network error", async () => {
+    const { transcribeVoice } = await import("../lib/api");
+    vi.mocked(transcribeVoice).mockResolvedValue({ transcript: "What is my HDL?", detected_language: "en", confidence: 0.8, text: "What is my HDL?" });
+    class NetworkSpeech {
+      lang = "";
+      interimResults = false;
+      continuous = false;
+      maxAlternatives = 1;
+      onstart: (() => void) | null = null;
+      onresult: (() => void) | null = null;
+      onerror: ((event: { error: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      start = vi.fn(() => this.onerror?.({ error: "network" }));
+      stop = vi.fn(() => this.onend?.());
+      abort = vi.fn();
+    }
+    vi.stubGlobal("SpeechRecognition", NetworkSpeech);
+    const tracks = [{ stop: vi.fn() }];
+    class FakeRecorder {
+      mimeType = "audio/webm";
+      ondataavailable: ((ev: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      start = vi.fn();
+      stop = vi.fn(() => {
+        this.ondataavailable?.({ data: new Blob(["abc"], { type: "audio/webm" }) });
+        this.onstop?.();
+      });
+    }
+    vi.stubGlobal("MediaRecorder", FakeRecorder);
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => tracks }) },
+    });
+    render(<Composer disabled={false} onSend={vi.fn()} />);
+    fireEvent.click(screen.getByLabelText("Start voice input"));
+    await waitFor(() => expect(screen.getByText(/transcribed by Cura/i)).toBeTruthy());
+    fireEvent.click(screen.getByLabelText("Stop voice input"));
+    await waitFor(() => expect((screen.getByLabelText("Message Cura") as HTMLInputElement).value).toBe("What is my HDL?"));
+    expect(transcribeVoice).toHaveBeenCalled();
   });
 
   it("does not upload audio", async () => {

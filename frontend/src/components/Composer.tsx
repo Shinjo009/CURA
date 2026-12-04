@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState, type ChangeEvent, type RefObject } from "react";
 import { useDocumentUpload, type DocumentUploader, type UploadChip } from "../hooks/useDocumentUpload";
 import { useSpeechInput } from "../hooks/useSpeechInput";
+import { transcribeVoice } from "../lib/api";
 import { t } from "../i18n";
 
 type Props = {
@@ -48,6 +49,7 @@ export function Composer({
       spokenRef.current = `${spokenRef.current} ${text}`.trim();
       setValue(spokenRef.current);
     },
+    transcribe: async (blob) => (await transcribeVoice(blob)).transcript || "",
   });
 
   function submit(event: FormEvent) {
@@ -161,6 +163,7 @@ export function Composer({
           </button>
         </div>
       )}
+      {speech.notice && !speech.error ? <p className="muted voice-note">{speech.notice}</p> : null}
       {(voiceError || speech.error) && <p className="error voice-error">{voiceError || speech.error}</p>}
     </form>
   );

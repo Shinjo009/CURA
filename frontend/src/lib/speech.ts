@@ -65,6 +65,26 @@ export type SpeechRecognitionResultEventLike = {
   results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>;
 };
 
+type SpeechCtor = new () => SpeechRecognitionLike;
+
+export async function browserRecognitionMode(Ctor: SpeechCtor, lang: string): Promise<"local" | "cloud"> {
+  const probe = Ctor as SpeechCtor & {
+    available?: (options: { langs: string[]; processLocally: boolean }) => Promise<string>;
+    install?: (options: { langs: string[]; processLocally: boolean }) => Promise<void>;
+  };
+  if (typeof probe.available !== "function") return "cloud";
+  try {
+    let status = await probe.available({ langs: [lang], processLocally: true });
+    if (status === "downloadable" && typeof probe.install === "function") {
+      await probe.install({ langs: [lang], processLocally: true });
+      status = await probe.available({ langs: [lang], processLocally: true });
+    }
+    return status === "available" ? "local" : "cloud";
+  } catch {
+    return "cloud";
+  }
+}
+
 export function transcriptFromEvent(event: SpeechRecognitionResultEventLike): { interim: string; finalText: string } {
   let interim = "";
   let finalText = "";
@@ -87,7 +107,7 @@ export function voiceErrorMessage(status: VoiceStatus, detail?: string): string 
     return "I couldn't hear a question. Please try again or type your message.";
   }
   if (detail === "network") {
-    return "On-device speech recognition isn't available right now. You can dictate with the phone keyboard or type your question.";
+    return "Browser speech recognition could not reach its service. You can dictate with the keyboard or type your question.";
   }
   return "Voice input failed. You can continue by typing your message.";
 }
