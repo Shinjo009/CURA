@@ -90,6 +90,16 @@ def test_system_headings_and_label_style_survive_tidy():
     assert out == "## Heart and blood vessels\n\n- triglycerides 206 mg/dl\n- Fats in blood"
 
 
+def test_subject_labels_for_several_topics_stay():
+    from app.pipeline.markdown_tidy import drop_bullet_labels
+
+    bold = tidy_markdown("- **Blood pressure:** Check yearly.\n- **Blood sugar:** Every 1 to 3 years.")
+    assert "**Blood pressure:**" in bold and "**Blood sugar:**" in bold
+    plain = drop_bullet_labels("- Blood pressure: Check yearly.\n- One simple step: add dal.")
+    assert "- Blood pressure: Check yearly." in plain
+    assert "- Add dal." in plain
+
+
 def test_labels_are_bold_with_a_space_after_them():
     out = tidy_markdown("- **Looking good:**NAFLD is fine\n- what to do first: eat oats\n- **When to see a doctor**: soon")
     assert out.split("\n") == [

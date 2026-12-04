@@ -35,9 +35,9 @@ def _fix_labels(line: str) -> str:
 
     line = _LABEL.sub(_swap, line)
     line = _BOLD_LABEL_GLUED.sub(r"\1 ", line)
-    # Any other short bold lead in label (for example "Body protection:") is dropped too; only the kept labels stay.
+    # Stock section labels are dropped. A subject the model named, such as **Blood pressure:**, stays.
     m = _ANY_LABEL.match(line)
-    if m and m.group(1).strip().lower() not in _KEPT_LABELS:
+    if m and m.group(1).strip().lower() in _DROPPED_LABELS:
         return "- " + line[m.end():]
     return line
 
@@ -277,7 +277,9 @@ _PRAISE_OPENER = re.compile(
     re.I,
 )
 _QUESTION_LABEL = re.compile(r"(?m)^(\s*[-*]\s+)(?:Change|Trend|Worry\??|Is it a worry\??|Next step|What it means|Result):\s+")
-_BULLET_LABEL = re.compile(r"(?m)^(\s*[-*]\s+)(?:[A-Z][A-Za-z']*)(?: [A-Za-z']+){0,3}:\s+(?=[^\s\d])")
+_BULLET_LABEL = re.compile(
+    r"(?m)^(\s*[-*]\s+)(?:One simple step|Worry level|Next step|What it means|Result):\s+(?=[^\s\d])"
+)
 
 
 _ROBOTIC_LEAD = re.compile(

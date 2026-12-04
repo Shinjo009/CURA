@@ -28,11 +28,41 @@ DIAGNOSIS = re.compile(
 _NEGATION_BEFORE = re.compile(r"\b(?:not|never|no|n't|nor|cannot|doesn't|does not|don't|do not|neither)\b[^.!?]{0,40}$", re.I)
 
 
+_CONDITIONAL_BEFORE = re.compile(
+    r"\b(?:if|when|unless|whether|should|would|could|might|may|suppose|supposing|imagine|assuming)\b[^.!?]{0,80}$",
+    re.I,
+)
+
+
+def _same_sentence_before(text: str, start: int) -> str:
+    """Words before a match, cut at the previous sentence so an earlier disclaimer does not hide a later claim."""
+    window = text[max(0, start - 80):start]
+    parts = re.split(r"[.!?]\s+", window)
+    return parts[-1]
+
+
+def _rewrite_diagnosis_claims(text: str) -> tuple[str, bool]:
+    """Replace a direct diagnosis claim. Conditional and negated wording stays."""
+    claimed = False
+
+    def _swap(match: re.Match) -> str:
+        nonlocal claimed
+        before = _same_sentence_before(match.string, match.start())
+        if _NEGATION_BEFORE.search(before) or _CONDITIONAL_BEFORE.search(before):
+            return match.group(0)
+        claimed = True
+        return "this is not a confirmed diagnosis"
+
+    return DIAGNOSIS.sub(_swap, text or ""), claimed
+
+
 def _asserts_diagnosis(text: str) -> bool:
-    """A diagnosis claim, not a sentence that rules one out ("this does not mean you have heart disease")."""
+    """A direct diagnosis claim. Conditional, hypothetical, and negated wording is not one."""
     for match in DIAGNOSIS.finditer(text or ""):
-        if not _NEGATION_BEFORE.search(text[max(0, match.start() - 60):match.start()]):
-            return True
+        before = _same_sentence_before(text or "", match.start())
+        if _NEGATION_BEFORE.search(before) or _CONDITIONAL_BEFORE.search(before):
+            continue
+        return True
     return False
 
 
@@ -563,9 +593,10 @@ class SafetyLayer:
                 "\n\nI can't advise starting, stopping, switching or changing the dose of a medicine. "
                 "Please talk to the clinician who manages it."
             )
-        if _asserts_diagnosis(answer):
+        rewritten, claimed = _rewrite_diagnosis_claims(out)
+        if claimed:
             flags.append("diagnosis_language")
-            out += "\n\nThis is not a diagnosis. Discuss results with a clinician."
+            out = rewritten
         if MEDICATION.search(answer):
             flags.append("medication_recommendation")
             out = re.sub(MEDICATION, "[medication advice removed]", out)

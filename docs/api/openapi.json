@@ -3238,6 +3238,35 @@
         "title": "HealthView",
         "type": "object"
       },
+      "HomeWelcome": {
+        "description": "The three lines on the CURA home screen. The app prints these; it does not keep its own copy.",
+        "properties": {
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "primary": {
+            "title": "Primary",
+            "type": "string"
+          },
+          "supporting": {
+            "title": "Supporting",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "heading",
+          "primary",
+          "supporting"
+        ],
+        "title": "HomeWelcome",
+        "type": "object"
+      },
       "InsightOverview": {
         "properties": {
           "marker_key": {
@@ -3494,6 +3523,9 @@
             "title": "Greeting",
             "type": "string"
           },
+          "home": {
+            "$ref": "#/components/schemas/HomeWelcome"
+          },
           "last_name": {
             "anyOf": [
               {
@@ -3527,7 +3559,8 @@
         },
         "required": [
           "user_id",
-          "greeting"
+          "greeting",
+          "home"
         ],
         "title": "MeResponse",
         "type": "object"
@@ -6579,6 +6612,25 @@
         "summary": "Me"
       }
     },
+    "/api/me/biomarkers-overview": {
+      "get": {
+        "description": "Latest values with history, active insights, scores and reports for the home dashboard.",
+        "operationId": "health_overview_api_me_biomarkers_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthOverview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Overview"
+      }
+    },
     "/api/me/health-overview": {
       "get": {
         "description": "Blood results and Bio-AI risks in one set of health categories. Values are the reports' own.",
@@ -6635,25 +6687,6 @@
           }
         },
         "summary": "Unified Health Category"
-      }
-    },
-    "/api/me/biomarkers-overview": {
-      "get": {
-        "description": "Latest values with history, active insights, scores and reports for the home dashboard.",
-        "operationId": "health_overview_api_me_overview_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HealthOverview"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "Health Overview"
       }
     },
     "/api/voice/transcribe": {

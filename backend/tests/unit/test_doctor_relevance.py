@@ -35,6 +35,20 @@ def test_negated_diagnosis_wording_gets_no_boilerplate():
     assert not _asserts_diagnosis("It does not mean you have heart disease.")
     assert not _asserts_diagnosis("neither one alone proves that you have a condition")
     assert _asserts_diagnosis("You have diabetes.")
+    assert not _asserts_diagnosis("Check it more often if you have diabetes, heart disease, or a strong family history.")
+    assert not _asserts_diagnosis("If you have anaemia, checks may be more frequent.")
+    assert not _asserts_diagnosis("People with diabetes usually need checks more often.")
+    assert not _asserts_diagnosis("Suppose you have a thyroid condition. Screening can change.")
+    assert _asserts_diagnosis("This is not a diagnosis. You have anaemia.")
+    from app.pipeline.safety import SafetyLayer
+
+    revised, flags = SafetyLayer().review(
+        "Check more often if you have diabetes. You have anaemia."
+    )
+    assert "if you have diabetes" in revised
+    assert "you have anaemia" not in revised.lower()
+    assert "this is not a confirmed diagnosis" in revised.lower()
+    assert "diagnosis_language" in flags
 
 
 def test_cross_source_question_keeps_blood_measurements():

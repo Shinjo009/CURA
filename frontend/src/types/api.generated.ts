@@ -288,6 +288,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/biomarkers-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Health Overview
+         * @description Latest values with history, active insights, scores and reports for the home dashboard.
+         */
+        get: operations["health_overview_api_me_biomarkers_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/health-overview": {
         parameters: {
             query?: never;
@@ -317,26 +337,6 @@ export interface paths {
         };
         /** Unified Health Category */
         get: operations["unified_health_category_api_me_health_overview__category_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/me/biomarkers-overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Health Overview
-         * @description Latest values with history, active insights, scores and reports for the home dashboard.
-         */
-        get: operations["health_overview_api_me_overview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1544,6 +1544,20 @@ export interface components {
                 [key: string]: string[];
             };
         };
+        /**
+         * HomeWelcome
+         * @description The three lines on the CURA home screen. The app prints these; it does not keep its own copy.
+         */
+        HomeWelcome: {
+            /** Heading */
+            heading: string;
+            /** Id */
+            id: string;
+            /** Primary */
+            primary: string;
+            /** Supporting */
+            supporting: string;
+        };
         /** InsightOverview */
         InsightOverview: {
             /** Marker Key */
@@ -1644,6 +1658,7 @@ export interface components {
             first_name?: string | null;
             /** Greeting */
             greeting: string;
+            home: components["schemas"]["HomeWelcome"];
             /** Last Name */
             last_name?: string | null;
             /**
@@ -3130,6 +3145,26 @@ export interface operations {
             };
         };
     };
+    health_overview_api_me_biomarkers_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HealthOverview"];
+                };
+            };
+        };
+    };
     unified_health_overview_api_me_health_overview_get: {
         parameters: {
             query?: never;
@@ -3177,26 +3212,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    health_overview_api_me_overview_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HealthOverview"];
                 };
             };
         };

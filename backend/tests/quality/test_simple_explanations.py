@@ -48,7 +48,7 @@ def test_personal_prompt_asks_for_friendly_explanation_in_the_bodys_terms():
 def test_bio_ai_prompt_explains_the_assessment_before_the_score():
     _ctx, _system, user = _build("Explain my Bio-AI report.")
     assert "display name" in user
-    assert "why the model produced the score" in user
+    assert "caused the score unless a confirmed contributor is supplied" in user
 
 
 def test_more_simply_reanswers_the_previous_question():
