@@ -37,7 +37,17 @@ def _profile(habit):
     return CategoryProfile("30s", "female", [SelfReportedFactor(key="diet", label="Diet", value=habit)])
 
 
-def test_different_contexts_stay_different_and_cache():
+def _empty_guidance_cache(monkeypatch):
+    """This test must not read guidance already stored for the running app."""
+    from app.core.request_controls import request_controls
+
+    monkeypatch.setattr(request_controls, "_redis", None)
+    monkeypatch.setattr(request_controls, "_memory", {})
+    monkeypatch.setattr(request_controls, "_client", lambda: None)
+
+
+def test_different_contexts_stay_different_and_cache(monkeypatch):
+    _empty_guidance_cache(monkeypatch)
     client = Fake({})
     calm = category_guidance(_detail("Within range"), _profile("walks daily"), "member-a", allow_model=True, client=client)
     active = category_guidance(_detail("Above range"), _profile("fried food most days"), "member-a", allow_model=True, client=client)
@@ -49,7 +59,8 @@ def test_different_contexts_stay_different_and_cache():
     assert client.calls == 2
 
 
-def test_members_do_not_share_a_cache_entry():
+def test_members_do_not_share_a_cache_entry(monkeypatch):
+    _empty_guidance_cache(monkeypatch)
     client = Fake({})
     one = category_guidance(_detail(), _profile("member-a walks"), "iso-a", allow_model=True, client=client)
     two = category_guidance(_detail(), _profile("member-b walks"), "iso-b", allow_model=True, client=client)

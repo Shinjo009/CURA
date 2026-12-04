@@ -187,7 +187,8 @@ def test_voice_refuses_when_zdr_required_but_not_configured(monkeypatch):
 def test_output_check_removes_medication_instructions(answer):
     out, flags = SafetyLayer().review(answer)
     assert "medication_instruction" in flags
-    assert "[medication advice removed]" in out
+    assert "500" not in out and "1000" not in out
+    assert "clinician" in out.lower() or "doctor" in out.lower() or "pharmacist" in out.lower()
 
 
 @pytest.mark.parametrize(

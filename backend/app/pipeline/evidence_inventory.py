@@ -98,7 +98,7 @@ _LIFESTYLE_FOCUS = {
     "sleep": ({"hba1c", "fasting_blood_glucose", "glucose", "triglycerides"}, {"type_2_diabetes", "cardiac_health", "hypertension", "oxidative_stress"}),
     "activity": ({"hba1c", "fasting_blood_glucose", "glucose", "ldl", "hdl", "triglycerides"}, {"obesity", "cardiac_health", "type_2_diabetes", "dyslipidemia"}),
     "food": ({"ldl", "hdl", "triglycerides", "hba1c", "fasting_blood_glucose", "alt", "ast", "sgpt", "sgot"}, {"dyslipidemia", "nafld", "obesity", "type_2_diabetes"}),
-    "stress": ({"hba1c", "fasting_blood_glucose", "glucose"}, {"hypertension", "cardiac_health", "oxidative_stress"}),
+    "stress": ({"hba1c", "fasting_blood_glucose", "glucose"}, {"hypertension", "cardiac_health"}),
 }
 
 

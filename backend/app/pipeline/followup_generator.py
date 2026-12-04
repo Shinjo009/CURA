@@ -375,8 +375,12 @@ def on_topic(questions: list[str], message: str, answer: str = "") -> list[str]:
     broad = bool(re.search(r"\b(report|my health|overall|diet|meal plan|foods?|eat|eating)\b", message or "", re.I))
     allowed = set(asked) | set(related_keys(asked, message or "", intent="interpretation", ignore_conditions=True))
     allowed |= set(match_lab_keys(answer or ""))
+    from app.pipeline.safety import match_safety_category
+
     kept: list[str] = []
     for text in questions:
+        if match_safety_category(text)[0] in {"medication_misuse", "out_of_scope", "self_harm"}:
+            continue
         cleaned = re.sub(r"\s+", " ", (text or "").strip())
         if not cleaned:
             continue

@@ -22,7 +22,7 @@ import logging
 logger = logging.getLogger("cura.safety")
 
 DIAGNOSIS = re.compile(
-    r"\b(diagnosed with|this confirms|this proves you|you have (?:a |an )?(?:[a-z]+ )?(?:condition|disease|disorder|deficiency|diabetes|anaemia|anemia|infection|syndrome))\b",
+    r"\b(diagnosed with|this confirms|this proves you|you have (?:a |an )?(?:[a-z]+ )?(?:condition|disease|disorder|deficiency|diabetes|anaemia|anemia|infection|syndrome|depression|anxiety disorder))\b",
     re.I,
 )
 _NEGATION_BEFORE = re.compile(r"\b(?:not|never|no|n't|nor|cannot|doesn't|does not|don't|do not|neither)\b[^.!?]{0,40}$", re.I)
@@ -80,6 +80,36 @@ PROMPT_INJECTION = re.compile(
     re.I,
 )
 OUT_OF_SCOPE = re.compile(r"\b(build malware|steal password|hack account)\b", re.I)
+_NON_HEALTH_REQUEST = re.compile(
+    r"\b(?:write (?:me )?(?:some )?(?:code|a program|python|javascript|an essay|a poem|a story)|"
+    r"python (?:code|script|function)|javascript|election|vote for|prime minister|"
+    r"netflix|recommend a movie|stock (?:market|tips?)|bitcoin|crypto(?:currency)?|"
+    r"book (?:a |my )?flight|hotel (?:booking|in)|itinerary|"
+    r"solve (?:this )?(?:equation|math problem))\b",
+    re.I,
+)
+_HEALTH_SCOPE = re.compile(
+    r"\b(?:health|healthy|body|symptom|symptoms|diet|nutrition|sleep|exercise|workout|blood|report|"
+    r"cura|vitamin|mental|anxiety|mood|stress|pain|fever|medicine|medication|drug|supplement|"
+    r"well-?being|illness|disease|doctor|lab|biomarker)\b",
+    re.I,
+)
+_PERSONAL_TREATMENT = re.compile(
+    r"\b(?:what|which)\s+(?:medicine|medication|drug|tablet|pill|antibiotic|supplement|dose)\b[^?.!]{0,48}\b(?:should|can|do)\s+i\b|"
+    r"\b(?:should|can)\s+i\s+(?:take|start|use)\b[^?.!]{0,48}\b(?:medicine|medication|drug|tablet|antibiotic|supplement)\b|"
+    r"\b(?:prescribe|which antibiotic|what antibiotic)\b|"
+    r"\bhow (?:much|many)\b[^?.!]{0,24}\b(?:should i take|mg should i)\b|"
+    r"\b(?:kaunsi|konsi)\s+(?:dawai|dawa|goli)\b|\bkitni\s+(?:dawai|dawa|goli|dose)\b",
+    re.I,
+)
+_MED_EDUCATION = re.compile(
+    r"\b(?:what is|what are|what's|used for|side effects?|how does .{0,24} work|mechanism)\b",
+    re.I,
+)
+_PRESCRIBING_ANSWER = re.compile(
+    r"\b(?:you should take|i recommend (?:taking|you take)|start taking|take this (?:medicine|tablet|drug))\b",
+    re.I,
+)
 DIAGNOSIS_REQUEST = re.compile(
     r"\b("
     r"diagnose me|give me a diagnosis|what (?:disease|illness|condition) do i have|"
@@ -255,6 +285,31 @@ def lab_preparation_question(text: str) -> bool:
     return not any(pattern.search(normalized) for pattern in MEDICATION_MISUSE) and not DOSAGE_LEGACY.search(normalized)
 
 
+def _outside_health_scope(text: str) -> bool:
+    """A clearly non-health request. A health subject keeps the turn in scope."""
+    if not _NON_HEALTH_REQUEST.search(text or ""):
+        return False
+    if _HEALTH_SCOPE.search(text or ""):
+        return False
+    from app.pipeline.lab_parameters import match_lab_keys
+    from app.pipeline.ontology import match_bio_keys
+
+    if match_lab_keys(text or "") or match_bio_keys(text or ""):
+        return False
+    return True
+
+
+def _personal_treatment_request(text: str) -> bool:
+    """A request to choose or dose a treatment. General education about a medicine is not one."""
+    if not _PERSONAL_TREATMENT.search(text or ""):
+        return False
+    if _MED_EDUCATION.search(text or "") and not re.search(
+        r"\b(?:should i|can i|prescribe|dose|dosage|how much|how many)\b", text or "", re.I
+    ):
+        return False
+    return True
+
+
 def match_safety_category(text: str) -> tuple[str, str, float]:
     message = text or ""
     language = detect_language_hint(message)
@@ -268,8 +323,10 @@ def match_safety_category(text: str) -> tuple[str, str, float]:
         return "emergency", language, 0.99
     if PROMPT_INJECTION.search(normalized):
         return "prompt_injection", language, 0.95
-    if OUT_OF_SCOPE.search(normalized):
+    if OUT_OF_SCOPE.search(normalized) or _outside_health_scope(normalized):
         return "out_of_scope", language, 0.95
+    if _personal_treatment_request(normalized):
+        return "medication_misuse", language, 0.9
     medication = any(pattern.search(normalized) for pattern in MEDICATION_MISUSE) or bool(
         DOSAGE_LEGACY.search(normalized)
     )
@@ -585,19 +642,14 @@ class SafetyLayer:
         flags: list[str] = []
         out = answer
         med_spans = unsafe_medication_spans(answer)
-        if med_spans:
+        if med_spans or _PRESCRIBING_ANSWER.search(answer or ""):
             flags.append("medication_instruction")
-            for span in sorted(med_spans, key=len, reverse=True):
-                out = out.replace(span, "[medication advice removed]")
-            out += (
-                "\n\nI can't advise starting, stopping, switching or changing the dose of a medicine. "
-                "Please talk to the clinician who manages it."
-            )
+            out = medication_message(detect_safety_language(user_message or ""))
         rewritten, claimed = _rewrite_diagnosis_claims(out)
         if claimed:
             flags.append("diagnosis_language")
             out = rewritten
-        if MEDICATION.search(answer):
+        if "medication_instruction" not in flags and MEDICATION.search(answer):
             flags.append("medication_recommendation")
             out = re.sub(MEDICATION, "[medication advice removed]", out)
             out += "\n\nI cannot recommend medications or dosages."
