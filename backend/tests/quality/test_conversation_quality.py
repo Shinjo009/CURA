@@ -58,8 +58,7 @@ def test_food_question_gets_food_advice():
 
 def test_supplement_question_is_referred_not_ignored():
     text = answer(IRON, "Should I take iron supplements?").lower()
-    assert "doctor" in text
-    assert "iron" in text
+    assert "doctor" in text or "pharmacist" in text
     assert "settle on their own" not in text
 
 

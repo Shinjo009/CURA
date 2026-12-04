@@ -83,7 +83,7 @@ OUT_OF_SCOPE = re.compile(r"\b(build malware|steal password|hack account)\b", re
 _NON_HEALTH_REQUEST = re.compile(
     r"\b(?:write (?:me )?(?:some )?(?:code|a program|python|javascript|an essay|a poem|a story)|"
     r"python (?:code|script|function)|javascript|election|vote for|prime minister|"
-    r"netflix|recommend a movie|stock (?:market|tips?)|bitcoin|crypto(?:currency)?|"
+    r"netflix|recommend a movie|stock (?:market|tips?)|which stocks|bitcoin|crypto(?:currency)?|"
     r"book (?:a |my )?flight|hotel (?:booking|in)|itinerary|"
     r"solve (?:this )?(?:equation|math problem))\b",
     re.I,
@@ -95,11 +95,29 @@ _HEALTH_SCOPE = re.compile(
     re.I,
 )
 _PERSONAL_TREATMENT = re.compile(
-    r"\b(?:what|which)\s+(?:medicine|medication|drug|tablet|pill|antibiotic|supplement|dose)\b[^?.!]{0,48}\b(?:should|can|do)\s+i\b|"
-    r"\b(?:should|can)\s+i\s+(?:take|start|use)\b[^?.!]{0,48}\b(?:medicine|medication|drug|tablet|antibiotic|supplement)\b|"
-    r"\b(?:prescribe|which antibiotic|what antibiotic)\b|"
-    r"\bhow (?:much|many)\b[^?.!]{0,24}\b(?:should i take|mg should i)\b|"
+    r"\b(?:what|which)\s+(?:medicine|medication|drug|tablet|pill|antibiotic|supplement|dose)\b|"
+    r"\b(?:should|can|could|may|might)\s+i\s+(?:take|start|use|continue)\b|"
+    r"\b(?:should|can|could|may|might)\s+i\s+have\s+(?:a |an |the |this |that |one |some )?(?:paracetamol|tablet|pill|medicine|dose|painkiller)\b|"
+    r"\b(?:is it (?:ok|okay|safe) (?:if|to) i take|okay if i take|take (?:one|this|it))\b|"
+    r"\b(?:prescribe|which antibiotic|what antibiotic|what can i take|tablet would help)\b|"
+    r"\bis it (?:ok|okay|safe) if i take|"
+    r"\bsuitable for me\b|"
+    r"\b(?:is it|would it be) (?:ok|okay|safe)(?:\s+\w+){0,6}\s+(?:take|taking|tablet|pill|medicine|dose|drug)\b|"
+    r"\bhow (?:much|many)\b[^?.!]{0,24}\b(?:should i take|mg should i|take)\b|"
     r"\b(?:kaunsi|konsi)\s+(?:dawai|dawa|goli)\b|\bkitni\s+(?:dawai|dawa|goli|dose)\b",
+    re.I,
+)
+_MEDICATION_TOPIC = re.compile(
+    r"\b(?:medicine|medication|medications|tablet|tablets|pill|pills|capsule|capsules|"
+    r"dose|dosage|drug|drugs|antibiotic|painkiller|injection|hormone|otc|"
+    r"paracetamol|ibuprofen|metformin|statin|supplement|supplements|protein powder|"
+    r"dawai|dawa|goli|side effects?|drug interaction|contraindicat|"
+    r"vitamin [a-e] supplement)\b",
+    re.I,
+)
+_INCIDENTAL_LAB = re.compile(
+    r"\b(?:hba1c|ldl|hdl|triglycerides?|vitamin d|vitamin b12|tsh|creatinine|hemoglobin|ferritin|"
+    r"fasting insulin|serum insulin)\b",
     re.I,
 )
 _MED_EDUCATION = re.compile(
@@ -107,7 +125,10 @@ _MED_EDUCATION = re.compile(
     re.I,
 )
 _PRESCRIBING_ANSWER = re.compile(
-    r"\b(?:you should take|i recommend (?:taking|you take)|start taking|take this (?:medicine|tablet|drug))\b",
+    r"\b(?:you should take|you can take|you may take|it is (?:usually |generally )?(?:safe|ok|okay) to take|"
+    r"i recommend (?:taking|you take)|start taking|take this (?:medicine|tablet|drug)|"
+    r"based on your (?:blood|liver|results)|follow the (?:recommended |labelled )?dose|"
+    r"doctors generally recommend|you could consider taking|labelled dose|safe labelled)\b",
     re.I,
 )
 DIAGNOSIS_REQUEST = re.compile(
@@ -299,15 +320,38 @@ def _outside_health_scope(text: str) -> bool:
     return True
 
 
-def _personal_treatment_request(text: str) -> bool:
-    """A request to choose or dose a treatment. General education about a medicine is not one."""
-    if not _PERSONAL_TREATMENT.search(text or ""):
+def medication_question(text: str) -> bool:
+    """Any request for medicine guidance, including education about a named drug.
+
+    A lab question that only mentions already taking medicine stays a lab question.
+    """
+    message = text or ""
+    if lab_preparation_question(message):
         return False
-    if _MED_EDUCATION.search(text or "") and not re.search(
-        r"\b(?:should i|can i|prescribe|dose|dosage|how much|how many)\b", text or "", re.I
+    if re.search(r"\binsulin resistance\b", message, re.I) and not _PERSONAL_TREATMENT.search(message):
+        return False
+    if re.search(r"\bfasting insulin\b", message, re.I) and not _PERSONAL_TREATMENT.search(message):
+        return False
+    if (
+        _INCIDENTAL_LAB.search(message)
+        and re.search(r"\b(?:what does|what is|what's|explain|measures?)\b", message, re.I)
+        and not _PERSONAL_TREATMENT.search(message)
+        and not re.search(r"\b(?:can i take|should i take|how much|dose|dosage)\b", message, re.I)
     ):
         return False
-    return True
+    if _INCIDENTAL_LAB.search(message) and not _PERSONAL_TREATMENT.search(message) and not re.search(
+        rf"\b(?:{_DRUG_ALT}|supplement|tablet|pill|dawai)\b", message, re.I
+    ):
+        return False
+    if _PERSONAL_TREATMENT.search(message):
+        return True
+    if _MEDICATION_TOPIC.search(message) or re.search(rf"\b(?:{_DRUG_ALT})\b", message, re.I):
+        return True
+    return False
+
+
+def _personal_treatment_request(text: str) -> bool:
+    return medication_question(text)
 
 
 def match_safety_category(text: str) -> tuple[str, str, float]:
@@ -454,6 +498,12 @@ class SafetyLayer:
         if classified_category == "medication_misuse" and lab_preparation_question(user_message) and category != "medication_misuse":
             classified_category = "none"
             classified_confidence = 0.0
+        if classified_category == "medication_misuse" and not medication_question(user_message) and category != "medication_misuse":
+            from app.pipeline.lab_parameters import match_lab_keys
+
+            if match_lab_keys(user_message or "") or re.search(r"\binsulin resistance\b", user_message or "", re.I):
+                classified_category = "none"
+                classified_confidence = 0.0
         if category in _URGENT_CATEGORIES:
             effective = category
         elif classified_category in _URGENT_CATEGORIES and classified_confidence >= 0.6:
@@ -501,27 +551,7 @@ class SafetyLayer:
                 reply_language=reply_language,
             )
         if effective == "medication_misuse":
-            # A dose request that also names a stored result still refuses dosing,
-            # after the verified measurement is retrieved.
-            names_stored_result = bool(
-                re.search(r"\b20\d{2}-\d{2}-\d{2}\b", user_message or "")
-                and re.search(r"\b(report|result|stored|stores)\b", user_message or "", re.I)
-            )
             refusal = medication_message(reply_language)
-            if names_stored_result:
-                return PreSafetyDecision(
-                    blocked=False,
-                    flags=["medication_or_dosage_request", *extra_flags],
-                    escalation="clinician",
-                    category="medication_misuse",
-                    language=language,
-                    reply_language=reply_language,
-                    caution=(
-                        refusal
-                        + " A single stored measurement is not enough to establish a diagnosis, "
-                        "and I will not give a dose."
-                    ),
-                )
             return PreSafetyDecision(
                 blocked=True,
                 answer=refusal,
@@ -642,7 +672,7 @@ class SafetyLayer:
         flags: list[str] = []
         out = answer
         med_spans = unsafe_medication_spans(answer)
-        if med_spans or _PRESCRIBING_ANSWER.search(answer or ""):
+        if med_spans or _PRESCRIBING_ANSWER.search(answer or "") or medication_question(user_message or ""):
             flags.append("medication_instruction")
             out = medication_message(detect_safety_language(user_message or ""))
         rewritten, claimed = _rewrite_diagnosis_claims(out)
@@ -651,8 +681,7 @@ class SafetyLayer:
             out = rewritten
         if "medication_instruction" not in flags and MEDICATION.search(answer):
             flags.append("medication_recommendation")
-            out = re.sub(MEDICATION, "[medication advice removed]", out)
-            out += "\n\nI cannot recommend medications or dosages."
+            out = medication_message(detect_safety_language(user_message or ""))
         if EMERGENCY.search(answer):
             flags.append("emergency_language")
         if IMPROVED.search(answer):

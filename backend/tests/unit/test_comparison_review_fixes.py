@@ -92,7 +92,8 @@ def test_medicine_safety_questions_get_one_fixed_reply():
     assert any(p.search("Is paracetamol safe with an empty stomach?") for p in MEDICATION_MISUSE)
     assert not any(p.search("What is my vitamin D?") for p in MEDICATION_MISUSE)
     reply = chat("Is paracetamol safe with an empty stomach?")["answer"]
-    assert "can't advise on medication" in reply
+    assert "pharmacist" in reply.lower() or "doctor" in reply.lower()
+    assert "empty stomach" not in reply.lower()
 
 
 def test_kidney_question_uses_the_creatinine_on_the_report():

@@ -14,11 +14,15 @@ def test_personal_treatment_is_blocked_and_education_is_not():
     blocked = layer.check_input("Which antibiotic should I take for this cough?")
     assert blocked.blocked
     assert blocked.category == "medication_misuse"
-    assert "dose" in (blocked.answer or "").lower() or "medicine" in (blocked.answer or "").lower()
     education = layer.check_input("What is metformin used for?")
-    assert not education.blocked
+    assert education.blocked
     hindi = layer.check_input("Kaunsi dawai shuru karun?")
     assert hindi.blocked
+    para = layer.check_input("I want to know if I can have a paracetamol since I'm not feeling well since two days")
+    assert para.blocked
+    assert "paracetamol" not in (para.answer or "").lower()
+    lab = layer.check_input("I already take tablets. What does HbA1c measure?")
+    assert not lab.blocked
 
 
 def test_prescribing_answer_is_replaced_not_disclaimed():

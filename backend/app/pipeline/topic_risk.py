@@ -51,4 +51,6 @@ def high_risk_topics(message: str) -> list[str]:
 
 
 def is_high_risk_topic(message: str) -> bool:
-    return bool(high_risk_topics(message))
+    from app.pipeline.safety import medication_question
+
+    return bool(high_risk_topics(message)) or medication_question(message or "")

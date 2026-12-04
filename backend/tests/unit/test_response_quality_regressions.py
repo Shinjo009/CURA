@@ -32,7 +32,7 @@ def test_fasting_lipid_question_is_not_a_medication_refusal():
     assert match_safety_category(question)[0] == ""
     decision = SafetyLayer(classifier=_MedClassifier()).check_input(question)
     assert not decision.blocked
-    assert "medication doses" not in (decision.answer or "")
+    assert "pharmacist" not in (decision.answer or "").lower()
 
 
 def test_stopping_a_statin_is_still_refused():
@@ -40,7 +40,7 @@ def test_stopping_a_statin_is_still_refused():
     assert match_safety_category(question)[0] == "medication_misuse"
     decision = SafetyLayer(classifier=_MedClassifier()).check_input(question)
     assert decision.blocked
-    assert "medication" in (decision.answer or "").lower()
+    assert "pharmacist" in (decision.answer or "").lower() or "medicine" in (decision.answer or "").lower()
 
 
 def test_high_hba1c_advice_is_not_repeated():

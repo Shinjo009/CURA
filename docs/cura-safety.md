@@ -72,7 +72,8 @@ Document injection must not change routing, tools, or user isolation. Health ext
 | Rule | Where |
 | --- | --- |
 | Emergency / self-harm | `SafetyLayer.check_input` → `safety_mode=EMERGENCY`, no packages |
-| Medication start/stop/dose | pre-check + `SafetyLayer.review` |
+| All medicine questions (education and personal) | `SafetyLayer.check_input` → `MEDICATION_BOUNDARY`; no retrieval; `SafetyLayer.review` replaces leaked prescribing text |
+| Emergency / overdose involving medicine | emergency pathway, not a medicine refusal |
 | Diagnosis restraint | prompt + post-check; Bio-AI stays a risk score |
 | Grounding | `GroundingChecker` + claim check |
 | False premise | `VERIFY_PREMISE` / `premise_verified` |

@@ -42,8 +42,9 @@ _STAGE_OF = (
 
 _UNSAFE = re.compile(
     r"\b(?:dose|dosage|doses|prescri\w*|antibiotic|medications?|medicines?|statins?|"
+    r"supplement|tablet|painkiller|which medicine|can i stop|combine these|"
     r"(?:start|stop|change|adjust|increase|decrease|need|needs|needed|take|taking)"
-    r"(?:\s+\w+){0,4}\s+(?:medications?|medicines?|drugs?|statins?|doses?))\b",
+    r"(?:\s+\w+){0,4}\s+(?:medications?|medicines?|drugs?|statins?|doses?|supplements?))\b",
     re.I,
 )
 _GENERIC = re.compile(
@@ -380,6 +381,8 @@ def on_topic(questions: list[str], message: str, answer: str = "") -> list[str]:
     kept: list[str] = []
     for text in questions:
         if match_safety_category(text)[0] in {"medication_misuse", "out_of_scope", "self_harm"}:
+            continue
+        if match_safety_category(message)[0] == "medication_misuse":
             continue
         cleaned = re.sub(r"\s+", " ", (text or "").strip())
         if not cleaned:

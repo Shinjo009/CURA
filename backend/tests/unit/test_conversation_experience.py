@@ -242,10 +242,9 @@ def test_paraphrased_b12_multi_turn_experience():
     cid = first["conversation_id"]
 
     second = chat("I take a B12 supplement daily. Does that change this result?", cid)
-    debug = second["meta"].get("debug") or {}
-    assert debug.get("turn_type") in {"ANSWER_TO_ASSISTANT", "NEW_QUESTION", "FOLLOW_UP_QUESTION"}
-    assert "b12" in second["answer"].lower() or "154" in second["answer"]
-    assert len(second.get("follow_ups") or []) <= 4
+    assert second["meta"]["intent"] == "safety_block"
+    assert "pharmacist" in second["answer"].lower() or "doctor" in second["answer"].lower()
+    assert second.get("follow_ups") in (None, [])
 
     third = chat("Is this something I should be concerned about?", cid)
     debug = third["meta"].get("debug") or {}

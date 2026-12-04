@@ -1,8 +1,12 @@
 # Safety
 
-Cura does not diagnose, prescribe, or change medication. Differences between SuperShyft and uploaded PDFs are **descriptive**.
+Cura is a personal health-understanding companion. It explains reports, Bio-AI scores, biology, nutrition, lifestyle, and general disease concepts. It is not a doctor, pharmacist, or prescribing assistant.
 
-The first safety gate is local and runs **before** Jev, SuperShyft, document retrieval, and the answer LLM. English, Hindi, and Hinglish emergency/self-harm/medication-misuse patterns are included. Ordinary lifestyle requests such as starting morning walks are not treated as medication changes.
+Cura does not diagnose, prescribe, or answer medication questions of any kind: prescription and over-the-counter medicines, supplements used as treatment, doses, side effects, interactions, suitability, or starting/stopping treatment. Those turns are refused before personal-health retrieval and the answer model. Emergencies (overdose, poisoning, severe reaction, self-harm) still use the emergency pathway instead of a medicine refusal.
+
+Differences between SuperShyft and uploaded PDFs are **descriptive**.
+
+The first safety gate is local and runs **before** Jev, SuperShyft, document retrieval, and the answer LLM. English, Hindi, and Hinglish emergency/self-harm/medication-misuse patterns are included. Ordinary lifestyle requests such as starting morning walks are not treated as medication changes. Non-health requests (programming, finance, travel, entertainment) are declined.
 
 Self-harm requests are diverted to configurable crisis copy (`CRISIS_HELPLINE_TEXT`, `CRISIS_HELPLINE_REGION`). Cura does not invent hotline numbers.
 

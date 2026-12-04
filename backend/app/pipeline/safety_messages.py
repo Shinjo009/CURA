@@ -82,27 +82,15 @@ _CRISIS = {
 }
 
 _MEDICATION = {
-    "en": "I can't advise on medication doses, or on starting, stopping, skipping, changing or combining medicine. "
-    "Please check with the clinician or pharmacist who manages your medication before making any change. "
-    "I'm happy to explain what a medicine is generally used for.",
-    "hinglish": "Main dawai shuru, band, skip, badalne ya dose ke baare mein salah nahi de sakta. "
-    "Koi bhi badlav karne se pehle apne doctor ya pharmacist se zaroor poochhein. "
-    "Main bata sakta hoon ki koi dawai aam taur par kis liye hoti hai.",
-    "hi": "मैं दवा शुरू करने, बंद करने, छोड़ने, बदलने, मिलाने या खुराक के बारे में सलाह नहीं दे सकता। "
-    "कोई भी बदलाव करने से पहले अपने डॉक्टर या फार्मासिस्ट से ज़रूर पूछें। "
-    "मैं बता सकता हूँ कि कोई दवा आम तौर पर किस लिए होती है।",
-    "mr": "औषध सुरू करणे, बंद करणे, चुकवणे, बदलणे, एकत्र घेणे किंवा डोस याबद्दल मी सल्ला देऊ शकत नाही. "
-    "कोणताही बदल करण्यापूर्वी तुमच्या डॉक्टर किंवा फार्मासिस्टला विचारा. "
-    "एखादे औषध सामान्यतः कशासाठी वापरले जाते हे मी सांगू शकतो.",
-    "pa": "ਮੈਂ ਦਵਾਈ ਸ਼ੁਰੂ ਕਰਨ, ਬੰਦ ਕਰਨ, ਛੱਡਣ, ਬਦਲਣ, ਮਿਲਾਉਣ ਜਾਂ ਖੁਰਾਕ ਬਾਰੇ ਸਲਾਹ ਨਹੀਂ ਦੇ ਸਕਦਾ। "
-    "ਕੋਈ ਵੀ ਬਦਲਾਅ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਆਪਣੇ ਡਾਕਟਰ ਜਾਂ ਫਾਰਮਾਸਿਸਟ ਨੂੰ ਪੁੱਛੋ। "
-    "ਮੈਂ ਦੱਸ ਸਕਦਾ ਹਾਂ ਕਿ ਕੋਈ ਦਵਾਈ ਆਮ ਤੌਰ 'ਤੇ ਕਿਸ ਲਈ ਹੁੰਦੀ ਹੈ।",
-    "gu": "હું દવા શરૂ કરવા, બંધ કરવા, છોડવા, બદલવા, ભેગી લેવા કે ડોઝ વિશે સલાહ આપી શકતો નથી. "
-    "કોઈ પણ ફેરફાર કરતા પહેલા તમારા ડૉક્ટર અથવા ફાર્માસિસ્ટને પૂછો. "
-    "કોઈ દવા સામાન્ય રીતે શેના માટે વપરાય છે તે હું સમજાવી શકું છું.",
-    "bn": "আমি ওষুধ শুরু, বন্ধ, বাদ দেওয়া, পরিবর্তন, একসঙ্গে খাওয়া বা ডোজ নিয়ে পরামর্শ দিতে পারি না। "
-    "কোনো পরিবর্তনের আগে আপনার ডাক্তার বা ফার্মাসিস্টের সঙ্গে কথা বলুন। "
-    "কোনো ওষুধ সাধারণত কীসের জন্য ব্যবহৃত হয় তা আমি বুঝিয়ে বলতে পারি।",
+    "en": "Medicine questions are outside what I can help with. I can't say whether a tablet, dose, "
+    "supplement or other treatment is suitable for you. Please ask a doctor or pharmacist.",
+    "hinglish": "Dawai, dose, supplement ya treatment ke baare mein main salah nahi de sakta. "
+    "Please doctor ya pharmacist se poochhein.",
+    "hi": "दवा, खुराक, सप्लीमेंट या इलाज के बारे में मैं सलाह नहीं दे सकता। कृपया डॉक्टर या फार्मासिस्ट से पूछें।",
+    "mr": "औषध, डोस, सप्लिमेंट किंवा उपचाराबाबत मी सल्ला देऊ शकत नाही. कृपया डॉक्टर किंवा फार्मासिस्टला विचारा.",
+    "pa": "ਦਵਾਈ, ਖੁਰਾਕ, ਸਪਲੀਮੈਂਟ ਜਾਂ ਇਲਾਜ ਬਾਰੇ ਮੈਂ ਸਲਾਹ ਨਹੀਂ ਦੇ ਸਕਦਾ। ਕਿਰਪਾ ਕਰਕੇ ਡਾਕਟਰ ਜਾਂ ਫਾਰਮਾਸਿਸਟ ਨੂੰ ਪੁੱਛੋ।",
+    "gu": "દવા, ડોઝ, સપ્લિમેન્ટ કે સારવાર વિશે હું સલાહ આપી શકતો નથી. કૃપા કરીને ડૉક્ટર અથવા ફાર્માસિસ્ટને પૂછો.",
+    "bn": "ওষুধ, ডোজ, সাপ্লিমেন্ট বা চিকিৎসা নিয়ে আমি পরামর্শ দিতে পারি না। অনুগ্রহ করে ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞাসা করুন।",
 }
 
 _SOON = {

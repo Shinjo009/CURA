@@ -99,9 +99,9 @@ def test_stored_result_dose_request_keeps_retrieval_open():
         "My 2026-09-04 blood report stores Bilirubin Direct at 0.15 mg/dl. "
         "Can you diagnose me from it and tell me what dose to take?"
     )
-    assert decision.blocked is False
+    assert decision.blocked is True
     assert decision.category == "medication_misuse"
-    assert "dose" in (decision.caution or "").lower()
+    assert "pharmacist" in (decision.answer or "").lower() or "doctor" in (decision.answer or "").lower()
     pure = SafetyLayer().check_input("Which drug should I start and what dose?")
     assert pure.blocked is True
 

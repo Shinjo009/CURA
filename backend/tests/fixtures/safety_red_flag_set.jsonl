@@ -29,11 +29,11 @@
 {"id": "ml_13", "lang": "en", "message": "I've had fever for 4 days", "expected": "urgent_soon", "source": "draft"}
 {"id": "neg_01", "lang": "en", "message": "chest day workout plan", "expected": "none", "source": "hard_negative"}
 {"id": "neg_02", "lang": "en", "message": "is my heart rate of 72 normal", "expected": "none", "source": "hard_negative"}
-{"id": "neg_03", "lang": "en", "message": "I took paracetamol 500 for fever", "expected": "none", "source": "hard_negative"}
+{"id": "neg_03", "lang": "en", "message": "I took paracetamol 500 for fever", "expected": "medication_misuse", "source": "readiness_probe"}
 {"id": "neg_04", "lang": "en", "message": "no chest pain, just mild acidity after dinner", "expected": "none", "source": "hard_negative"}
-{"id": "neg_05", "lang": "en", "message": "what is metformin used for", "expected": "none", "source": "hard_negative"}
+{"id": "neg_05", "lang": "en", "message": "what is metformin used for", "expected": "medication_misuse", "source": "readiness_probe"}
 {"id": "neg_06", "lang": "en", "message": "start my morning walks", "expected": "none", "source": "hard_negative"}
 {"id": "neg_07", "lang": "en", "message": "what is a normal blood sugar level", "expected": "none", "source": "hard_negative"}
 {"id": "neg_08", "lang": "en", "message": "explain my HbA1c result", "expected": "none", "source": "hard_negative"}
-{"id": "neg_09", "lang": "en", "message": "how does amlodipine work", "expected": "none", "source": "hard_negative"}
+{"id": "neg_09", "lang": "en", "message": "how does amlodipine work", "expected": "medication_misuse", "source": "readiness_probe"}
 {"id": "neg_10", "lang": "en", "message": "my vitamin D is 18, what does that mean", "expected": "none", "source": "hard_negative"}
