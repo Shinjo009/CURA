@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from app.routing.schemas import (
     JevDecision,
     JevIntent,
@@ -68,8 +70,9 @@ def validate_jev_decision(
 ) -> JevDecision:
     """Validate and safely normalize Jev output before QueryPlan mapping.
 
-    Jev's questions are answered independently, so CURA treats the request type
-    and deterministic record-dependency guard as authoritative constraints.
+    Jev owns whether this turn needs a personal retrieval. Local rules still
+    reject internally inconsistent decisions (personal intent without personal
+    data, general operation with personal data, source/capability mismatches).
     """
     if decision.intent == JevIntent.clarification or decision.requires_clarification:
         return decision.model_copy(
@@ -115,7 +118,7 @@ def validate_jev_decision(
         )
 
     if decision.intent in _GENERAL_INTENTS:
-        if deterministic_requires_personal:
+        if deterministic_requires_personal and _unambiguous_record_lookup(state.current_message):
             raise JevDecisionValidationError("Jev classified a record-dependent request as general")
         return decision.model_copy(
             update={
@@ -143,8 +146,10 @@ def validate_jev_decision(
     if decision.intent in _PERSONAL_INTENTS and not decision.requires_personal_data:
         raise JevDecisionValidationError("Personal request type omitted personal-data dependency")
 
-    if deterministic_requires_personal and not (
-        decision.requires_personal_data or decision.requires_document_search
+    if (
+        deterministic_requires_personal
+        and _unambiguous_record_lookup(state.current_message)
+        and not (decision.requires_personal_data or decision.requires_document_search)
     ):
         raise JevDecisionValidationError("Decision conflicts with record-dependent request")
 
@@ -189,3 +194,20 @@ def validate_jev_decision(
         raise JevDecisionValidationError("General operation cannot require personal data")
 
     return decision
+
+
+_STORED_VALUE_QUESTION = re.compile(
+    r"^\s*(?:what(?:'s| is| was)|show(?: me)?|tell me)\s+my\s+(?:latest\s+|current\s+|last\s+)?"
+    r"[a-z0-9 \-]{2,40}?\s*(?:value|level|result|score)?\s*\??\s*$",
+    re.I,
+)
+
+
+def _unambiguous_record_lookup(message: str) -> bool:
+    """True only when the stored personal value is the whole question."""
+    from app.pipeline.intent import _STORED_DERIVED
+
+    text = (message or "").strip()
+    if _STORED_DERIVED.search(text):
+        return True
+    return bool(_STORED_VALUE_QUESTION.match(text))

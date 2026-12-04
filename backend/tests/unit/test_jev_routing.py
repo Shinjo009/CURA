@@ -174,6 +174,25 @@ def test_validated_decisions_map_to_existing_query_plan(decision, expected):
     assert isinstance(plan.knowledge_scope, KnowledgeScope)
 
 
+def test_jev_may_keep_education_general_even_when_the_user_says_my():
+    state = JevRoutingState(current_message="What shall be my ideal BMI?")
+    kept = validate_jev_decision(
+        _decision(
+            intent=JevIntent.general_health_question,
+            source=JevSource.none,
+            operation=JevOperation.general_answer,
+            requires_personal_data=False,
+        ),
+        state,
+        deterministic_requires_personal=True,
+    )
+    assert kept.intent == JevIntent.general_health_question
+    assert not kept.requires_personal_data
+    plan = plan_from_jev(kept, state.current_message)
+    assert plan.intent == IntentType.general_health_question
+    assert not plan.needs_blood
+
+
 def test_general_false_positive_is_rejected():
     state = JevRoutingState(current_message="What lifestyle changes can lower my LDL?")
     bad = _decision(

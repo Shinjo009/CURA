@@ -118,6 +118,14 @@ def render_missing_blood_marker(context: HealthContext) -> str:
         context.missing[0] if context.missing else None,
     )
     label = (item.name if item else None) or context.resolved_topic_name
+    derived_key = (getattr(item, "key", None) or context.resolved_topic or "").lower()
+    derived_label = (label or "").strip().lower()
+    if derived_key in {"bmi", "waist", "mentzer"} or derived_label in {"bmi", "waist", "body mass index", "mentzer index"}:
+        name = label or "BMI"
+        return (
+            f"{name} is calculated from height and weight. It is not a blood-test result, "
+            "so I will not look it up on a lab report. I can explain how it is used and typical ranges."
+        )
     if label and label.strip().lower() in {"blood", "blood report"}:
         label = context.resolved_topic_name
     if label and label.islower() and len(label) <= 4:

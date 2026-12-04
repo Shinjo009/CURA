@@ -457,7 +457,12 @@ def build_task_plan(
     sources: list[str] = []
     named = named_personal_sources(message)
     lifestyle_only = expansion.domains == ["lifestyle_recovery"] and "blood" not in expansion.sources
-    if (plan.needs_blood or "blood" in named or "blood" in expansion.sources) and not lifestyle_only:
+    jev_no_retrieve = decision is not None and (
+        not decision.requires_personal_data
+        or decision.source == JevSource.none
+        or decision.operation == JevOperation.general_answer
+    )
+    if (plan.needs_blood or "blood" in named or "blood" in expansion.sources) and not lifestyle_only and not jev_no_retrieve:
         sources.append("blood")
     if plan.needs_bio_ai or "bio_ai" in named or "bio_ai" in expansion.sources:
         sources.append("bio_ai")
@@ -641,6 +646,18 @@ def attach_task_plan(plan: QueryPlan, message: str, *, decision: JevDecision | N
         if plan.intent == IntentType.general_health_question:
             plan.intent = IntentType.questionnaire_lookup
     personal = plan.knowledge_scope == KnowledgeScope.personal or plan.needs_personal_data
+    jev_no_retrieve = decision is not None and (
+        not decision.requires_personal_data
+        or decision.source == JevSource.none
+        or decision.operation == JevOperation.general_answer
+    )
+    if jev_no_retrieve:
+        plan.needs_blood = False
+        plan.needs_bio_ai = False
+        plan.needs_supershyft = False
+        plan.needs_general = True
+        plan.knowledge_scope = KnowledgeScope.general
+        personal = False
     # An explicitly attached upload already won source selection. Do not put the
     # same biomarker question back onto SuperShyft blood records.
     explicit_upload = bool(plan.needs_user_uploaded and not plan.needs_cross_source)

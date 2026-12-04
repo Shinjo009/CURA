@@ -505,6 +505,7 @@ class ReasoningService:
             }
             and plan.needs_blood
             and not context.markers
+            and (plan.topic or "") not in {"bmi", "waist", "mentzer"}
             and any(getattr(item, "reason", None) in {"no_reports", "not_in_reports"} for item in context.missing)
         ):
             return ReasoningResult(answer=render_missing_blood_marker(context), llm_mode="structured_blood")

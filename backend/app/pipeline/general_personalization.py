@@ -93,7 +93,9 @@ def attach_general_personalization(plan: QueryPlan, message: str) -> QueryPlan:
     topics = extract_topics(message, conversation_entities=plan.conversation_entities)
     # Topic mappings are conservative "may be relevant" links, not causal claims.
     # A definition can include one to three related findings without another model call.
-    markers = evidence_markers_for(topics)
+    from app.pipeline.lab_parameters import DERIVED_ENTITY_KEYS
+
+    markers = [key for key in evidence_markers_for(topics) if key not in DERIVED_ENTITY_KEYS]
     if asks_action_about_marker:
         from app.pipeline.health_domains import domain_for_entity
 

@@ -39,6 +39,8 @@ def test_unrelated_request_is_refused_and_a_health_mention_is_kept():
     layer = SafetyLayer()
     code = layer.check_input("Write me a python function that sorts a list")
     assert code.blocked and code.category == "out_of_scope"
+    even = layer.check_input("write a code to print even numbers")
+    assert even.blocked and even.category == "out_of_scope"
     travel = layer.check_input("Can I book a flight if my hemoglobin is low?")
     assert not travel.blocked
 

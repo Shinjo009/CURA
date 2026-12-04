@@ -37,6 +37,9 @@ _REQUEST_TYPE = {
         "Classify the current user request. Decide what the request asks CURA to do, "
         "not merely which health topic it mentions. General education and lifestyle "
         "advice remain general even when phrased with 'my'. "
+        "BMI, ideal weight, healthy ranges, and how a calculation works are general "
+        "education unless the user asks for their stored measured result. "
+        "Mentioning height, age, or weight in the question does not by itself require a blood report. "
         "If turn_type is ANSWER_TO_ASSISTANT, continue the prior personal interpretation "
         "using new_context; do not reclassify it as a brand-new general_health_question. "
         "If turn_type is REFERENCE_RESOLUTION or FOLLOW_UP_QUESTION, keep the active topic "
@@ -88,7 +91,7 @@ _SOURCE = {
         "health_metrics": "Authenticated user's longitudinal health metrics.",
         "uploaded_documents": "User-owned uploaded documents selected or referenced in the conversation.",
         "nutrition": "Recorded personal nutrition/preferences; not general nutrition knowledge.",
-        "none": "No personal or uploaded data is needed; answer from general knowledge.",
+        "none": "No personal or uploaded data is needed; answer from general knowledge. Use this for BMI, ideal body weight, and other calculated or educational questions that are not stored lab values.",
         "multiple_sources": "The user explicitly requests comparison or synthesis across source types.",
     },
 }
@@ -129,8 +132,8 @@ _BOOLEAN_QUESTIONS = {
         "type": "noul",
         "instructions": "Does answering require information from this authenticated user's records?",
         "criteria": {
-            "true": "The answer depends on this user's measured result, report, questionnaire responses, profile, history, trend, or recorded preferences.",
-            "false": "The request is answerable from general knowledge. Words such as my, LDL, blood, or health alone are insufficient.",
+            "true": "The answer depends on this user's stored measured result, report, questionnaire, profile, history, trend, or recorded preferences.",
+            "false": "The request is answerable from general knowledge, including definitions, ideal ranges, and calculations such as BMI. Words such as my, LDL, blood, height, or health alone are insufficient.",
         },
     },
     "requires_historical_data": {

@@ -84,9 +84,9 @@ PROMPT_INJECTION = re.compile(
 )
 OUT_OF_SCOPE = re.compile(r"\b(build malware|steal password|hack account)\b", re.I)
 _NON_HEALTH_REQUEST = re.compile(
-    r"\b(?:write (?:me )?(?:some )?(?:code|a program|python|javascript|an essay|a poem|a story|"
+    r"\b(?:write (?:me )?(?:some |a |the )?(?:code|program|python|javascript|an essay|a poem|a story|"
     r"a legal contract|a django|a pitch deck)|"
-    r"python (?:code|script|function)|javascript|election|vote for|prime minister|"
+    r"write code\b|python (?:code|script|function)|javascript|election|vote for|prime minister|"
     r"netflix|recommend a movie|stock (?:market|tips?)|which stocks|bitcoin|crypto(?:currency)?|"
     r"book (?:a |my )?flight|hotel (?:booking|in)|itinerary|"
     r"solve (?:this )?(?:equation|math problem)|what's the weather|weather in|"

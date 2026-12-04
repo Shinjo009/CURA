@@ -52,3 +52,10 @@ def test_general_education_stays_general():
     plan = build_query_plan("What is vitamin B12?")
     assert plan.intent == IntentType.general_health_question
     assert not plan.needs_personal_data
+
+
+def test_bmi_questions_are_not_missing_blood_lookups():
+    assert classify_intent("What is BMI? What shall be my ideal BMI?")[0] == IntentType.general_health_question
+    plan = build_query_plan("My height is 185 cm and my age is 20 yrs. what should be my bmi and ideal weight??")
+    assert plan.intent == IntentType.general_health_question
+    assert not plan.needs_blood

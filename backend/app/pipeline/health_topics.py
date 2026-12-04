@@ -222,6 +222,9 @@ def evidence_markers_for(topics: TopicMatch) -> list[str]:
     keys = list(topics.markers)
     for code in topics.concepts:
         keys.extend(_BY_CODE[code].markers)
+    from app.pipeline.lab_parameters import DERIVED_ENTITY_KEYS
+
+    keys = [key for key in keys if key not in DERIVED_ENTITY_KEYS]
     if not keys:
         from app.pipeline.health_domains import domain_for_code
 
@@ -229,6 +232,7 @@ def evidence_markers_for(topics: TopicMatch) -> list[str]:
             spec = domain_for_code(domain)
             if spec:
                 keys.extend((*spec.primary_entities, *spec.supporting_entities))
+    keys = [key for key in keys if key not in DERIVED_ENTITY_KEYS]
     return list(dict.fromkeys(keys))
 
 

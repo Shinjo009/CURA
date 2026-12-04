@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 
 from app.contracts.common import AnswerDepth, IntentType, KnowledgeScope
-from app.pipeline.lab_parameters import match_lab_keys, parameter_alias_map
+from app.pipeline.lab_parameters import DERIVED_ENTITY_KEYS, match_lab_keys, parameter_alias_map
 from app.pipeline.language import normalize_for_intent
 from app.pipeline.medical_terms import MARKER_ALIASES_I18N
 from app.pipeline.operations import is_provenance_request
@@ -319,6 +319,12 @@ def _contains(text: str, *needles: str) -> bool:
     return any(n in text for n in needles)
 
 
+_STORED_DERIVED = re.compile(
+    r"\b(?:what(?:'s| is)|show|tell me) my (?:bmi|body mass index|waist(?: circumference)?|mentzer(?: index)?)\b",
+    re.I,
+)
+
+
 def _pure_value_lookup(text: str) -> bool:
     """A stored value answers the turn only when that is the whole request.
 
@@ -623,6 +629,11 @@ def classify_intent(
     # Educational/general unless this turn needs this user's records.
     if educational and not personal_turn:
         return IntentType.general_health_question, topic, name, depth
+
+    # BMI and waist are profile/derived, not blood tests. "What is BMI?" and
+    # "what should my BMI be?" need an explanation, not a missing-lab reply.
+    if marker in DERIVED_ENTITY_KEYS and not _STORED_DERIVED.search(text):
+        return IntentType.general_health_question, marker, name, depth
 
     if personal_turn and explicit_questionnaire_request(message) and not marker and not bio:
         q_topic = questionnaire_topic(message)

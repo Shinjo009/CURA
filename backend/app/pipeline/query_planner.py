@@ -12,7 +12,7 @@ from app.pipeline.response_planner import repair_report_level_plan
 from app.pipeline.task_contract import apply_task_contract
 from app.pipeline.conversation_state import apply_to_query_plan, ensure_named_report_metrics
 from app.contracts.conversation_state import ConversationState
-from app.pipeline.lab_parameters import match_lab_keys, primary_lab_key
+from app.pipeline.lab_parameters import DERIVED_ENTITY_KEYS, match_lab_keys, primary_lab_key
 from app.pipeline.questionnaire_topics import (
     explicit_questionnaire_request,
     is_questionnaire_topic,
@@ -215,12 +215,17 @@ def build_query_plan(
     if named_assessment and intent in {IntentType.bio_ai_explanation, IntentType.bio_ai_score}:
         needs_blood = False
         needs_bio_ai = True
-    elif match_lab_keys(message) and intent != IntentType.questionnaire_lookup and (personal or prior_personal):
+    elif any(key not in DERIVED_ENTITY_KEYS for key in match_lab_keys(message)) and intent != IntentType.questionnaire_lookup and (personal or prior_personal):
         needs_blood = True
         if prior_personal and not personal:
             personal = True
             scope = KnowledgeScope.personal
             intent = IntentType.blood_marker_explanation
+    labs_named = match_lab_keys(message)
+    if labs_named and all(key in DERIVED_ENTITY_KEYS for key in labs_named):
+        needs_blood = False
+        if personal:
+            needs_profile = True
     lowered_msg = message.lower()
     if personal and any(token in lowered_msg for token in ("last year", "previous year", "histor")):
         history = True
@@ -372,10 +377,25 @@ def build_query_plan(
     }:
         plan.needs_blood = False
         plan.needs_bio_ai = True
-    return plan
+    return _do_not_retrieve_for_general_education(plan)
 
 
 _NEED_A_TEST = re.compile(r"\b(?:do i need|should i (?:get|do|have|take)|need an?)\b[^?]{0,30}\btests?\b", re.I)
+
+
+def _do_not_retrieve_for_general_education(plan: QueryPlan) -> QueryPlan:
+    """A general-education turn must not query SuperShyft blood records."""
+    if plan.intent != IntentType.general_health_question:
+        return plan
+    return plan.model_copy(
+        update={
+            "needs_blood": False,
+            "knowledge_scope": KnowledgeScope.general,
+            "source": QuerySource.general,
+            "needs_supershyft": False,
+            "needs_general": True,
+        }
+    )
 
 
 def _own_result_for_test_question(plan: QueryPlan, message: str) -> QueryPlan:
@@ -383,7 +403,7 @@ def _own_result_for_test_question(plan: QueryPlan, message: str) -> QueryPlan:
     from app.pipeline.lab_parameters import FAMILY_QUERY_KEYS, is_lab_key
 
     topic = plan.topic or ""
-    if plan.needs_blood or not _NEED_A_TEST.search(message or "") or not (topic in FAMILY_QUERY_KEYS or is_lab_key(topic)):
+    if plan.needs_blood or not _NEED_A_TEST.search(message or "") or topic in DERIVED_ENTITY_KEYS or not (topic in FAMILY_QUERY_KEYS or is_lab_key(topic)):
         return plan
     return plan.model_copy(update={"needs_blood": True, "needs_personal_data": True})
 
