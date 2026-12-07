@@ -570,7 +570,21 @@ def attach_task_plan(plan: QueryPlan, message: str, *, decision: JevDecision | N
         for key in codes
         if is_lab_key(key) or key in FAMILY_QUERY_KEYS or key in DERIVED_ENTITY_KEYS or key in risk_codes
     ]
-    plan.requested_metrics = codes
+    named = match_lab_keys(message)
+    family_named = any(key in FAMILY_QUERY_KEYS for key in named)
+    if named and not family_named:
+        from app.pipeline.health_patterns import related_markers
+        from app.pipeline.intent import _pure_value_lookup
+        from app.pipeline.semantic_plan import ReasoningGoal, infer_goals
+
+        primary, secondary = infer_goals(message)
+        skip_related = _pure_value_lookup(message) or primary == ReasoningGoal.compare or ReasoningGoal.compare in secondary
+        related = [] if skip_related else related_markers(named)
+        extras = [key for key in codes if key not in named and key not in related]
+        plan.requested_metrics = list(dict.fromkeys([*named, *related]))
+        plan.optional_entities = list(dict.fromkeys([*(plan.optional_entities or []), *extras]))
+    else:
+        plan.requested_metrics = codes
     singular_follow_up = (plan.conversation_turn or "") in {
         "FOLLOW_UP_QUESTION",
         "REFERENCE_RESOLUTION",
@@ -583,7 +597,10 @@ def attach_task_plan(plan: QueryPlan, message: str, *, decision: JevDecision | N
         plan.domains = []
     plan.domains = list(task.domains)
     plan.selectors = [item.value for item in task.selectors]
-    plan.optional_entities = [item.code for item in task.entities if item.optional]
+    plan.optional_entities = list(dict.fromkeys([
+        *(plan.optional_entities or []),
+        *[item.code for item in task.entities if item.optional],
+    ]))
     plan.display_entities = list(task.display_entities)
     plan.reasoning_context = list(dict.fromkeys([*task.reasoning_context, *(plan.reasoning_context or [])]))
     plan.operations = task.operation_values()

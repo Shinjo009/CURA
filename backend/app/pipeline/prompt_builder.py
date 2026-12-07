@@ -34,6 +34,7 @@ class PromptBuilder:
                 "broad_summary": bool(contract.get("broad_summary")),
                 "recommendations_requested": bool(contract.get("recommendations_requested")),
                 "primary_source": contract.get("primary_source"),
+                "requested_entities": contract.get("requested_entities") or contract.get("card_keys") or None,
             }
             task = {k: v for k, v in task.items() if v not in (None, "", [], False)}
             evidence_block = ""

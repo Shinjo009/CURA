@@ -166,6 +166,19 @@ _FOOD_WORDS = re.compile(r"\b(eat|eating|diet|food|foods|meal|meals|nutrition|ve
 _WHOLE_REPORT = re.compile(r"\b(whole|entire|full|complete|overall|summar\w+|how am i doing)\b", re.I)
 
 
+def _metrics_for_named(named: list[str], current: list[str]) -> tuple[list[str], list[str]]:
+    """Keep every explicitly named entity. Drop unrelated panel expansion, not family members."""
+    from app.pipeline.lab_parameters import FAMILY_QUERY_KEYS
+
+    if not named:
+        return list(current), []
+    family = any(key in FAMILY_QUERY_KEYS for key in named)
+    if family:
+        return list(dict.fromkeys([*named, *current])), []
+    extras = [key for key in current if key not in named]
+    return list(dict.fromkeys([*named, *[key for key in current if key in named]])), extras
+
+
 def _intent_for(semantic: SemanticHealthPlan, topics_markers: list[str], topics_bio: list[str]) -> IntentType:
     goal = semantic.primary_goal
     if goal == ReasoningGoal.compare:
@@ -277,20 +290,21 @@ def reconcile_query_plan(plan: QueryPlan, semantic: SemanticHealthPlan) -> tuple
         plan.needs_lifestyle = plan.needs_questionnaire and HealthSource.profile in wanted
         if plan.history and plan.time_scope in {None, "", "none"}:
             plan.time_scope = "previous"
-    elif (
-        plan.intent in {IntentType.latest_result, IntentType.bio_ai_score}
-        and semantic.goal_from_cue
-        and semantic.primary_goal != ReasoningGoal.lookup
-        and (semantic.markers or semantic.bio_ai)
-    ):
-        # The router kept a value lookup, but the accepted goal needs the rest of the question.
+    lookup_only = semantic.primary_goal == ReasoningGoal.lookup and not semantic.secondary_goals
+    lookup_intents = {IntentType.latest_result, IntentType.bio_ai_score, IntentType.previous_result}
+    if plan.intent in lookup_intents and not lookup_only and (semantic.markers or semantic.bio_ai or semantic.concepts):
+        # The initial classifier kept a value lookup, but the accepted plan is a richer request.
         changes.append("lookup_to_explanation")
         intent = _intent_for(semantic, semantic.markers, semantic.bio_ai)
-        metrics = list(dict.fromkeys([*(semantic.markers or []), *(plan.requested_metrics or [])]))
+        named = list(dict.fromkeys([*(semantic.markers or []), *(semantic.bio_ai or [])]))
+        metrics, extras = _metrics_for_named(named, plan.requested_metrics or [])
         plan = plan.model_copy(update={
             "intent": intent,
             "requested_metrics": metrics or list(plan.requested_metrics or []),
+            "optional_entities": list(dict.fromkeys([*(plan.optional_entities or []), *extras])),
+            "display_entities": named or list(plan.display_entities or []),
             "reasoning_required": True,
+            "operation": "PERSONAL_INTERPRETATION",
             "answer_depth": plan.answer_depth,
         })
     else:
@@ -334,10 +348,23 @@ def reconcile_query_plan(plan: QueryPlan, semantic: SemanticHealthPlan) -> tuple
     if changes:
         plan.data_sources = list(dict.fromkeys([*data_sources, *(plan.data_sources or [])]))
         logger.info("semantic_reconcile changes=%s intent=%s sources=%s", changes, plan.intent.value, plan.data_sources)
-    if any(item.startswith("lookup_to_") or item in {"general_to_personal", "summary_to_focused", "clarification_removed"} for item in changes):
-        from app.pipeline.task_contract import stamp_answer_spec
+    explicit = list(dict.fromkeys([*(semantic.markers or []), *(semantic.bio_ai or [])]))
+    if explicit:
+        metrics, extras = _metrics_for_named(explicit, plan.requested_metrics or [])
+        if metrics != list(plan.requested_metrics or []) or extras:
+            plan = plan.model_copy(update={
+                "requested_metrics": metrics or list(plan.requested_metrics or []),
+                "optional_entities": list(dict.fromkeys([*(plan.optional_entities or []), *extras])),
+                "display_entities": list(plan.display_entities or explicit),
+            })
+            if "explicit_entities" not in changes:
+                changes.append("explicit_entities")
+    from app.pipeline.task_contract import stamp_answer_spec
 
-        plan = stamp_answer_spec(plan, plan.raw_message)
+    plan = stamp_answer_spec(plan, plan.raw_message, semantic=semantic)
+    contract = plan.task_contract or {}
+    if contract.get("goal") and contract.get("goal") != "lookup" and plan.operation == "LOOKUP":
+        plan = plan.model_copy(update={"operation": "PERSONAL_INTERPRETATION", "reasoning_required": True})
     return plan, changes
 
 

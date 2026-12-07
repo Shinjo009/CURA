@@ -192,7 +192,10 @@ _CUES: dict[ReasoningGoal, tuple[re.Pattern[str], ...]] = {
         _rx(r"\b(?:mean|means|meaning|explain\w*|interpret\w*|understand|what does|what do|tell me about|how can both|both be true|makes? sense|matlab)\b"),
     ),
     ReasoningGoal.lookup: (
-        _rx(r"\b(?:what(?:'s| is| was| are| were) my|show(?: me)? my|tell me my|my latest|value|level|reading|result|score|what did i (?:say|report|answer|write)|when was)\b"),
+        _rx(r"\b(?:what(?:'s| is| was| are| were) my|show(?: me)? my|tell me my|my latest|value|level|reading|result|score|figure|what did i (?:say|report|answer|write)|when was)\b"),
+        _rx(r"\b(?:pull|look up|looked up)\b"),
+        _rx(r"\b(?:what about|how much|how many)\b"),
+        _rx(r"^(?:and|aur)\s+\S.{0,40}$"),
     ),
     ReasoningGoal.document_lookup: (
         _rx(r"\b(?:uploaded|upload|pdf|attached|attachment|this document|the document|my document|scan)\b"),

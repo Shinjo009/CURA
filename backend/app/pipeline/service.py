@@ -1570,6 +1570,6 @@ def _add_related_markers(plan, semantic):
         return plan, []
     return plan.model_copy(update={
         "requested_metrics": list(dict.fromkeys([*current, *related])),
-        "display_entities": list(plan.display_entities or current),
+        "display_entities": list(semantic.markers or plan.display_entities or current),
         "needs_blood": True,
     }), related

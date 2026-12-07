@@ -131,7 +131,36 @@ _BROAD = re.compile(
 )
 
 
-def stamp_answer_spec(plan: QueryPlan, message: str | None = None) -> QueryPlan:
+def _goal_from_semantic(semantic) -> str | None:
+    """Map an accepted semantic plan onto the existing task-contract goals."""
+    if semantic is None:
+        return None
+    from app.pipeline.semantic_plan import ReasoningGoal
+
+    goals = {semantic.primary_goal, *semantic.secondary_goals}
+    lookup_only = semantic.primary_goal == ReasoningGoal.lookup and not semantic.secondary_goals
+    if lookup_only:
+        return "lookup"
+    if ReasoningGoal.action in goals or ReasoningGoal.prioritize in goals:
+        return "advise"
+    if ReasoningGoal.compare in goals:
+        return "compare"
+    if ReasoningGoal.synthesize in goals:
+        return "synthesize"
+    if goals & {
+        ReasoningGoal.explain,
+        ReasoningGoal.causes,
+        ReasoningGoal.assess,
+        ReasoningGoal.risk,
+        ReasoningGoal.follow_up,
+    }:
+        return "interpret"
+    if semantic.primary_goal == ReasoningGoal.general_education:
+        return "explain"
+    return None
+
+
+def stamp_answer_spec(plan: QueryPlan, message: str | None = None, semantic=None) -> QueryPlan:
     """Record the resolved task. Does not add sources or replace the router."""
     text = message or plan.raw_message or ""
     intent = plan.intent.value if plan.intent else ""
@@ -148,7 +177,12 @@ def stamp_answer_spec(plan: QueryPlan, message: str | None = None) -> QueryPlan:
     broad = intent in {"broad_health_summary", "health_scenario", "report_explanation"} or bool(_BROAD.search(text))
     if named_focus or understand_report or (_ADVISE.search(text) and not _BROAD.search(text)):
         broad = False
-    if _ADVISE.search(text) or intent == "nutrition_guidance":
+    semantic_goal = _goal_from_semantic(semantic)
+    if semantic_goal:
+        goal = semantic_goal
+        if semantic_goal == "advise" and not _BROAD.search(text):
+            broad = False
+    elif _ADVISE.search(text) or intent == "nutrition_guidance":
         goal = "advise"
     elif plan.compare or intent in {"trend", "bio_ai_comparison"}:
         goal = "compare"
@@ -170,7 +204,7 @@ def stamp_answer_spec(plan: QueryPlan, message: str | None = None) -> QueryPlan:
         broad = False
     from app.pipeline.lab_parameters import match_lab_keys
 
-    named = match_lab_keys(text)
+    named = list(getattr(semantic, "markers", None) or []) or match_lab_keys(text)
     if not broad and named and goal != "synthesize":
         card_keys = named[:4]
     else:
@@ -188,6 +222,19 @@ def stamp_answer_spec(plan: QueryPlan, message: str | None = None) -> QueryPlan:
         length = "100-150"
     primary = _primary_source(text, plan)
     existing = dict(plan.task_contract or {})
+    prior_ops = list(existing.get("operations") or [])
+    if goal != "lookup":
+        prior_ops = [item for item in prior_ops if str(item).upper() not in {"LOOKUP"}]
+        if existing.get("response_type") == "MARKER_LOOKUP":
+            existing["response_type"] = "PERSONAL_EXPLANATION"
+    semantic_ops = [
+        goal_item.value
+        for goal_item in [
+            getattr(semantic, "primary_goal", None),
+            *list(getattr(semantic, "secondary_goals", None) or []),
+        ]
+        if goal_item
+    ]
     existing.update(
         {
             "intent": intent,
@@ -197,6 +244,12 @@ def stamp_answer_spec(plan: QueryPlan, message: str | None = None) -> QueryPlan:
             "broad_summary": broad,
             "recommendations_requested": goal == "advise",
             "card_keys": card_keys,
+            "requested_entities": list(dict.fromkeys([
+                *(getattr(semantic, "markers", None) or []),
+                *(getattr(semantic, "bio_ai", None) or []),
+                *named[:4],
+            ])),
+            "operations": list(dict.fromkeys([*prior_ops, *semantic_ops])),
             "length_band": length,
             "primary_source": primary,
         }

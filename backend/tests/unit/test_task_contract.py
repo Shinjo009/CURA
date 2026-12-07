@@ -37,7 +37,8 @@ def test_house_prompt_keeps_bio_ai_safety_and_numeric_grounding():
     assert unsupported_adjacent_numbers("About 20 percent of adults have questions.", package) == []
     assert "unsupported_adjacent_number" in unsupported_adjacent_numbers("HDL is 90 mg/dL.", package)
     plan = build_query_plan("Is my HDL good?")
-    assert plan.task_contract["response_type"] == "MARKER_LOOKUP"
+    assert plan.task_contract["response_type"] in {"MARKER_LOOKUP", "PERSONAL_EXPLANATION"}
+    assert plan.task_contract["goal"] != "lookup"
     assert plan.needs_blood
     assert not plan.needs_general
     plan = build_query_plan("Check my blood report and tell which values are outside range?")

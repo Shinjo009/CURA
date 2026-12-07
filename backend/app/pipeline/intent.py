@@ -188,6 +188,7 @@ _PERSONAL_RECORD = re.compile(
     r"has my .{0,40}\b(?:improved|changed|increased|decreased|gone)|"
     r"compare my|"
     r"my (?:blood|lab|bio-?ai) (?:report|result|test)|"
+    r"this (?:blood |lab )?report|"
     r"what does my .{0,40}(?:report|result) say|"
     r"should i .{0,40}based on my"
     r")\b",
@@ -328,8 +329,9 @@ _STORED_DERIVED = re.compile(
 def _pure_value_lookup(text: str) -> bool:
     """A stored value answers the turn only when that is the whole request.
 
-    A recognised goal other than retrieval keeps the question on the reasoning
-    path. Naming a result, with no other goal, is still a direct lookup.
+    Lookup is selected only when retrieval of a verified value, classification
+    or report detail can satisfy the complete request. Naming a medical entity
+    is not enough: there must be an exclusive retrieval goal.
     """
     from app.pipeline.semantic_plan import ReasoningGoal, _goals_in, infer_goals
 
@@ -341,7 +343,7 @@ def _pure_value_lookup(text: str) -> bool:
     found = _goals_in(text or "")
     if primary == ReasoningGoal.document_lookup and ReasoningGoal.lookup in found:
         return True
-    return not found
+    return False
 
 
 def is_personal_utterance(message: str) -> bool:
