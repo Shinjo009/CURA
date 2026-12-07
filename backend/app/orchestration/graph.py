@@ -137,6 +137,8 @@ def join_classifier(state: ConversationState) -> dict:
     return {
         "safety_blocked": bool(decision.blocked),
         "safety_category": getattr(decision, "category", None),
+        "safety_decision": decision,
+        "safety_answer": getattr(decision, "answer", None),
         "persisted": False,
         "node_visits": [*(state.get("node_visits") or []), "join_classifier"],
     }

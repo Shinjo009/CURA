@@ -239,6 +239,8 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     # Bearer token required on GET /metrics when set (recommended in production).
     metrics_token: str = ""
+    chat_message_max_chars: int = 12_000
+    chat_document_ids_max: int = 20
     # Chat requests one process handles at once; more get 429 with Retry-After.
     max_in_flight_chats: int = 32
     # Worker threads for sync handlers (chat waits on Jev and the model in a thread).
@@ -345,6 +347,9 @@ class Settings(BaseSettings):
             self.allow_mock_header_override = False
             self.allow_mock_auth_with_real_health = False
             self.mock_user_id = ""
+            self.response_diagnostics = False
+            self.cura_prompt_debug = False
+            self.cura_model_routing_debug = False
         return self
 
 

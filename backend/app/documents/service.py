@@ -84,6 +84,10 @@ class DocumentService:
         conversation_id: str | None = None,
     ) -> DocumentOut:
         shown, mime = validate_pdf_upload(filename=filename, content_type=content_type, data=data)
+        if conversation_id:
+            from app.db.repositories import ConversationRepository
+
+            ConversationRepository(self.db).get_for_subject(conversation_id, user_id)
         document_id = str(uuid.uuid4())
         digest = hashlib.sha256(data).hexdigest()
         storage_key = None

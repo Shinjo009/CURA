@@ -17,7 +17,7 @@ botocore==1.43.108
     # via
     #   boto3
     #   s3transfer
-certifi==2026.7.22
+certifi==2026.10.19
     # via
     #   httpcore
     #   httpx
@@ -92,7 +92,7 @@ mako==1.4.3
     # via alembic
 markupsafe==3.0.4
     # via mako
-opentelemetry-api==1.45.0
+opentelemetry-api==1.45.2
     # via fastapi
 orjson==3.13.0
     # via
@@ -128,7 +128,7 @@ pyjwt==2.15.1
     # via
     #   -r requirements.txt
     #   pyjwt
-pypdf==6.19.0
+pypdf==7.3.0
     # via -r requirements.txt
 python-dateutil==2.9.0.post0
     # via botocore

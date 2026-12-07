@@ -33,6 +33,7 @@ def _prod(**overrides) -> Settings:
         redis_url="redis://cache:6379/0",
         redis_required=True,
         database_url="postgresql+psycopg://cura:pw@db/cura",
+        metrics_token="metrics-token-16ch",
     )
     base.update(overrides)
     return Settings(**base)
@@ -53,6 +54,7 @@ def test_production_config_accepts_a_complete_setup():
         ({"document_storage_backend": "local"}, "DOCUMENT_STORAGE_BACKEND"),
         ({"redis_required": False}, "REDIS_REQUIRED"),
         ({"database_url": "sqlite:///./cura.db"}, "DATABASE_URL"),
+        ({"metrics_token": ""}, "METRICS_TOKEN"),
     ],
 )
 def test_production_refuses_dev_or_placeholder_values(overrides, fragment):

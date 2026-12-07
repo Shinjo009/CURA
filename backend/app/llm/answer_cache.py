@@ -20,7 +20,10 @@ logger = logging.getLogger("cura.llm")
 
 
 def _key(messages: list[dict[str, str]], model: str) -> str:
-    material = json.dumps({"model": model, "messages": messages, "v": settings.answer_cache_version}, sort_keys=True)
+    material = json.dumps(
+        {"model": model, "messages": messages, "v": settings.answer_cache_version, "scope": "shared_education"},
+        sort_keys=True,
+    )
     return "cura:answer:" + hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 

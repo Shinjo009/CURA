@@ -1,6 +1,6 @@
 # CURA architecture
 
-Verified checkpoint: tag `cura-2.0-consolidated` at `910e048`. Earlier checkpoints stay where they are: `cura-2.0-langgraph-verified` and `backup/cura-2.0-langgraph-verified` at `2b836e9`, and `cura-2.0-pre-langgraph` and `backup/cura-2.0-native` at `70fbafd`. Production `langgraph_non_document` stays false.
+Verified checkpoint: tag `cura-2.0-security-hardened` and branch `backup/cura-2.0-security-hardened`. Earlier checkpoints stay where they are: `cura-2.0-consolidated` at `910e048`, `cura-2.0-langgraph-verified` and `backup/cura-2.0-langgraph-verified` at `2b836e9`, and `cura-2.0-pre-langgraph` and `backup/cura-2.0-native` at `70fbafd`. Production `langgraph_non_document` stays false.
 
 ## Repository
 
@@ -110,6 +110,12 @@ Development meta includes the plan, model, and retrieval fields. Compare `meta.l
 
 ```bash
 git switch -c restore-consolidated cura-2.0-consolidated
+```
+
+Security freeze rollback:
+
+```bash
+git switch -c restore-security-hardened cura-2.0-security-hardened
 ```
 
 The earlier graph checkpoint remains `cura-2.0-langgraph-verified`. Native-only rollback remains `cura-2.0-pre-langgraph` and `backup/cura-2.0-native`. Do not move those refs.

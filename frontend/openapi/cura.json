@@ -1495,6 +1495,7 @@
             "items": {
               "type": "string"
             },
+            "maxItems": 20,
             "title": "Document Ids",
             "type": "array"
           },
@@ -1515,6 +1516,8 @@
             "type": "string"
           },
           "message": {
+            "maxLength": 12000,
+            "minLength": 1,
             "title": "Message",
             "type": "string"
           }
@@ -3239,7 +3242,7 @@
         "type": "object"
       },
       "HomeWelcome": {
-        "description": "The three lines on the CURA home screen. The app prints these; it does not keep its own copy.",
+        "description": "Heading and the one line under the name on the CURA home screen.",
         "properties": {
           "heading": {
             "title": "Heading",
@@ -5072,6 +5075,18 @@
             "title": "Category",
             "type": "string"
           },
+          "context_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context Ref"
+          },
           "knowledge_scope": {
             "title": "Knowledge Scope",
             "type": "string"
@@ -5897,6 +5912,26 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "clear_session_api_auth_logout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Clear Session Api Auth Logout Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clear Session"
+      }
+    },
     "/api/auth/session": {
       "post": {
         "operationId": "create_session_api_auth_session_post",

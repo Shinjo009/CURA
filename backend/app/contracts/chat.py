@@ -17,11 +17,11 @@ from app.contracts.recommendation import ApprovedRecommendation
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
-    message: str
+    message: str = Field(min_length=1, max_length=12_000)
     conversation_id: str | None = None
     language: str | None = None
     language_mode: str = "auto"
-    document_ids: list[str] = Field(default_factory=list)
+    document_ids: list[str] = Field(default_factory=list, max_length=20)
     context_ref: ContextRef | None = None
 
     @model_validator(mode="before")

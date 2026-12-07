@@ -28,3 +28,9 @@ def create_session(
         path="/",
     )
     return {"status": "ok", "user_id": principal.subject_id}
+
+
+@router.post("/auth/logout")
+def clear_session(response: Response) -> dict:
+    response.delete_cookie("cura_session", path="/")
+    return {"status": "ok"}

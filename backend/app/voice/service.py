@@ -74,9 +74,24 @@ class VoiceService:
             raise VoiceValidationError("That recording is too large. Please try a shorter message.")
         mime = (content_type or "").split(";")[0].strip().lower()
         suffix = Path(filename or "").suffix.lower()
-        if mime and mime not in ALLOWED_TYPES and suffix not in ALLOWED_SUFFIX:
-            if mime.startswith("audio/") or mime.startswith("video/"):
-                return
+        allowed_label = (mime in ALLOWED_TYPES) or (suffix in ALLOWED_SUFFIX)
+        if not allowed_label or not _audio_magic_ok(audio):
             raise VoiceValidationError("That audio format isn't supported. Try recording again from the browser.")
-        if not mime and suffix and suffix not in ALLOWED_SUFFIX:
-            raise VoiceValidationError("That audio format isn't supported. Try recording again from the browser.")
+
+
+def _audio_magic_ok(audio: bytes) -> bool:
+    if len(audio) < 12:
+        return False
+    if audio.startswith(b"\x1a\x45\xdf\xa3"):
+        return True
+    if audio.startswith(b"RIFF") and b"WAVE" in audio[:20]:
+        return True
+    if audio.startswith(b"OggS"):
+        return True
+    if audio.startswith(b"fLaC"):
+        return True
+    if audio.startswith(b"ID3") or audio[:2] in {b"\xff\xfb", b"\xff\xf3", b"\xff\xf2", b"\xff\xfa"}:
+        return True
+    if audio[4:8] == b"ftyp":
+        return True
+    return False

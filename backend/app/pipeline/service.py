@@ -402,7 +402,7 @@ class ChatService:
         self._progress.emit(ProcessingStage.request_received)
         from app.pipeline.observability import trace
 
-        trace("AUTH", authenticated_user_resolved=True, user_id=principal.subject_id)
+        trace("AUTH", authenticated_user_resolved=True, user_id=subject_ref(principal.subject_id))
         # Local safety gate. Rules run first and block instantly: no Jev, SuperShyft, documents
         # or LLM for a rule hit. The model classifier, when configured, runs in parallel with
         # Jev routing (plan 2.3) and is joined before any data is fetched.

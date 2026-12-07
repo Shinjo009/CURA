@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clear Session */
+        post: operations["clear_session_api_auth_logout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/session": {
         parameters: {
             query?: never;
@@ -1546,7 +1563,7 @@ export interface components {
         };
         /**
          * HomeWelcome
-         * @description The three lines on the CURA home screen. The app prints these; it does not keep its own copy.
+         * @description Heading and the one line under the name on the CURA home screen.
          */
         HomeWelcome: {
             /** Heading */
@@ -2252,6 +2269,10 @@ export interface components {
         StarterQuestion: {
             /** Category */
             category: string;
+            /** Context Ref */
+            context_ref?: {
+                [key: string]: unknown;
+            } | null;
             /** Knowledge Scope */
             knowledge_scope: string;
             /** Text */
@@ -2581,6 +2602,28 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    clear_session_api_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     create_session_api_auth_session_post: {
         parameters: {
             query?: never;

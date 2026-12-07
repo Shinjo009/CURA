@@ -58,7 +58,7 @@ def join_model_classifier(pre_safety: PreSafetyDecision, future: Future | None, 
     try:
         return future.result(timeout=float(settings.safety_classifier_timeout_seconds) + 2)
     except Exception:  # noqa: BLE001 - keep the rule decision and flag the outage
-        from app.pipeline.safety import SYMPTOM_HINT, educational_symptom_question
+        from app.pipeline.safety import SYMPTOM_HINT, apply_classifier_unavailable_policy, educational_symptom_question
         from app.pipeline.safety_messages import see_doctor_soon_message
 
         flags = [*(pre_safety.flags or []), "safety_classifier_unavailable"]
@@ -67,4 +67,4 @@ def join_model_classifier(pre_safety: PreSafetyDecision, future: Future | None, 
             if not pre_safety.caution:
                 pre_safety.caution = see_doctor_soon_message(getattr(pre_safety, "reply_language", None))
         pre_safety.flags = flags
-        return pre_safety
+        return apply_classifier_unavailable_policy(pre_safety, message or "")

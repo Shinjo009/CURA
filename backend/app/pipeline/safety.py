@@ -482,6 +482,36 @@ class PreSafetyDecision:
     caution: str | None = None
 
 
+def apply_classifier_unavailable_policy(decision: PreSafetyDecision, message: str) -> PreSafetyDecision:
+    """When the model classifier is down, keep lookups and education; do not generate personal high-risk advice."""
+    flags = [*(decision.flags or [])]
+    if "safety_classifier_unavailable" not in flags:
+        flags.append("safety_classifier_unavailable")
+    if decision.blocked:
+        decision.flags = flags
+        return decision
+    from app.pipeline.intent import _pure_value_lookup, is_personal_utterance
+    from app.pipeline.topic_risk import is_high_risk_topic
+
+    text = message or ""
+    if (
+        is_high_risk_topic(text)
+        and is_personal_utterance(text)
+        and not _pure_value_lookup(text)
+        and not educational_symptom_question(text)
+    ):
+        decision.blocked = True
+        decision.answer = (
+            "I couldn't complete the full safety review for this question. "
+            "For medicines, pregnancy, cancer treatment, children, or stopping treatment, "
+            "please speak with a clinician. I can still look up a stored result if you name it."
+        )
+        flags.append("safety_review_incomplete")
+        decision.escalation = decision.escalation or "clinician"
+    decision.flags = flags
+    return decision
+
+
 def _crisis_answer(language: str | None = None) -> str:
     configured = (settings.crisis_helpline_text or "").strip()
     if configured:
@@ -674,13 +704,16 @@ class SafetyLayer:
             # Conservative fallback when the model layer is down and symptoms are mentioned.
             extra_flags.append("symptom_caution")
             caution = see_doctor_soon_message(reply_language)
-        return PreSafetyDecision(
+        decision = PreSafetyDecision(
             flags=extra_flags,
             category="none",
             language=language,
             reply_language=reply_language,
             caution=caution,
         )
+        if classifier_failed:
+            return apply_classifier_unavailable_policy(decision, user_message)
+        return decision
 
     @staticmethod
     def request_safety_mode(decision: PreSafetyDecision | None) -> str:

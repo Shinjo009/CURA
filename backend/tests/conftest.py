@@ -1,3 +1,5 @@
+import os
+
 from app.core.circuit_breaker import jev_breaker, openrouter_breaker, supershyft_breaker
 from app.core.config import settings
 from app.llm.openai_compatible import OpenAICompatibleLLMClient
@@ -5,7 +7,11 @@ from app.providers.registry import set_registry
 from integrations.supershyft.db import reset_engine
 
 settings.health_provider = "mock"
-settings.langgraph_non_document = True
+settings.langgraph_non_document = os.environ.get("LANGGRAPH_NON_DOCUMENT", "true").strip().lower() in {
+    "1",
+    "true",
+    "yes",
+}
 settings.member_snapshot_enabled = False
 settings.allow_mock_auth_with_real_health = True
 settings.mock_user_id = ""

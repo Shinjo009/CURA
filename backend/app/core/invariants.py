@@ -87,6 +87,8 @@ def production_config_problems(cfg: Settings) -> list[str]:
         problems.append("REDIS_URL and REDIS_REQUIRED=true are needed so instances share rate limits and budgets")
     if cfg.cura_database_is_sqlite():
         problems.append("DATABASE_URL must be Postgres in production, not SQLite")
+    if not (cfg.metrics_token or "").strip() or len((cfg.metrics_token or "").strip()) < 16:
+        problems.append("METRICS_TOKEN must be set (16+ characters) so /metrics is not public")
     return problems
 
 
