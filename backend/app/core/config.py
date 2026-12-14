@@ -301,6 +301,8 @@ class Settings(BaseSettings):
 
     # User-uploaded medical documents (Phase 7). Files live outside SuperShyft.
     document_storage_backend: str = "local"
+    # Production refuses local disk unless this is true. Files stay on this host under DOCUMENT_STORAGE_PATH.
+    allow_local_document_storage: bool = False
     document_storage_path: str = "./data/uploads"
     document_s3_bucket: str = ""
     document_s3_prefix: str = "documents"

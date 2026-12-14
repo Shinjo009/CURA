@@ -43,6 +43,14 @@ def test_production_config_accepts_a_complete_setup():
     assert production_config_problems(_prod()) == []
 
 
+def test_production_accepts_explicit_local_document_storage():
+    assert production_config_problems(_prod(
+        document_storage_backend="local",
+        allow_local_document_storage=True,
+        document_s3_bucket="",
+    )) == []
+
+
 @pytest.mark.parametrize(
     "overrides, fragment",
     [

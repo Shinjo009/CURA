@@ -80,7 +80,10 @@ def production_config_problems(cfg: Settings) -> list[str]:
             problems.append("SUPERSHYFT_DATABASE_URL is missing or points at a dev/placeholder target")
     backend = (cfg.document_storage_backend or "local").strip().lower()
     if backend == "local":
-        problems.append("DOCUMENT_STORAGE_BACKEND must be s3 in production (local disk is lost with the container)")
+        if not cfg.allow_local_document_storage:
+            problems.append("DOCUMENT_STORAGE_BACKEND must be s3 in production (local disk is lost with the container)")
+        elif _looks_placeholder(cfg.document_encryption_key):
+            problems.append("DOCUMENT_ENCRYPTION_KEY must be set when document storage stays on local disk")
     elif backend == "s3" and not (cfg.document_s3_bucket or "").strip():
         problems.append("DOCUMENT_S3_BUCKET must be set")
     if not (cfg.redis_url or "").strip() or not cfg.redis_required:
