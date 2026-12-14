@@ -1534,7 +1534,7 @@ def _carry_conversation_markers(plan, conv_state, continuing: bool, previous: li
     current = list(plan.requested_metrics or ([plan.topic] if plan.topic else []))
     candidates = [*(previous or []), *(conv_state.active_entities or [])]
     prior = [k for k in dict.fromkeys(candidates) if is_lab_key(k) and k not in current][:3]
-    if not prior or not current:
+    if not prior:
         return plan
     return plan.model_copy(
         update={

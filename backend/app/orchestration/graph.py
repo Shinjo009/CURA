@@ -377,7 +377,9 @@ def generate_answer(state: ConversationState) -> dict:
     from app.core.config import settings
     from app.pipeline.safety import explicit_diagnosis_request
 
-    token_cb = getattr(state.get("runtime_progress"), "token_callback", None)
+    from app.pipeline.observability import stream_token_callback
+
+    token_cb = stream_token_callback(state.get("runtime_progress"), state.get("message") or "")
     diagnosis_restraint = bool(settings.assistant_quality_v2 and explicit_diagnosis_request(state.get("message") or ""))
 
     def _run(_payload: dict):

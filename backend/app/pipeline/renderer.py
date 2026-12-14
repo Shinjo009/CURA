@@ -537,6 +537,12 @@ class DeterministicRenderer:
                 in_range=summary.in_range if summary else None,
                 out_of_range=summary.out_of_range if summary else None,
             )
+        if context.intent.value == "follow_up" and context.markers:
+            from app.pipeline.report_explainer import answer_markers
+
+            explained = answer_markers(context.markers, message)
+            if explained:
+                return explained
         if context.intent.value == "general_health_question":
             from app.core.copy import GENERAL_KNOWLEDGE_UNAVAILABLE
             from app.pipeline.education_answer import general_education_answer
@@ -573,6 +579,21 @@ def _source_gap_sentence(context: HealthContext) -> str:
     if not gaps:
         return ""
     return "Unavailable sources: " + "; ".join(gaps) + "."
+
+
+def _genuine_report(message: str | None) -> bool:
+    from app.pipeline.response_planner import is_report_level_request
+
+    text = message or ""
+    if is_report_level_request(text):
+        return True
+    return bool(re.search(
+        r"\b(overall health|important findings|health scenario|summarize my health|complete health|"
+        r"biggest health concerns|blood reports?|blood tests?|lab reports?|"
+        r"explain my (?:latest |last |current )?(?:blood |lab )?reports?)\b",
+        text,
+        re.I,
+    ))
 
 
 def question_kind_of(message: str | None) -> str | None:

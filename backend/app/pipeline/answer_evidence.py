@@ -422,9 +422,16 @@ def build_answer_evidence(context: HealthContext, message: str) -> AnswerEvidenc
         evidence.primary_facts = [_marker_fact(m) for m in primary]
         primary_keys = {m.key for m in primary}
         supporting_codes = [c for c in [*carried, *(context.reasoning_context_codes or [])] if c not in primary_keys]
-        # Markers carried from the conversation are kept whatever their flag: they are what
-        # the follow-up is being compared with.
-        supporting = [m for m in markers if m.key in supporting_codes and (_flag(m) in _ABNORMAL or m.key in carried)]
+        # The latest report is already loaded as panel_markers. A follow-up can use an
+        # earlier finding from that panel together with the marker this question names.
+        available = {m.key: m for m in markers}
+        for marker in getattr(context, "panel_markers", None) or []:
+            available.setdefault(marker.key, marker)
+        supporting = [
+            available[code]
+            for code in supporting_codes
+            if code in available and (_flag(available[code]) in _ABNORMAL or code in carried)
+        ]
         if not supporting:
             supporting = [m for m in markers if m.key not in primary_keys and _flag(m) in _ABNORMAL
                           and _same_domain(m.key, primary_keys)]

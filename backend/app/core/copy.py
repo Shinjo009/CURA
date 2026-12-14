@@ -9,6 +9,11 @@ GENERAL_KNOWLEDGE_UNAVAILABLE = (
     "I can't write that explanation right now because the model is unavailable. Please try again shortly."
 )
 
+PRIVACY_GENERATION_BLOCKED = (
+    "I can't send this personal health question to the model under the current privacy settings. "
+    "I will not replace it with an unrelated report summary."
+)
+
 PERSONAL_DATA_UNAVAILABLE = (
     "I can't access your personal SuperShyft health data right now, "
     "so I don't want to guess at your result. Please try again shortly."

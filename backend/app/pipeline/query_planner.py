@@ -236,9 +236,12 @@ def build_query_plan(
     explicit_answer_lookup = intent == IntentType.questionnaire_lookup and not named_personal_sources(message) - {"questionnaire"}
     theme = _personal_lifestyle_theme(message)
     links_to_results = bool(re.search(
-        r"\b(affect|affects|affecting|impact|results?|report|blood|risk|score|levels?)\b",
+        r"\b(affect|affects|affecting|impact|results?|report|blood|risk|score)\b",
         message or "", re.I,
-    ))
+    )) or bool(
+        re.search(r"\blevels?\b", message or "", re.I)
+        and not re.search(r"\b(?:activity|habit|fitness) level\b", message or "", re.I)
+    )
     asks_for_profile = bool(re.search(r"\b(?:profile|based on my)\b", message or "", re.I))
     if theme and theme != "food" and not explicit_answer_lookup and not links_to_results and not asks_for_profile and intent != IntentType.nutrition_guidance:
         # "What is my sleep?" and "Am I physically active enough?" ask about the habit, not the whole report.
@@ -431,6 +434,37 @@ def _named_keys(plan: QueryPlan) -> set[str]:
 def _apply_card_context(plan: QueryPlan, ref: ContextRef, message: str) -> QueryPlan:
     """Card context is a hint. A named topic in the message wins. General questions stay general."""
     from app.core.config import settings
+    from app.pipeline.health_domains import match_domains
+
+    # A category screen keeps the question's intent. It narrows evidence when the
+    # question has no domain of its own. It does not turn the question into the whole report.
+    if (
+        ref.entry_point == "health_area"
+        and ref.type in {"bio_ai_report", "blood_report"}
+        and plan.intent not in {IntentType.report_explanation, IntentType.broad_health_summary, IntentType.health_scenario}
+    ):
+        held = {
+            "category_id": ref.category_id,
+            "displayed_sections": list(ref.displayed_sections or []),
+        }
+        if ref.category_id and not match_domains(message) and not (plan.topic or plan.requested_metrics):
+            from app.biomarkers.registry import load_registry
+
+            keys = [
+                entry.canonical_id
+                for entry in load_registry().entries.values()
+                if entry.primary_system == ref.category_id or ref.category_id in (entry.secondary_systems or ())
+            ]
+            if keys:
+                held.update(
+                    needs_blood=True,
+                    needs_supershyft=True,
+                    knowledge_scope=KnowledgeScope.personal,
+                    requested_metrics=keys[:40],
+                )
+        plan = plan.model_copy(update=held)
+        _log_evidence(",".join(sorted(_named_keys(plan))), ref, plan)
+        return plan
 
     if settings.member_snapshot_enabled:
         named = _named_keys(plan)

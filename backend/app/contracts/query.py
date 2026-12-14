@@ -38,6 +38,8 @@ class QueryPlan(BaseModel):
     raw_message: str = ""
     explicit_source_ref: bool = False
     entry_point: str | None = None
+    category_id: str | None = None
+    displayed_sections: list[str] = Field(default_factory=list)
     personal_reference: bool = False
     medical_evidence_required: bool = False
     data_sources: list[str] = Field(default_factory=list)

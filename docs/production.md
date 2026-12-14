@@ -19,7 +19,7 @@
 | SSE | Missing | COMPLETE | `/api/chat/stream` emits `progress` stages then `complete`/`answer` |
 | Cura PostgreSQL | Models only | COMPLETE, not live-verified | Alembic baseline; separate DB guard |
 | SuperShyft canonical API | DB bridge | DEFERRED | Awaiting canonical upstream API contract |
-| Native provider token streaming | Missing | DISABLED | `/chat/stream` emits status+complete after the full pipeline; not token streaming |
+| Native provider token streaming | Missing | CONFIGURED | `/api/chat/stream` emits `token` events when `CHAT_STREAMING_MODE=tokens_answer` and the question is outside the high-risk list. `complete_only` sends the checked answer only. The same gate covers native chat and LangGraph. |
 | Clinical validation | Not in scope | DEFERRED | Requires clinical governance outside software tests |
 
 ## Production environment

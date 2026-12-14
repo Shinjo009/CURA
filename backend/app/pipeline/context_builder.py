@@ -153,6 +153,8 @@ def _with_pattern_keys(message: str, keys: list[str]) -> list[str]:
         extra = ["hemoglobin", "rbc", "mcv", "mch", "ferritin", "iron", "tibc"]
     elif _RATIO_ASK.search(message) and any(k in {"cholesterol", "ldl", "hdl", "lipid_profile"} for k in keys):
         extra = ["cholesterol", "ldl", "hdl"]
+    elif re.search(r"\bsugar\b", message or "", re.I) and set(keys) & {"glucose", "fasting_blood_glucose", "hba1c"}:
+        extra = ["hba1c", "glucose", "fasting_blood_glucose"]
     return list(dict.fromkeys([*keys, *extra])) if extra else keys
 
 
@@ -275,6 +277,12 @@ class ContextBuilder:
             task_contract=plan.task_contract,
             general_personalization=plan.general_personalization,
         )
+        if plan.entry_point or getattr(plan, "category_id", None):
+            ctx.screen_context = {
+                "entry_point": plan.entry_point,
+                "category": plan.category_id,
+                "sections_already_shown": list(getattr(plan, "displayed_sections", None) or []),
+            }
         evidence: list[EvidenceRecord] = []
 
         if not personal:

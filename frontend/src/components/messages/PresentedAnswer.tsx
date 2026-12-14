@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { PresentedFinding, StructuredResponse, TestingOption } from "../../types/chat";
-import { AssistantBody } from "./AssistantBody";
 import { MarkdownAnswer } from "./MarkdownAnswer";
 import { availableFindings, FindingsTable, RawResultsDisclosure, RelatedResults } from "./FindingsTable";
 import { TestingOptionCard } from "./TestingOptionCard";
@@ -143,9 +142,7 @@ export function PresentedAnswer({
         </p>
       ))}
       {!hideProse && !presentation.summary && !presentation.overall_summary && !findings.length && !presentation.interpretation && !narrative ? (
-        <p>
-          <AssistantBody content={fallback} />
-        </p>
+        <MarkdownAnswer content={fallback} />
       ) : null}
       {relatedFindings.length > 0 ? (
         <RelatedResults findings={relatedFindings} />

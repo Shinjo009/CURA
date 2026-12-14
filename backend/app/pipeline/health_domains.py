@@ -217,7 +217,7 @@ DOMAINS: tuple[HealthDomain, ...] = (
     ),
     HealthDomain(
         "lifestyle_recovery",
-        ("lifestyle", "sleep and exercise", "recovery habits", "daily habits"),
+        ("lifestyle", "sleep and exercise", "recovery habits", "daily habits", "recovery", "activity level"),
         primary_entities=("activity", "sleep", "diet", "smoking", "alcohol", "stress", "hydration"),
         sources=_LIFESTYLE,
         related_domains=("energy_fatigue_context",),

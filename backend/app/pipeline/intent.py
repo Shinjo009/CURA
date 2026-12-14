@@ -221,7 +221,7 @@ _TREND_I18N = re.compile(
 )
 _LATEST = re.compile(r"\b(latest|current|most recent|recent|now)\b", re.I)
 _BIO_REPORT = re.compile(r"\b(bio-?ai|bio ai)\b", re.I)
-_BLOOD_REPORT = re.compile(r"\b(blood report|blood result|blood test|lab report)\b", re.I)
+_BLOOD_REPORT = re.compile(r"\b(blood reports?|blood results?|blood tests?|lab reports?)\b", re.I)
 _SCENARIO = re.compile(
     r"\b(health scenario|overall health|what (?:areas )?should i focus|"
     r"important findings|how am i doing|what matters most|"
@@ -375,6 +375,8 @@ def requires_personal_record(
     ):
         return True
     if re.search(r"\b(are stored|is stored|what is stored)\b", text):
+        return True
+    if re.search(r"\b(what changed|since last time)\b", text):
         return True
     if _SCENARIO.search(text) and not _HYPOTHETICAL.search(text):
         return True
@@ -694,6 +696,12 @@ def classify_intent(
     if bio and not personal_turn:
         return IntentType.general_health_question, bio, _name(bio), depth
 
+    if (
+        personal_turn
+        and re.search(r"\bmy (?!previous\b|latest\b|last\b|blood\b|lab\b)[\w-]+ report\b", text)
+        and not re.search(r"\b(upload(?:ed)?|pdf|document|attachment)\b", text)
+    ):
+        return IntentType.report_explanation, marker, _name(marker) if marker else "latest report", AnswerDepth.broad
     if marker and personal_turn and _PREVIOUS.search(text):
         return IntentType.previous_result, marker, _name(marker), depth
     if marker and personal_turn and not is_personal_improvement_request(message) and (
@@ -728,8 +736,12 @@ def classify_intent(
         return IntentType.health_scenario, None, "health scenario", AnswerDepth.broad
     if personal_turn and _EAT.search(text):
         return IntentType.nutrition_guidance, marker, _name(marker) if marker else "nutrition", AnswerDepth.focused
-    if personal_turn and _BLOOD_REPORT.search(text):
+    if personal_turn and not marker and re.search(r"\bmy results\b", text):
+        return IntentType.broad_health_summary, None, "results", AnswerDepth.broad
+    if personal_turn and (_BLOOD_REPORT.search(text) or _VIEW_ALL_RESULTS.search(text)):
         return IntentType.broad_health_summary, None, "blood report", AnswerDepth.broad
+    if personal_turn and re.search(r"\b(what changed|since last time)\b", text):
+        return IntentType.broad_health_summary, None, None, AnswerDepth.broad
     if _contains(text, "missing"):
         return IntentType.missing_data, marker, _name(marker) if marker else None, AnswerDepth.focused
     if personal_turn and _contains(text, "summary", "important findings", "overall health", "focus"):
@@ -754,7 +766,9 @@ def classify_intent(
         key = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
         return IntentType.latest_result, key or None, label or "requested result", AnswerDepth.simple
     if personal_turn:
-        return IntentType.broad_health_summary, None, None, AnswerDepth.broad
+        # Personal data may still be required. The topic, goal and sources come from
+        # domains, entities and the conversation, not from a whole-report summary.
+        return IntentType.follow_up, None, None, AnswerDepth.focused
     return IntentType.general_health_question, topic, name, depth
 
 

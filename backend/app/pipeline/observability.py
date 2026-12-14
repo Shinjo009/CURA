@@ -175,7 +175,7 @@ def stream_token_callback(progress, message: str):
     """Token callback for a low-risk draft. The checked answer is what the client keeps."""
     from app.core.config import settings
 
-    if progress is None or settings.chat_streaming_mode != "tokens_answer" or not settings.enable_llm:
+    if progress is None or settings.chat_streaming_mode not in {"tokens_answer", "tokens_low_risk"} or not settings.enable_llm:
         return None
     from app.pipeline.topic_risk import is_high_risk_topic
 

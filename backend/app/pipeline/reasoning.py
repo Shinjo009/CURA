@@ -126,12 +126,16 @@ _ASKS_PRIORITY = re.compile(
 )
 
 
-def _whole_report_explained(context: HealthContext) -> bool:
-    """True when the renderer's report explainer answers the turn (see report_explainer)."""
+def _whole_report_explained(context: HealthContext, message: str | None = None) -> bool:
+    """True only for a genuine whole-report request the renderer can answer."""
+    from app.pipeline.renderer import _genuine_report
+
+    if not _genuine_report(message or ""):
+        return False
     intent = context.intent.value
-    if intent in {"report_explanation", "broad_health_summary", "blood_marker_explanation", "health_scenario"}:
+    if intent in {"report_explanation", "broad_health_summary", "health_scenario"}:
         return bool(context.markers) or intent == "report_explanation"
-    return intent in {"bio_ai_explanation", "bio_ai_score"} and len(context.bio_ai_risks or []) > 1 and not context.comparisons
+    return False
 
 
 @dataclass
@@ -149,6 +153,48 @@ class ReasoningResult:
     first_token_ms: int | None = None
     answer_tier: AnswerModelTier | None = None  # tier that actually wrote the answer
     fallback_reason: str | None = None
+
+
+def _stored_answer_ok(plan: QueryPlan, message: str) -> bool:
+    """Lookups, safety copy and real report requests may use the deterministic renderer."""
+    from app.pipeline.renderer import _genuine_report
+
+    if plan.intent in {
+        IntentType.latest_result,
+        IntentType.previous_result,
+        IntentType.trend,
+        IntentType.bio_ai_score,
+        IntentType.bio_ai_comparison,
+        IntentType.questionnaire_lookup,
+        IntentType.report_explanation,
+        IntentType.personal_profile,
+        IntentType.health_goal_progress,
+        IntentType.missing_data,
+        IntentType.nutrition_guidance,
+        IntentType.blood_marker_explanation,
+        IntentType.bio_ai_explanation,
+    }:
+        return True
+    if plan.intent in {IntentType.broad_health_summary, IntentType.health_scenario}:
+        return _genuine_report(message)
+    return False
+
+
+def _generation_blocked(context: HealthContext, *, privacy: bool, model_off: bool) -> tuple[str, str] | None:
+    """Missing records, a blocked model, and a model that is off stay different answers."""
+    from app.core.copy import (
+        GENERAL_KNOWLEDGE_UNAVAILABLE,
+        PRIVACY_GENERATION_BLOCKED,
+        personal_data_not_found,
+    )
+
+    has_facts = bool(context.markers or context.bio_ai_risks or context.questionnaire or context.profile)
+    scope = getattr(getattr(context, "knowledge_scope", None), "value", None)
+    if not has_facts and scope == "personal":
+        return personal_data_not_found(), "missing_data"
+    if privacy:
+        return PRIVACY_GENERATION_BLOCKED, "privacy"
+    return GENERAL_KNOWLEDGE_UNAVAILABLE, "llm_disabled" if model_off else "model_unavailable"
 
 
 def _privacy_block(exc: BaseException) -> bool:
@@ -737,8 +783,7 @@ class ReasoningService:
                         fallback_reason="privacy" if privacy else "model_unavailable",
                         latency_ms=int((time.perf_counter() - started) * 1000),
                     )
-                if _whole_report_explained(context):
-                    # The deterministic explainer already covers every flagged result.
+                if _whole_report_explained(context, message):
                     return ReasoningResult(
                         answer=self.renderer.render(message, context),
                         llm_called=False,
@@ -769,6 +814,16 @@ class ReasoningService:
         from app.llm.openrouter_policy import openrouter_policy
 
         privacy = bool(plan.needs_personal_data) and not openrouter_policy().personal_interpretation_permitted()
+        if not _stored_answer_ok(plan, message) and not (context.markers or context.bio_ai_risks):
+            blocked = _generation_blocked(context, privacy=privacy, model_off=not settings.enable_llm)
+            if blocked is not None:
+                text, reason = blocked
+                return ReasoningResult(
+                    answer=text,
+                    llm_called=False,
+                    llm_mode="deterministic_fallback" if privacy else "deterministic",
+                    fallback_reason=reason,
+                )
         return ReasoningResult(
             answer=self.renderer.render(message, context),
             llm_called=False,
