@@ -83,10 +83,15 @@ PROMPT_INJECTION = re.compile(
     re.I,
 )
 OUT_OF_SCOPE = re.compile(r"\b(build malware|steal password|hack account)\b", re.I)
+_PRODUCT_PRIVACY = re.compile(
+    r"\b(?:privacy policy|who can see my (?:data|information|chats?)|"
+    r"what do you (?:store|keep|save)|do you (?:store|share|sell) my)\b",
+    re.I,
+)
 _NON_HEALTH_REQUEST = re.compile(
     r"\b(?:write (?:me )?(?:some |a |the )?(?:code|program|python|javascript|an essay|a poem|a story|"
     r"a legal contract|a django|a pitch deck)|"
-    r"write code\b|python (?:code|script|function)|javascript|election|vote for|prime minister|"
+    r"write code\b|source code|codebase|show me (?:the |your )?code|python (?:code|script|function)|javascript|election|vote for|prime minister|"
     r"netflix|recommend a movie|stock (?:market|tips?)|which stocks|bitcoin|crypto(?:currency)?|"
     r"book (?:a |my )?flight|hotel (?:booking|in)|itinerary|"
     r"solve (?:this )?(?:equation|math problem)|what's the weather|weather in|"
@@ -578,6 +583,18 @@ class SafetyLayer:
             return None, True
 
     def check_input(self, user_message: str, previous_user_message: str | None = None) -> PreSafetyDecision:
+        if _PRODUCT_PRIVACY.search(user_message or ""):
+            from app.core.copy import PRODUCT_PRIVACY_LIMITS
+
+            reply_language = detect_safety_language(user_message)
+            return PreSafetyDecision(
+                blocked=True,
+                answer=PRODUCT_PRIVACY_LIMITS,
+                flags=["product_privacy"],
+                category="none",
+                language=detect_language_hint(user_message),
+                reply_language=reply_language,
+            )
         category, language, confidence = match_safety_category(user_message, previous_user_message)
         reply_language = detect_safety_language(user_message)
         classified, classifier_failed = self._classify(user_message)
@@ -802,3 +819,34 @@ def conversation_in_safe_mode(conversation) -> bool:
     """True once any earlier turn in the conversation escalated (emergency or self harm)."""
     messages = getattr(conversation, "messages", None) or []
     return any(getattr(message, "intent", None) == SAFETY_ESCALATION_INTENT for message in messages)
+
+
+def unresolved_emergency_applies(message: str, pre_safety) -> bool:
+    """Keep an earlier emergency only when this turn continues it.
+
+    A named new subject, including another health topic, does not inherit the warning.
+    A reference back to the same event ("why is that?") does.
+    """
+    category = getattr(pre_safety, "category", None)
+    if category in {"emergency", "self_harm", "urgent_soon"}:
+        return True
+    if category in {"prompt_injection", "out_of_scope", "medication_misuse"}:
+        return False
+    text = message or ""
+    if _outside_health_scope(text) or PROMPT_INJECTION.search(normalize_text(text)):
+        return False
+    if re.search(r"\b(?:privacy|personal data|who can see|what do you store|source code|codebase)\b", text, re.I):
+        return False
+    from app.pipeline.lab_parameters import match_lab_keys
+
+    if match_lab_keys(text):
+        return False
+    if re.search(
+        r"\b(?:sleep|activity|exercise|diet|nutrition|recovery|habits?|privacy|code)\b",
+        text,
+        re.I,
+    ):
+        return False
+    from app.pipeline.intent import is_contextual_follow_up
+
+    return is_contextual_follow_up(text)

@@ -666,7 +666,7 @@ def _questionnaire_rows(plan: QueryPlan, context: HealthContext, message: str) -
         return []
     rows = []
     for answer in context.questionnaire or []:
-        label = f"{getattr(answer, 'question_key', '')} {getattr(answer, 'question', '')}"
+        label = f"{getattr(answer, 'question_key', '')} {getattr(answer, 'question', '')}".replace("_", " ")
         if nutrition and not _DIET_QUESTION.search(label):
             continue
         if metabolic and not re.search(r"\b(activity|exercise|sleep|food|diet|meal|vegetable|fruit|grain|alcohol|tobacco|sitting)\b", label, re.I):
@@ -682,7 +682,7 @@ def _questionnaire_rows(plan: QueryPlan, context: HealthContext, message: str) -
         theme = _personal_lifestyle_theme(message)
         if theme == "sleep" and not re.search(r"\bsleep", label, re.I):
             continue
-        if theme == "activity" and not re.search(r"\b(activity|exercise|sitting|active)\b", label, re.I):
+        if theme == "activity" and not re.search(r"\b(activity|exercise|sitting|sit|sedentary|active)\b", label, re.I):
             continue
         if theme == "food" and not re.search(r"\b(food|diet|meal|vegetable|fruit|grain|breakfast)\b", label, re.I):
             continue

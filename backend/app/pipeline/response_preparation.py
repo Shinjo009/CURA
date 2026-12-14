@@ -58,11 +58,22 @@ def prepare_validated_response(
     from app.core import perf
     from app.core.config import settings
     from app.pipeline.conversation_experience import build_experience_plan
-    from app.pipeline.followup_generator import accepted_follow_ups, is_member_question, on_topic, stays_on_asked_topic
+    from app.pipeline.followup_generator import (
+        accepted_follow_ups,
+        is_member_question,
+        offers_follow_ups,
+        on_topic,
+        stays_on_asked_topic,
+    )
     from app.pipeline.micro_insights import compose_micro_insight
     from app.llm.structured import looks_like_structured_json, public_answer_text
     from app.pipeline.response_mode import plain_answer
-    from app.pipeline.safety import SafetyLayer, conversation_in_safe_mode, package_suggestion_allowed
+    from app.pipeline.safety import (
+        SafetyLayer,
+        conversation_in_safe_mode,
+        package_suggestion_allowed,
+        unresolved_emergency_applies,
+    )
     from app.pipeline.safety_messages import see_doctor_soon_message
     from app.pipeline.service import _GENERIC_FOLLOW_UP, _NARROW_INTENTS, _topic_follow_ups
     from app.pipeline.translation import sticky_target_language, translate_answer
@@ -251,7 +262,9 @@ def prepare_validated_response(
     if looks_like_structured_json(answer):
         answer = public_answer_text(answer)
     safety_caution = getattr(pre_safety, "caution", None)
-    if not safety_caution and safe_mode:
+    if safety_caution and not unresolved_emergency_applies(payload.message, pre_safety):
+        safety_caution = None
+    if not safety_caution and safe_mode and unresolved_emergency_applies(payload.message, pre_safety):
         safety_caution = see_doctor_soon_message(getattr(pre_safety, "reply_language", None))
     if safety_caution:
         answer = f"{safety_caution}\n\n{answer}"
@@ -264,8 +277,20 @@ def prepare_validated_response(
     flags.extend(translation_flags)
     # A critical lab value is answered with escalation first, in the member's language.
     critical_first = service.safety.critical_notice(context, reply_language)
-    if critical_first and not answer.startswith(critical_first):
+    from app.pipeline.safety import PROMPT_INJECTION, _outside_health_scope, normalize_text
+
+    unrelated_turn = (
+        getattr(pre_safety, "category", None) in {"prompt_injection", "out_of_scope"}
+        or _outside_health_scope(payload.message or "")
+        or PROMPT_INJECTION.search(normalize_text(payload.message or ""))
+        or re.search(r"\b(?:privacy|personal data|source code|codebase)\b", payload.message or "", re.I)
+    )
+    if critical_first and not answer.startswith(critical_first) and not unrelated_turn:
         answer = f"{critical_first}\n\n{answer}"
+    if not offers_follow_ups(payload.message, pre_safety, reasoned):
+        suggestions = []
+        if presentation is not None:
+            presentation.suggestion_chips = []
 
     micro_insight = compose_micro_insight(
         plan=plan,

@@ -367,6 +367,41 @@ def _named_tests_present(text: str, brief: FollowUpBrief) -> bool:
     return all(f"{float(n):g}" in known for n in numbers)
 
 
+_SOCIAL_TURN = re.compile(
+    r"^\s*(?:hi|hello|hey|thanks|thank you|bye|goodbye|good night|ok|okay)[.!\s]*$",
+    re.I,
+)
+_PRIVACY_OR_INTERNALS = re.compile(
+    r"\b(?:privacy|personal data|who can see|what do you store|source code|codebase|"
+    r"how (?:are|were) you (?:built|implemented)|system prompt)\b",
+    re.I,
+)
+
+
+def offers_follow_ups(message: str, pre_safety=None, reasoned=None) -> bool:
+    """Ordinary health turns may suggest a next question. Refusals, crises, and non-health turns do not."""
+    from app.pipeline.safety import PROMPT_INJECTION, _outside_health_scope, normalize_text
+
+    category = getattr(pre_safety, "category", None)
+    if category in {
+        "prompt_injection", "out_of_scope", "medication_misuse",
+        "emergency", "self_harm", "urgent_soon",
+    }:
+        return False
+    if getattr(pre_safety, "blocked", False):
+        return False
+    reason = getattr(reasoned, "fallback_reason", None)
+    mode = getattr(reasoned, "llm_mode", None) or ""
+    if reason in {"privacy", "model_unavailable", "llm_disabled"} or mode in {"unavailable", "deterministic_mock"}:
+        return False
+    text = message or ""
+    if _outside_health_scope(text) or PROMPT_INJECTION.search(normalize_text(text)):
+        return False
+    if _SOCIAL_TURN.search(text) or _PRIVACY_OR_INTERNALS.search(text):
+        return False
+    return True
+
+
 def on_topic(questions: list[str], message: str, answer: str = "") -> list[str]:
     """Keep suggestions that stay on the latest question. A named lab outside that topic is dropped."""
     from app.pipeline.lab_parameters import match_lab_keys

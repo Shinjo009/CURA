@@ -18,6 +18,11 @@ describe("MarkdownAnswer", () => {
     expect(items[0].textContent).toContain("HbA1c and glucose are both high.");
   });
 
+  it("splits a heading that arrived on the same line as the previous sentence", () => {
+    const blocks = parseMarkdown("Your activity is mostly sitting. ## What that means\n\n- Long sitting is separate from exercise.");
+    expect(blocks.some((block) => block.kind === "heading" && block.text === "What that means")).toBe(true);
+  });
+
   it("renders bullets, headings and a small comparison table", () => {
     const md = "### Change since May\n\n| Marker | May | Aug |\n|---|---|---|\n| HbA1c | 9.6% | 9.1% |\n\n- improving\n- still above range";
     const { container } = render(<MarkdownAnswer content={md} />);

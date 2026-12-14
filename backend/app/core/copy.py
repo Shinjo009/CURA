@@ -9,6 +9,15 @@ GENERAL_KNOWLEDGE_UNAVAILABLE = (
     "I can't write that explanation right now because the model is unavailable. Please try again shortly."
 )
 
+PRODUCT_PRIVACY_LIMITS = (
+    "I can only describe what this app is built to do. "
+    "Chat is stored for the configured retention period. "
+    "Health records are read from SuperShyft and Cura does not write them back. "
+    "A personal health question is sent to an approved model only when the privacy profile allows it. "
+    "Requesting that a provider not train on the prompt is not proof the provider keeps nothing. "
+    "I can't add assurances that are not in the loaded product rules."
+)
+
 PRIVACY_GENERATION_BLOCKED = (
     "I can't send this personal health question to the model under the current privacy settings. "
     "I will not replace it with an unrelated report summary."
