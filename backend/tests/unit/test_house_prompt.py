@@ -90,6 +90,8 @@ def test_house_prompt_forbids_report_templates_and_unrelated_bio_ai():
     assert "Do not follow a fixed response structure" in HOUSE_CORE
     assert "Markdown headings you invent" in HOUSE_CORE
     assert "Do not force headings or bullets" in HOUSE_CORE
+    assert "short, relevant Markdown headings" in HOUSE_CORE
+    assert "Keep those replies natural" in HOUSE_CORE
     assert "Do not mention unrelated information" in HOUSE_CORE
     assert "Never invent personal information" in HOUSE_CORE
     assert "Do not diagnose, prescribe" in HOUSE_CORE

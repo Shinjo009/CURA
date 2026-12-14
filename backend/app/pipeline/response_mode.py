@@ -129,11 +129,13 @@ def plain_answer(answer: str, path: str | None, context, *, whole_report: bool =
     cleaned = drop_hype_and_blame(soften_robotic_phrases(cleaned))
     cleaned = trim_card_numbers(drop_rule_lines(drop_good_news_opener(drop_written_follow_ups(collapse_referrals(drop_stock_closer(drop_label_echo(fix_bio_ai_counts(cleaned, context))))))))
     cleaned = friendly_text(tidy_markdown(clean_bullet_runs(split_inline_bullets(drop_routine_doctor(drop_dashes(drop_bullet_labels(drop_praise_opener(cleaned))))))))
+    # Empty headings go; invented subheadings and their bullets stay.
+    cleaned = drop_empty_headings(cleaned)
     if keep_layout:
         # A card layout (nutrition, risk explanation) is read back by section: headings and bullets stay as written.
         pass
     elif whole_report:
-        cleaned = cap_total_bullets(cap_report_sections(drop_empty_headings(drop_doctor_for_healthy(drop_repeated_limits(cleaned)))))
+        cleaned = cap_total_bullets(cap_report_sections(drop_doctor_for_healthy(drop_repeated_limits(cleaned))))
     return cleaned
 
 

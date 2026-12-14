@@ -180,8 +180,14 @@ def drop_empty_headings(text: str) -> str:
 
 
 def strip_headings(text: str) -> str:
-    """Narrow questions get plain bullets: remove every heading line."""
-    lines = [line for line in text.split("\n") if not re.match(r"^#{1,6}\s", line)]
+    """Remove stock report-template headings only. Headings invented for this question stay."""
+    stock = {name.lower() for name in SECTION_LIMITS}
+    lines = []
+    for line in text.split("\n"):
+        heading = re.match(r"^#{1,6}\s+(.+?)\s*$", line)
+        if heading and heading.group(1).strip().lower() in stock:
+            continue
+        lines.append(line)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 

@@ -71,6 +71,9 @@ def test_empty_headings_and_narrow_headings_are_removed():
     text = "## Plan\n\n- a\n\n## What this means\n\nLDL carries cholesterol in the blood.\n\n## When to Consult a Doctor\n"
     assert drop_empty_headings(text) == "## Plan\n\n- a\n\n## What this means\n\nLDL carries cholesterol in the blood."
     assert strip_headings("## Overall Health Summary\n\n- a\n\n## Important Findings\n\n- b") == "- a\n\n- b"
+    invented = "## Why this number matters\n\n- triglycerides sit above range\n- meals and activity often sit behind it"
+    assert "## Why this number matters" in strip_headings(invented)
+    assert invented.count("- ") == strip_headings(invented).count("- ")
 
 
 def test_plain_answer_keeps_headings_the_model_wrote():
@@ -79,6 +82,20 @@ def test_plain_answer_keeps_headings_the_model_wrote():
     text = "## Overall Health Summary\n\n- a\n\n## Important Findings\n\n- b"
     assert "## Important Findings" in plain_answer(text, None, None, whole_report=True)
     assert "## Important Findings" in plain_answer(text, None, None, whole_report=False)
+
+
+def test_plain_answer_narrow_pass_keeps_invented_headings_and_bullets():
+    from app.pipeline.response_mode import plain_answer
+
+    text = (
+        "Your triglycerides are high.\n\n"
+        "## Why this number matters\n\n"
+        "- **Triglycerides** are fats in the blood after meals.\n"
+        "- A high reading can add strain on the heart over time.\n"
+    )
+    out = plain_answer(text, None, None, whole_report=False)
+    assert "## Why this number matters" in out
+    assert out.count("- ") == 2
 
 
 def test_plain_answer_keeps_dynamic_headings_and_bullets():
