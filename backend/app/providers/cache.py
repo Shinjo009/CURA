@@ -99,6 +99,15 @@ def invalidate_health_data(subject_id: str, kind: str | None = None) -> None:
                 request_controls._delete(key + ":lock")
             except Exception:  # noqa: BLE001
                 logger.warning("health_data_cache status=invalidate_failed kind=%s", item)
+    if kind is None:
+        try:
+            from app.pipeline.overview_cache import invalidate_overview
+            from app.snapshot.cache import invalidate_snapshot
+
+            invalidate_overview(subject_id)
+            invalidate_snapshot(subject_id)
+        except Exception:  # noqa: BLE001
+            logger.warning("health_data_cache status=overview_invalidate_failed")
 
 
 def read_through(kind: str, subject_id: str, scope: str, adapter: TypeAdapter, loader: Callable[[], Any]) -> Any:

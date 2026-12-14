@@ -168,12 +168,12 @@ def rules_wording(cards: list[CategoryCard], parts: dict, prov: Provenance, deta
             + (f"{len(attention)} {'area deserves' if len(attention) == 1 else 'areas deserve'} a closer look, and the rest look good." if attention else "Everything we could assess looks good.")
         )
         priorities = [
-            Priority(category_id=c.id, title=f"Give your {category_for(c.id).topic} some attention", detail=w.categories[c.id]["summary"], icon=c.icon, tone="attention")
+            Priority(category_id=c.id, title=f"How is my {category_for(c.id).topic}?", detail=w.categories[c.id]["summary"], icon=c.icon, tone="attention")
             for c in attention[:3]
         ]
         good = next((c for c in cards if c.status == "looking_good" and c.measured.total and c.risks.assessed), None) or next((c for c in cards if c.status == "looking_good"), None)
         if good and len(priorities) < 4:
-            priorities.append(Priority(category_id=good.id, title=f"Encouraging {category_for(good.id).topic}", detail=w.categories[good.id]["summary"], icon="check", tone="good"))
+            priorities.append(Priority(category_id=good.id, title=f"What looks steady in my {category_for(good.id).topic}?", detail=w.categories[good.id]["summary"], icon="check", tone="good"))
         w.priorities = priorities
     return w
 
@@ -264,9 +264,7 @@ def _fit(raw: dict, cards: list[CategoryCard], parts: dict, prov: Provenance, al
         lines = [ok(x) for x in (mine.get("interpretation") or []) if ok(x)][:3]
         if lines:
             entry["interpretation"] = lines
-        qs = [ok(q) for q in (mine.get("follow_ups") or []) if ok(q)][:4]
-        if qs:
-            entry["follow_ups"] = qs
+        # Starter questions stay on the rules text for this snapshot. A later model pass must not replace them.
         w.categories[cid] = entry
     w.opening = ok(raw.get("opening")) or base.opening
     # The rules decide which areas are priorities and in what order. The model may only reword their text.

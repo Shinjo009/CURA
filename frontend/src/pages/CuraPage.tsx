@@ -109,12 +109,30 @@ export function CuraPage() {
           ? hasRecentConversation(history.data.items, new Date().toISOString())
           : false,
       });
-  const questions = landingQuestions(
-    me?.starters,
-    reportsKnown,
-    hasReports,
-    Object.values(health.data?.findings || {}),
-  );
+  const fromSnapshot = viewReady
+    ? Object.entries(health.data?.suggested_questions || {})
+        .flatMap(([categoryId, texts]) =>
+          (texts || []).filter(Boolean).map((text) => ({
+            text,
+            contextRef: {
+              type: "bio_ai_report" as const,
+              source: "supershyft" as const,
+              entry_point: "health_area" as const,
+              category_id: categoryId,
+              snapshot_version: health.data?.snapshot_version,
+            },
+          })),
+        )
+        .slice(0, 4)
+    : [];
+  const questions = fromSnapshot.length
+    ? fromSnapshot
+    : landingQuestions(
+        me?.starters,
+        reportsKnown,
+        hasReports,
+        Object.values(health.data?.findings || {}),
+      );
   const [showExplore, setShowExplore] = useState(false);
   const [place, setPlace] = useState<"home" | "overview" | "category" | "marker" | "risk">("home");
   const [categoryId, setCategoryId] = useState<string | null>(null);

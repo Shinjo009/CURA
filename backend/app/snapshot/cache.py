@@ -54,6 +54,15 @@ def _read(store, key: str) -> MemberSnapshot | None:
 
 
 def _store(store, key: str, snapshot: MemberSnapshot, ttl: int) -> None:
+    existing = _read(store, key)
+    if (
+        existing is not None
+        and existing.built_at is not None
+        and snapshot.built_at is not None
+        and existing.built_at > snapshot.built_at
+    ):
+        logger.info("snapshot_cache status=stale_write_skipped")
+        return
     body = snapshot.model_dump_json()
     SNAPSHOT_PAYLOAD_BYTES.set(len(body.encode()))
     try:

@@ -15,26 +15,15 @@ describe("home questions", () => {
     expect(questions).toHaveLength(4);
   });
 
-  it("prefers backend starters over generic home questions", () => {
-    const questions = landingQuestions(
-      {
-        personal: [{ text: "What does my low vitamin B12 mean for my body?", knowledge_scope: "personal", category: "finding" }],
-        general: [
-          { text: "How can my eating habits support healthy HDL?", knowledge_scope: "personal", category: "lifestyle" },
-          { text: "What is Vitamin D and why is it important?", knowledge_scope: "general", category: "general_education" },
-          { text: "What does HbA1c measure?", knowledge_scope: "general", category: "general_education" },
-        ],
-        personal_unavailable: false,
-      },
-      true,
-      true,
-      [],
-    );
-    expect(questions.map((item) => item.text)).toEqual([
+  it("shows no chips until reports are known, then only personal starters", () => {
+    const starters = {
+      personal: [{ text: "What does my low vitamin B12 mean for my body?", knowledge_scope: "personal" as const, category: "finding" }],
+      general: [{ text: "What is Vitamin D and why is it important?", knowledge_scope: "general" as const, category: "general_education" }],
+      personal_unavailable: false,
+    };
+    expect(landingQuestions(starters, false, false, [])).toEqual([]);
+    expect(landingQuestions(starters, true, true, []).map((item) => item.text)).toEqual([
       "What does my low vitamin B12 mean for my body?",
-      "How can my eating habits support healthy HDL?",
-      "What is Vitamin D and why is it important?",
-      "What does HbA1c measure?",
     ]);
   });
 });

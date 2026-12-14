@@ -229,19 +229,34 @@ export function ExploreJourney({
         <h1>{name ? `Hello, ${name}` : "Hello"}</h1>
         <p className="lede">CURA helps you understand your body, your blood results and your Bio-AI assessment in plain language.</p>
         <button type="button" className="primary-action" onClick={() => onPlace("overview")}>Explore my health</button>
-        <div className="starter-row">
-          {["Help me understand a blood test", "What is a Bio-AI assessment?", "How does sleep affect energy?"].map((text) => (
-            <button key={text} type="button" className="starter" onClick={() => onAsk(text, { type: "bio_ai_report", source: "supershyft", entry_point: "health_area" })}>{text}</button>
-          ))}
-        </div>
-        {loading ? <p className="muted" aria-live="polite">Preparing your health view…</p> : null}
+        {view && !loading ? (
+          <QuestionList
+            prompts={Object.values(view.suggested_questions || {}).flat().filter(Boolean).slice(0, 4)}
+            onAsk={(text) => {
+              const categoryId = Object.entries(view.suggested_questions || {}).find(([, items]) => items.includes(text))?.[0] || null;
+              onAsk(text, refFor(view, categoryId));
+            }}
+          />
+        ) : null}
+        {loading ? <div className="health-grid" aria-busy="true" aria-label="Loading your health"><span className="health-card" /><span className="health-card" /><span className="health-card" /></div> : null}
         {error ? <p role="alert">Your health information is not available right now. You can still ask a general question.</p> : null}
         {view?.state === "unavailable" ? <p>No health reports are available yet.</p> : null}
       </section>
     );
   }
 
-  if (loading) return <section className="cura-home" aria-busy="true"><p className="muted">Preparing your health view…</p></section>;
+  if (loading) {
+    return (
+      <section className="cura-overview" aria-busy="true">
+        <h1>My health</h1>
+        <div className="health-grid" aria-label="Loading your health">
+          <span className="health-card" />
+          <span className="health-card" />
+          <span className="health-card" />
+        </div>
+      </section>
+    );
+  }
   if (!view || error) {
     return (
       <section className="cura-home" role="alert">

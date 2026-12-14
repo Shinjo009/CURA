@@ -73,15 +73,21 @@ def build_overview(principal: AuthenticatedPrincipal, registry: ProviderRegistry
 
 
 def unified_overview(principal: AuthenticatedPrincipal, registry: ProviderRegistry, db: Session | None = None):
-    from app.contracts.unified_health import UnifiedOverview
-    from app.pipeline.overview_cache import overview_key, read_payload, schedule_overview_precompute
+    import time
 
-    cached = read_payload(overview_key(principal.subject_id))
+    from app.contracts.unified_health import UnifiedOverview
+    from app.pipeline.overview_cache import publish_overview, read_current_overview
+
+    cached = read_current_overview(principal.subject_id)
     if cached:
         return UnifiedOverview.model_validate(cached)
-    # A tap before the background job finishes gets the lab and Bio-AI numbers without waiting on the model.
-    schedule_overview_precompute(principal, registry)
-    return build_overview(principal, registry, db, with_wording=False)
+    started = time.time()
+    overview = build_overview(principal, registry, db, with_wording=False)
+    try:
+        publish_overview(principal.subject_id, overview.model_dump(mode="json"), started)
+    except Exception:
+        logger.warning("overview_cache status=write_failed")
+    return overview
 
 
 def build_category(principal: AuthenticatedPrincipal, registry: ProviderRegistry, category_id: str, db: Session | None = None, *, allow_model: bool | None = None):

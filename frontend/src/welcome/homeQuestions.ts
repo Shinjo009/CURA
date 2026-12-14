@@ -27,12 +27,14 @@ export function landingQuestions(
   hasReports: boolean,
   findings: Finding[],
 ): LandingQuestion[] {
-  const fromMe = [...(starters?.personal || []), ...(starters?.general || [])]
+  if (!reportsKnown) return [];
+  const personal = (starters?.personal || [])
     .map((item) => ({
       text: item.text,
       contextRef: item.context_ref as ContextRef | undefined,
     }))
     .filter((item) => item.text);
-  if (fromMe.length) return fromMe.slice(0, 4);
-  return homeQuestions(reportsKnown, hasReports, findings).map((text) => ({ text }));
+  if (personal.length) return personal.slice(0, 4);
+  if (!hasReports) return homeQuestions(false, false, findings).map((text) => ({ text }));
+  return [];
 }
