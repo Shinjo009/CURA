@@ -28,6 +28,7 @@ def complete_structured_answer(messages, plan, budget=None, stream_callback=None
     remaining = budget.remaining() if budget is not None else float(settings.llm_timeout_seconds)
     tried: set[str] = set()
     tier = None
+    draft_emitted = False
     for index, tier in enumerate(fallback_tiers(plan.answer_model_tier, plan.complexity_score)):
         tried.add(model_id_for_tier(tier))
         timeout = min(float(settings.llm_timeout_seconds), remaining, answer_timeout_for_tier(tier))
@@ -46,9 +47,10 @@ def complete_structured_answer(messages, plan, budget=None, stream_callback=None
             break
         started = time.perf_counter()
         try:
-            if stream_callback is not None and index == 0:
+            if stream_callback is not None and not draft_emitted:
                 client.answer_delta_callback = stream_callback
             result = client.complete_structured(messages)
+            draft_emitted = draft_emitted or bool(getattr(client, "_answer_streamed", False))
             logger.info(
                 "answer_llm tier=%s model=%s provider=%s fallback=%s latency_ms=%s",
                 tier.value,
@@ -63,6 +65,7 @@ def complete_structured_answer(messages, plan, budget=None, stream_callback=None
             raise LLMUnavailableError("LLM request blocked by privacy policy") from exc
         except LLMUnavailableError as exc:
             last_error = exc
+            draft_emitted = draft_emitted or bool(getattr(client, "_answer_streamed", False))
             remaining = budget.remaining() if budget is not None else remaining
             logger.warning(
                 "answer_llm_unavailable tier=%s model=%s fallback_reason=%s latency_ms=%s",
@@ -71,13 +74,13 @@ def complete_structured_answer(messages, plan, budget=None, stream_callback=None
                 str(exc),
                 int((time.perf_counter() - started) * 1000),
             )
-    net = _safety_net(messages, plan, budget, tried, tier, last_error, remaining)
+    net = _safety_net(messages, plan, budget, tried, tier, last_error, remaining, stream_callback if not draft_emitted else None)
     if net is not None:
         return net
     raise last_error or LLMUnavailableError("LLM request failed")
 
 
-def _safety_net(messages, plan, budget, tried, tier, last_error, remaining):
+def _safety_net(messages, plan, budget, tried, tier, last_error, remaining, stream_callback=None):
     from app.pipeline.dlp import SecurityBlockedError
 
     model = safety_net_model(tried)
@@ -90,6 +93,8 @@ def _safety_net(messages, plan, budget, tried, tier, last_error, remaining):
         return None
     try:
         client = get_llm_client(model=model, timeout=timeout, personal_health=bool(plan.needs_personal_data))
+        if stream_callback is not None:
+            client.answer_delta_callback = stream_callback
         result = client.complete_structured(messages)
     except SecurityBlockedError as exc:
         raise LLMUnavailableError("LLM request blocked by privacy policy") from exc
