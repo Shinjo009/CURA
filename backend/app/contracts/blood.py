@@ -19,6 +19,13 @@ class BloodMarker(BaseModel):
     source: str = "supershyft"
     report_id: str | None = None
     measured_at: date | datetime | None = None
+    # Where this value was read: blood_parameters or digital_data.
+    origin: str | None = None
+    # A second reading of the same marker on the same report. Present only when the numbers disagree.
+    disputed_value: float | None = None
+    disputed_unit: str | None = None
+    disputed_name: str | None = None
+    disputed_origin: str | None = None
 
     def model_post_init(self, __context) -> None:
         if self.status is None:

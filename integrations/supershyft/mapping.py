@@ -152,6 +152,7 @@ def _from_grouped(groups: list[Any]) -> list[BloodMarker]:
                     reference_high=high,
                     flag=_flag(value, low, high, test.get("flag") or test.get("status")),
                     category=category,
+                    origin="blood_parameters",
                 )
             )
     return out
@@ -176,6 +177,7 @@ def _from_canonical(params: dict[str, Any]) -> list[BloodMarker]:
                 reference_low=low,
                 reference_high=high,
                 flag=_flag(value, low, high, payload.get("flag") or payload.get("status")),
+                origin="blood_parameters",
             )
         )
     return out
@@ -207,6 +209,7 @@ def _from_flat(blob: dict[str, Any]) -> list[BloodMarker]:
                 reference_low=low,
                 reference_high=high,
                 flag=_flag(value, low, high, blob.get(f"{key}_flag") or blob.get(f"{key}_status")),
+                origin="blood_parameters",
             )
         )
     return out
@@ -248,6 +251,7 @@ def markers_from_digital_data(blob: Any) -> list[BloodMarker]:
                 reference_low=low,
                 reference_high=high,
                 flag=_flag(value, low, high, item.get("flag") or item.get("status")),
+                origin="digital_data",
             )
         )
     for field, key, label, unit in (
@@ -270,18 +274,49 @@ def markers_from_digital_data(blob: Any) -> list[BloodMarker]:
     return out
 
 
+def _readings_disagree(left: BloodMarker, right: BloodMarker) -> bool:
+    if left.value is None or right.value is None:
+        return False
+    left_unit = (left.unit or "").strip().lower().replace("µ", "u")
+    right_unit = (right.unit or "").strip().lower().replace("µ", "u")
+    if left_unit and right_unit and left_unit != right_unit:
+        return True
+    scale = max(abs(left.value), abs(right.value), 1.0)
+    return abs(left.value - right.value) > max(0.05, 0.005 * scale)
+
+
+def _with_dispute(kept: BloodMarker, other: BloodMarker) -> BloodMarker:
+    if kept.disputed_value is not None or not _readings_disagree(kept, other):
+        return kept
+    return kept.model_copy(
+        update={
+            "disputed_value": other.value,
+            "disputed_unit": other.unit,
+            "disputed_name": other.name,
+            "disputed_origin": other.origin,
+        }
+    )
+
+
 def _merge_markers(primary: list[BloodMarker], extra: list[BloodMarker]) -> list[BloodMarker]:
+    """Keep the first measured value. A different value for the same marker is kept beside it.
+
+    Blood Markers and CURA were able to show different numbers when ``blood_parameters`` and
+    ``digital_data`` disagreed, because the second value was dropped. Neither value is deleted.
+    """
     by_key: dict[str, BloodMarker] = {}
     for marker in primary:
         current = by_key.get(marker.key)
         if current is None or (current.value is None and marker.value is not None):
             by_key[marker.key] = marker
+        elif _readings_disagree(current, marker):
+            by_key[marker.key] = _with_dispute(current, marker)
     for marker in extra:
         current = by_key.get(marker.key)
-        if current is None:
+        if current is None or (current.value is None and marker.value is not None):
             by_key[marker.key] = marker
-        elif current.value is None and marker.value is not None:
-            by_key[marker.key] = marker
+        elif _readings_disagree(current, marker):
+            by_key[marker.key] = _with_dispute(current, marker)
     return list(by_key.values())
 
 

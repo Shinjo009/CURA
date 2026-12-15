@@ -16,6 +16,7 @@ from app.pipeline.document_context import resolve_attached_documents
 from app.pipeline.health_sources import has_supershyft_sources, is_lab_source_compare
 
 _EXPLICIT_UPLOAD = re.compile(r"\b(upload(?:ed)?|pdf|document|attachment|attached|file)\b", re.I)
+_WHICH_IS_NEWER = re.compile(r"\bwhich (?:one|report) is (?:newer|later)\b", re.I)
 _PAGE = re.compile(r"\bpage\s+\d+\b", re.I)
 _UPLOAD_WORD = re.compile(r"\b(uploaded|upload|pdf)\b", re.I)
 
@@ -46,6 +47,21 @@ def choose_execution(
         return ExecutionChoice(path="clarification", plan=plan, reply_kind="clarification", status="clarification_required")
     if is_lab_source_compare(plan):
         return ExecutionChoice(path="cross_source", plan=plan)
+    if _WHICH_IS_NEWER.search(message or "") and (explicit_document_ids or last_document_id):
+        plan = plan.model_copy(
+            update={
+                "needs_cross_source": True,
+                "needs_user_uploaded": True,
+                "needs_blood": True,
+                "needs_supershyft": True,
+                "document_ids": list(explicit_document_ids or ([last_document_id] if last_document_id else [])),
+            }
+        )
+        return ExecutionChoice(
+            path="cross_source",
+            plan=plan,
+            document_ids=list(plan.document_ids),
+        )
 
     attached = resolve_attached_documents(
         explicit_ids=list(explicit_document_ids or []),

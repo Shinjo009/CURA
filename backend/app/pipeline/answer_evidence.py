@@ -417,8 +417,18 @@ def build_answer_evidence(context: HealthContext, message: str) -> AnswerEvidenc
             # "my sugar" asks for the glucose family: use whichever glucose the report stores.
             fam = set().union(*(_family(c) for c in requested)) if requested else set()
             named = [m for m in markers if m.key in fam]
-        cap = min(3, max(budget.primary, len({m.key for m in named}))) if named else budget.primary
-        primary = named[:cap] or ([m for m in markers if _flag(m) in _ABNORMAL] or markers)[: budget.primary]
+        asked = [
+            marker for marker in named
+            if re.search(rf"\b{re.escape(marker.key.replace('_', ' '))}\b", message or "", re.I)
+            or (marker.name and re.search(rf"\b{re.escape(marker.name)}\b", message or "", re.I))
+        ]
+        if asked and budget.primary < len(named):
+            primary = asked[: budget.primary]
+            panel_rest = [marker for marker in named if marker.key not in {item.key for item in primary}]
+        else:
+            cap = min(3, max(budget.primary, len({m.key for m in named}))) if named else budget.primary
+            primary = named[:cap] or ([m for m in markers if _flag(m) in _ABNORMAL] or markers)[: budget.primary]
+            panel_rest = []
         evidence.primary_facts = [_marker_fact(m) for m in primary]
         primary_keys = {m.key for m in primary}
         supporting_codes = [c for c in [*carried, *(context.reasoning_context_codes or [])] if c not in primary_keys]
@@ -435,6 +445,9 @@ def build_answer_evidence(context: HealthContext, message: str) -> AnswerEvidenc
         if not supporting:
             supporting = [m for m in markers if m.key not in primary_keys and _flag(m) in _ABNORMAL
                           and _same_domain(m.key, primary_keys)]
+        for marker in panel_rest:
+            if marker.key not in {item.key for item in supporting}:
+                supporting.insert(0, marker)
         evidence.supporting_facts = [_marker_fact(m) for m in supporting[: budget.supporting]]
         if len(evidence.supporting_facts) < budget.supporting:
             domains = {d.code for d in (domain_for_entity(k) for k in primary_keys) if d}

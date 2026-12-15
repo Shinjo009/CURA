@@ -121,7 +121,11 @@ async def chat_stream(
     events_q: asyncio.Queue = asyncio.Queue()
 
     def put(kind: str, data: dict) -> None:
-        loop.call_soon_threadsafe(events_q.put_nowait, (kind, data))
+        try:
+            loop.call_soon_threadsafe(events_q.put_nowait, (kind, data))
+        except RuntimeError:
+            # The client closed the stream. The turn still finishes and is saved.
+            return
 
     def worker() -> None:
         session = SessionLocal()

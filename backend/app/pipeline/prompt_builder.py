@@ -344,6 +344,11 @@ def _general_personal_context(context: HealthContext) -> dict:
                     "measured_at": str(marker.measured_at) if marker.measured_at else None,
                     "source_report": marker.report_id,
                     "kind": "measured",
+                    "origin": getattr(marker, "origin", None),
+                    "disputed_value": getattr(marker, "disputed_value", None),
+                    "disputed_unit": getattr(marker, "disputed_unit", None),
+                    "disputed_name": getattr(marker, "disputed_name", None),
+                    "disputed_origin": getattr(marker, "disputed_origin", None),
                 },
             )
         )
@@ -662,6 +667,11 @@ def _metabolic_age_opening(message: str) -> str:
 def _reading_note(context: HealthContext, message: str) -> str:
     """A short task note. It does not add a new classifier or a second prompt."""
     lines: list[str] = []
+    disputed = [marker for marker in (context.markers or []) if getattr(marker, "disputed_value", None) is not None]
+    if disputed:
+        lines.append(
+            "Some markers have two different values on the same report. State both values, their units, and where each was read. Do not pick one and ignore the other."
+        )
     risks = list(getattr(context, "bio_ai_risks", None) or [])
     if getattr(context, "status", None) == "ambiguous" and len(risks) >= 2:
         lines.append(

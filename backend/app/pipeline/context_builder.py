@@ -631,6 +631,18 @@ class ContextBuilder:
             markers = []
             for key in trend_keys:
                 hits = measurements_for_key(reports, key)
+                if len(hits) == 1:
+                    report, marker = hits[0]
+                    marker = marker.model_copy(
+                        update={
+                            "measured_at": marker.measured_at or report.report_date,
+                            "report_id": marker.report_id or report.report_id,
+                        }
+                    )
+                    markers.append(marker)
+                    evidence.append(self._ev(report.report_id, "blood_report", report.report_date, marker.name, None, marker))
+                    ctx.missing.append(MissingItem(key=key, name=display_name_for(key), reason="insufficient_history"))
+                    continue
                 if len(hits) < 2:
                     ctx.missing.append(MissingItem(key=key, name=display_name_for(key), reason="insufficient_history"))
                     continue

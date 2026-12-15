@@ -81,6 +81,35 @@ def test_ratio_names_do_not_overwrite_ldl_or_hdl():
     assert by_key["hba1c"] == 5.3
 
 
+def test_disagreeing_iron_readings_are_both_kept():
+    row = _booking_row()
+    row["blood_parameters"] = [
+        {
+            "group_name": "Iron",
+            "tests": [
+                {
+                    "test_name": "Iron",
+                    "parameter_key": "iron",
+                    "value": "19.6",
+                    "unit": "µg/dL",
+                }
+            ],
+        }
+    ]
+    row["blood_report_raw"] = {
+        "digital_data": [
+            {"test_name": "Serum Iron", "value": "68.6", "unit": "µg/dL"},
+        ]
+    }
+    report = blood_report_from_booking_row(_Row(row))
+    iron = next(marker for marker in report.markers if marker.key == "iron")
+    assert iron.value == 19.6
+    assert iron.origin == "blood_parameters"
+    assert iron.disputed_value == 68.6
+    assert iron.disputed_origin == "digital_data"
+    assert iron.disputed_name == "Serum Iron"
+
+
 def test_empty_booking_is_skipped():
     empty = _booking_row()
     empty["blood_parameters"] = None

@@ -89,6 +89,14 @@ def _observation_identity(marker) -> tuple:
 
 def _dated_marker_line(marker) -> str:
     value = "unavailable" if marker.value is None else f"{marker.value} {marker.unit or ''}".strip()
+    dispute = getattr(marker, "disputed_value", None)
+    if dispute is not None:
+        other = f"{dispute} {getattr(marker, 'disputed_unit', None) or ''}".strip()
+        origin = getattr(marker, "disputed_origin", None) or "another field on the same report"
+        value += (
+            f". A second reading on this report is {other} from {origin}. "
+            "The two readings disagree, so neither one is treated as the only result"
+        )
     when = marker.measured_at.isoformat() if hasattr(marker.measured_at, "isoformat") else str(marker.measured_at or "unknown date")
     return f"• **{marker.name}:** {value}{_stored_flag(marker)} on {when}"
 
