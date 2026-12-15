@@ -422,8 +422,8 @@ def build_answer_evidence(context: HealthContext, message: str) -> AnswerEvidenc
             if re.search(rf"\b{re.escape(marker.key.replace('_', ' '))}\b", message or "", re.I)
             or (marker.name and re.search(rf"\b{re.escape(marker.name)}\b", message or "", re.I))
         ]
-        if asked and budget.primary < len(named):
-            primary = asked[: budget.primary]
+        if asked and len(asked) < len(named) and budget.primary < len(named):
+            primary = asked[: max(budget.primary, len(asked))]
             panel_rest = [marker for marker in named if marker.key not in {item.key for item in primary}]
         else:
             cap = min(3, max(budget.primary, len({m.key for m in named}))) if named else budget.primary

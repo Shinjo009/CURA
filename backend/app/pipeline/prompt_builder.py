@@ -266,7 +266,10 @@ def question_scope(context: HealthContext, user_message: str) -> str:
     risk_codes = _BIO_AI_CODES | {_topic_key(r.code) for r in (context.bio_ai_risks or [])}
     requested = {_topic_key(code) for code in (context.requested_entity_codes or []) if code}
     named_risks = requested & risk_codes
-    named_markers = requested - risk_codes
+    from app.pipeline.lab_parameters import match_lab_keys
+
+    named_in_question = {_topic_key(code) for code in match_lab_keys(text)}
+    named_markers = named_in_question or (requested - risk_codes)
     if (named_risks or bio_asked) and (named_markers or blood_asked):
         return "cross_source"
     if _WHOLE_REPORT.search(text):
@@ -658,6 +661,7 @@ def _metabolic_age_opening(message: str) -> str:
     if asks_metabolic_age(message):
         return (
             "Use metabolic_comparison for the ages and the direction when it is present. "
+            "Bio-Age is not a disease score. "
             "Do not claim a blood result or habit caused the Bio-Age unless the report says that it did.\n"
             + note
         )
@@ -670,7 +674,7 @@ def _reading_note(context: HealthContext, message: str) -> str:
     disputed = [marker for marker in (context.markers or []) if getattr(marker, "disputed_value", None) is not None]
     if disputed:
         lines.append(
-            "Some markers have two different values on the same report. State both values, their units, and where each was read. Do not pick one and ignore the other."
+            "Some markers have two different values on the same report. State both values, their units, their sources, and the report date. Do not describe either value as high, low, or normal, and do not explain a cause from one of them."
         )
     risks = list(getattr(context, "bio_ai_risks", None) or [])
     if getattr(context, "status", None) == "ambiguous" and len(risks) >= 2:

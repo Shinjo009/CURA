@@ -170,6 +170,46 @@ def claim_verified(entry_id: str | None, field: str, claim: str) -> bool:
     return (entry_id or "", field, claim) in _verified_claims()
 
 
+@lru_cache(maxsize=1)
+def _opened_sources() -> dict[str, str]:
+    """Titles of sources a reviewer opened. Proposed or unread sources are omitted."""
+    try:
+        rows = json.loads((LIBRARY / "evidence" / "content_sources.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    titles: dict[str, str] = {}
+    for row in rows if isinstance(rows, list) else []:
+        if not str(row.get("verification") or "").startswith("opened_and_read"):
+            continue
+        title = str(row.get("title") or "").strip()
+        source_id = str(row.get("source_id") or "").strip()
+        if source_id and title:
+            titles[source_id] = title
+    return titles
+
+
+def verified_source_titles(entry_id: str | None, field: str, claim: str) -> list[str]:
+    """Named references for one claim. Empty unless that claim was read against an opened source."""
+    if not claim_verified(entry_id, field, claim):
+        return []
+    try:
+        data = json.loads((LIBRARY / "evidence" / "claim_evidence_map.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    opened = _opened_sources()
+    titles: list[str] = []
+    for row in data.get("claims") or []:
+        if row.get("status") != "page_read_supports_claim":
+            continue
+        if (row.get("id"), row.get("field"), row.get("claim")) != (entry_id or "", field, claim):
+            continue
+        for source_id in row.get("source_ids") or []:
+            title = opened.get(str(source_id))
+            if title and title not in titles:
+                titles.append(title)
+    return titles
+
+
 def category_about(category_id: str | None) -> str:
     rows = {row.get("health_category"): row for row in _load("content/health_category_content.json")}
     row = rows.get(category_id or "")
@@ -522,7 +562,9 @@ def chat_passages(message: str, keys: list[str], sides: dict[str, str] | None = 
         if mode in {"interpretation", "possible_causes", "improvement"} and not is_risk:
             note = row.get("reference_range_note")
             if note and claim_verified(row.get("content_key"), "reference_range_note", note):
-                add(78 * weight, f"{name}, lab range and clinical thresholds", [note])
+                titles = verified_source_titles(row.get("content_key"), "reference_range_note", note)
+                cited = f" Named source: {'; '.join(titles)}." if titles else ""
+                add(78 * weight, f"{name}, lab range and clinical thresholds", [note + cited])
             if not everyday_cause:
                 add(50 * weight, f"{name}, a common misunderstanding", _clean_lines(row.get("common_misconceptions"))[:1])
                 add(58 * weight, f"{name}, limits", limits[:1])

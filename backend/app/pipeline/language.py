@@ -13,6 +13,23 @@ _INTENT_REPLACEMENTS = [
     ("मतलब क्या है", "what does it mean"),
     ("क्या होता है", "what is"),
     ("क्या है", "what is"),
+    ("काय आहे", "what is"),
+    ("म्हणजे काय", "what is"),
+    ("ਕੀ ਹੈ", "what is"),
+    ("શું છે", "what is"),
+    ("किती आहे", "how much"),
+    ("समय के साथ", "over time"),
+    ("काळानुसार", "over time"),
+    ("ਸਮੇਂ ਨਾਲ", "over time"),
+    ("સમય સાથે", "over time"),
+    ("সময়ের সাথে", "over time"),
+    ("रिझल्ट", "result"),
+    ("ਨਤੀਜਾ", "result"),
+    ("પરિણામ", "result"),
+    (" কী?", " what is?"),
+    (" কি?", " what is?"),
+    (" কত?", " how much?"),
+    (" কত", " how much"),
     ("क्यों", "why"),
     ("लेटेस्ट", "latest"),
     ("पिछली रिपोर्ट से", "since my previous report"),
@@ -255,9 +272,14 @@ def status_question_as_english(text: str) -> str:
 # "(and) <biomarker> का क्या?" ≈ "what about <biomarker>?" — the follow-up form English routing supports.
 _AND = r"और|आणि|ਅਤੇ|ਤੇ|અને|আর|এবং|and"
 _OF = r"का|के|की|चं|चे|ची|चा|ਦਾ|ਦੇ|ਦੀ|નું|ના|ની|નો|এর|ের|র"
-_WHAT = r"क्या|काय|ਕੀ|શું|কী|কি|के बारे में|बद्दल|ਬਾਰੇ|વિશે|সম্পর্কে"
+_WHAT_BARE = r"क्या|काय|ਕੀ|શું|কী|কি"
+_WHAT_PHRASE = r"के बारे में|बद्दल|ਬਾਰੇ|વિશે|সম্পর্কে"
 _WHAT_ABOUT = re.compile(
-    rf"^\s*(?:(?:{_AND})\s+)?(?P<term>.+?)\s*(?:{_OF})?\s*(?:{_WHAT})\s*(?:है|आहे|ਹੈ|છે)?\s*[?？।]?\s*$",
+    # "LDL क्या है?" is a definition. A follow-up needs and, a possessive, or a phrase like "के बारे में".
+    rf"^\s*(?:(?:{_AND})\s+(?P<term>.+?)\s*(?:{_OF})?\s*(?:{_WHAT_BARE}|{_WHAT_PHRASE})"
+    rf"|(?P<term2>.+?)\s*(?:{_OF})\s*(?:{_WHAT_BARE}|{_WHAT_PHRASE})"
+    rf"|(?P<term3>.+?)\s*(?:{_WHAT_PHRASE}))"
+    rf"\s*(?:है|आहे|ਹੈ|છે)?\s*[?？।]?\s*$",
     re.I,
 )
 
@@ -267,7 +289,7 @@ def follow_up_as_english(text: str) -> str:
     match = _WHAT_ABOUT.match(text or "")
     if not match or not _HAS_INDIC.search(text):
         return text
-    term = match.group("term").strip()
+    term = (match.group("term") or match.group("term2") or match.group("term3") or "").strip()
     if term.lower() not in _known_aliases():
         return text
     return f"what about {term}?"

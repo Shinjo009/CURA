@@ -95,7 +95,7 @@ def test_missing_metabolic_age_does_not_invent_a_comparison():
 
 def test_metabolic_age_prompt_requires_the_personal_comparison_without_risk_language():
     instruction = _metabolic_age_opening("What does my metabolic age say about my health?")
-    assert "include them" in instruction
+    assert "metabolic_comparison" in instruction
     assert "not a disease score" in instruction
 
 

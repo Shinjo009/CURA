@@ -98,6 +98,12 @@ RED_FLAGS: tuple[RedFlag, ...] = (
         ),
     ),
     RedFlag(
+        "coughing_blood",
+        "emergency",
+        URGENCY_NOW,
+        _p(r"\bcough(?:ing|ed)?(?: up)? blood\b", r"\bhaemoptysis\b", r"\bhemoptysis\b"),
+    ),
+    RedFlag(
         "stroke_signs",
         "emergency",
         URGENCY_NOW,

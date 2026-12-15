@@ -358,6 +358,18 @@ def _status_sentence(marker: BloodMarker) -> str:
     unit = format_unit(marker.unit) or ""
     sep = "" if unit in {"%", ""} else " "
     name = _display_name(marker.name)
+    if getattr(marker, "disputed_value", None) is not None:
+        other_unit = format_unit(getattr(marker, "disputed_unit", None)) or unit
+        other_sep = "" if other_unit in {"%", ""} else " "
+        origin = getattr(marker, "origin", None) or "one field on the report"
+        other_origin = getattr(marker, "disputed_origin", None) or "another field on the same report"
+        when = marker.measured_at.isoformat() if hasattr(marker.measured_at, "isoformat") else ""
+        dated = f" on {when}" if when else ""
+        return (
+            f"Two readings for {name} disagree{dated}: {marker.value:g}{sep}{unit} from {origin}, "
+            f"and {marker.disputed_value:g}{other_sep}{other_unit} from {other_origin}. "
+            "Neither reading is used as the result. This is not described as high, low, or normal until the source is confirmed."
+        )
     flag = _flag(marker)
     ref = _range_text(marker)
     lab = f" (the report gives {ref})" if ref else ""
@@ -382,15 +394,17 @@ def explain_markers(markers: list[BloodMarker]) -> str:
     for marker in usable:
         lines = [_status_sentence(marker)]
         about = _about(marker)
-        if about:
+        if about and getattr(marker, "disputed_value", None) is None:
             lines.append(about)
         from app.pipeline.clinical_thresholds import clinical_note
 
-        note = clinical_note(marker)
+        note = None if getattr(marker, "disputed_value", None) is not None else clinical_note(marker)
         if note:
             lines.append(note.text)
         parts.append(" ".join(lines))
-    flagged = [m for m in usable if _out_of_range(m)]
+    flagged = [m for m in usable if _out_of_range(m) and getattr(m, "disputed_value", None) is None]
+    if any(getattr(m, "disputed_value", None) is not None for m in usable):
+        return "\n\n".join(parts)
     one_test = len(parts) == 1
     themes = {_theme(m).code for m in flagged}
     patterns = [p for p in (_pattern(code, [m for m in flagged if _theme(m).code == code]) for code in themes) if p]
@@ -702,6 +716,9 @@ def _focus(markers: list[BloodMarker], message: str | None) -> list[BloodMarker]
     ]
     if named:
         # An iron test is read with the member's other out-of-range iron results.
+        if any(_theme(m).code == "glucose" for m in named) and not any("hba1c" in _norm(m.key + m.name) for m in named):
+            partner = [m for m in markers if "hba1c" in _norm(m.key + m.name)]
+            named += partner[:1]
         if any(_theme(m).code == "iron" for m in named):
             pool = [
                 m for m in markers

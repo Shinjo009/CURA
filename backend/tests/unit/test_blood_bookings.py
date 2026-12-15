@@ -110,6 +110,34 @@ def test_disagreeing_iron_readings_are_both_kept():
     assert iron.disputed_name == "Serum Iron"
 
 
+def test_disputed_marker_is_not_interpreted():
+    from datetime import date
+
+    from app.contracts.blood import BloodMarker
+    from app.pipeline.report_explainer import explain_markers
+
+    text = explain_markers(
+        [
+            BloodMarker(
+                id="i",
+                key="hdl",
+                name="HDL",
+                value=30,
+                unit="mg/dL",
+                flag="low",
+                origin="blood_parameters",
+                disputed_value=55,
+                disputed_unit="mg/dL",
+                disputed_origin="digital_data",
+                measured_at=date(2026, 7, 1),
+            )
+        ]
+    )
+    assert "30" in text and "55" in text
+    assert "not described as high, low, or normal" in text
+    assert "below the range" not in text
+
+
 def test_empty_booking_is_skipped():
     empty = _booking_row()
     empty["blood_parameters"] = None
