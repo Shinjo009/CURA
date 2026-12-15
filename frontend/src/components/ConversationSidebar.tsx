@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   deleteConversation,
   getConversation,
-  listConversations,
+  listConversationState,
   type ConversationDetail,
   type ConversationSummary,
 } from "../lib/api";
@@ -28,10 +28,12 @@ export function ConversationSidebar({
   onCloseMobile: () => void;
 }) {
   const client = useQueryClient();
-  const { data: items = [], isPending: loading } = useQuery({
+  const { data, isPending: loading } = useQuery({
     queryKey: queryKeys.conversations,
-    queryFn: listConversations,
+    queryFn: listConversationState,
   });
+  const items = data?.items || [];
+  const historyUnavailable = Boolean(data && !data.ok);
   useRefetchOnChange(queryKeys.conversations, refreshKey);
 
   async function open(id: string) {
@@ -42,9 +44,10 @@ export function ConversationSidebar({
 
   async function remove(id: string) {
     await deleteConversation(id);
-    client.setQueryData<ConversationSummary[]>(queryKeys.conversations, (current = []) =>
-      current.filter((row) => row.id !== id)
-    );
+    client.setQueryData<{ ok: boolean; items: ConversationSummary[] }>(queryKeys.conversations, (current) => ({
+      ok: current?.ok ?? true,
+      items: (current?.items || []).filter((row) => row.id !== id),
+    }));
     onDeleted(id);
   }
 
@@ -66,7 +69,12 @@ export function ConversationSidebar({
       <div className="sidebar-section">
         <h2>{t("ui.ConversationSidebar.recent_conversations", "Recent conversations")}</h2>
         <div className="conversation-scroll">
-          {!loading && items.length === 0 && (
+          {historyUnavailable && (
+          <div className="sidebar-empty" role="alert">
+            <p>Conversation history is unavailable.</p>
+          </div>
+        )}
+        {!loading && !historyUnavailable && items.length === 0 && (
             <div className="sidebar-empty">
               <p>{t("ui.ConversationSidebar.no_conversations_yet", "No conversations yet.")}</p>
               <p>{t("ui.ConversationSidebar.start_a_conversation_with_cura_to_see_it", "Start a conversation with Cura to see it here.")}</p>

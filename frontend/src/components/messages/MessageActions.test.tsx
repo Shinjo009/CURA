@@ -9,10 +9,11 @@ describe("MessageActions", () => {
     vi.unstubAllGlobals();
   });
 
-  it("does not offer copy, regenerate, or a doctor summary", () => {
+  it("offers copy, regenerate, and a report control, and not a doctor summary", () => {
     render(<MessageActions text="Your LDL is 138 mg/dL." onFeedback={vi.fn()} onRegenerate={vi.fn()} onDoctorSummary={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Regenerate" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Regenerate" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Report" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Doctor summary" })).toBeNull();
   });
 
@@ -20,7 +21,7 @@ describe("MessageActions", () => {
     const onFeedback = vi.fn();
     const { unmount } = render(<MessageActions text="a" onFeedback={onFeedback} />);
     fireEvent.click(screen.getByRole("button", { name: "Helpful" }));
-    expect(onFeedback).toHaveBeenCalledWith("up");
+    expect(onFeedback).toHaveBeenCalledWith("up", undefined);
     expect(screen.getByText("Thanks for the feedback")).toBeTruthy();
     unmount();
 
@@ -45,6 +46,6 @@ describe("MessageActions", () => {
       />
     );
     expect(screen.queryByRole("button", { name: "Regenerate" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
   });
 });

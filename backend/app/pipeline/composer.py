@@ -153,7 +153,9 @@ def _journey_follow_ups(
     overview = plan.intent in _OVERVIEW_INTENTS and len(context.markers or []) + len(context.bio_ai_risks or []) > 2
     # A clinical-context question (its reply continues the interpretation) and the
     # "Show all results" action are flows of their own; grounded questions fill the rest.
-    metabolic_age_turn = bool(re.search(r"\bmetabolic age\b", plan.raw_message or "", re.I))
+    from app.pipeline.age_terms import asks_metabolic_age
+
+    metabolic_age_turn = asks_metabolic_age(plan.raw_message)
     # This turn is about the age estimate as a whole. Precomputed marker chips
     # (often HDL) must not replace the model's conversational next questions.
     kept = [] if metabolic_age_turn else list(keep or [])

@@ -15,7 +15,19 @@ type Thread = {
 const empty: Thread = { id: null, messages: [], loading: false, error: null, processingSteps: [] };
 
 function storedId(categoryId: string): string | null {
-  return window.sessionStorage.getItem(`cura_category_conversation:${categoryId}`);
+  try {
+    return window.sessionStorage.getItem(`cura_category_conversation:${categoryId}`);
+  } catch {
+    return null;
+  }
+}
+
+function rememberCategory(categoryId: string, conversationId: string) {
+  try {
+    window.sessionStorage.setItem(`cura_category_conversation:${categoryId}`, conversationId);
+  } catch {
+    /* the server conversation id is returned on the next turn */
+  }
 }
 
 /** A conversation per health category, separate from the main CURA chat. */
@@ -61,7 +73,7 @@ export function useCategoryThread() {
           return { ...all, [categoryId]: { ...thread, processingSteps: [...thread.processingSteps, { ...event, topic: event.topic || topic }] } };
         });
       });
-      if (response.conversation_id) window.sessionStorage.setItem(`cura_category_conversation:${categoryId}`, response.conversation_id);
+      if (response.conversation_id) rememberCategory(categoryId, response.conversation_id);
       setThreads((all) => {
         const thread = all[categoryId];
         if (!thread) return all;

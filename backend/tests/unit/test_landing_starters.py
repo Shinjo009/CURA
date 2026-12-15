@@ -109,6 +109,18 @@ def test_blood_only_and_bio_only_and_habits_only():
     assert down.personal_unavailable and len(down.general) == 4
 
 
+def test_classification_sentences_are_not_starter_questions():
+    assert natural_topic("Give your immune health some attention") is None
+    snap = HealthSnapshot(
+        available=True,
+        has_blood=True,
+        recent_topic="your give your immune health some attention",
+        markers=[_marker("hdl", "HDL", 55, MarkerFlag.normal, 40, 60)],
+    )
+    texts = _texts(snap, "classification")
+    assert not any("give your immune" in text.lower() for text in texts)
+
+
 def test_conversation_topic_and_no_trend_without_history():
     snap = HealthSnapshot(
         available=True,

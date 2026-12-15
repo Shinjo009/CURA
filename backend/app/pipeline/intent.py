@@ -66,6 +66,7 @@ BIO_ALIASES = {
     "hypertension": "hypertension",
     "blood pressure": "hypertension",
     "metabolic age": "metabolic_age",
+    "bio age": "metabolic_age",
     "metabolic score": "metabolic_score",
     "metabolic risk": "metabolic_score",
     "metabolic syndrome": "metabolic_syndrome",

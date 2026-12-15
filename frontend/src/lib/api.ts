@@ -238,6 +238,13 @@ export async function sendChat(
   return data as unknown as ChatResponse;
 }
 
+export class StreamCancelled extends Error {
+  constructor() {
+    super("Stopped");
+    this.name = "StreamCancelled";
+  }
+}
+
 export async function streamChat(
   message: string,
   conversationId: string | null,
@@ -246,7 +253,8 @@ export async function streamChat(
   onToken: (text: string) => void,
   onProgress?: (event: import("./processingMessages").ProcessingEvent) => void,
   onPreview?: (preview: AnswerPreview) => void,
-  onExperienceBlock?: (block: ExperienceBlock) => void
+  onExperienceBlock?: (block: ExperienceBlock) => void,
+  signal?: AbortSignal
 ): Promise<ChatResponse> {
   const headers = authHeaders() as Record<string, string>;
   headers.Accept = "text/event-stream";
@@ -257,8 +265,10 @@ export async function streamChat(
     headers,
     credentials: "include",
     body: JSON.stringify(chatPayload(message, conversationId, documentIds, contextRef)),
+    signal,
   };
   for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (signal?.aborted) throw new StreamCancelled();
     const res = await postWithRetry(`${API}/api/chat/stream`, init);
     if (!res.ok || !res.body) {
       const data = await parseJson(res);
@@ -269,6 +279,9 @@ export async function streamChat(
       const completed = await readChatStream(res.body, onToken, onProgress, onPreview, onExperienceBlock);
       if (completed) return completed;
     } catch (error) {
+      if (signal?.aborted || (error instanceof DOMException && error.name === "AbortError")) {
+        throw new StreamCancelled();
+      }
       if (error instanceof ServerStreamError) throw new Error(error.message);
       // Connection dropped mid-stream: reconnect once with the same key.
     }
@@ -418,10 +431,23 @@ export type ConversationSummary = {
   updated_at: string;
 };
 
+export type StoredMessagePayload = {
+  evidence?: import("../types/chat").EvidenceItem[];
+  follow_ups?: import("../types/chat").FollowUp[];
+  provenance?: import("../types/chat").UserProvenance;
+  meta?: import("../types/chat").ChatMeta;
+};
+
 export type ConversationDetail = {
   id: string;
   title: string | null;
-  messages: Array<{ id: string; role: "user" | "assistant"; content: string; created_at: string }>;
+  messages: Array<{
+    id: string;
+    role: "user" | "assistant";
+    content: string;
+    created_at: string;
+    payload?: StoredMessagePayload | null;
+  }>;
   suggested_questions?: Array<{ id: string; text: string; category: string }>;
 };
 
@@ -471,14 +497,16 @@ export async function rewindConversation(id: string, keep: number): Promise<void
 
 export async function sendFeedback(
   conversationId: string,
-  rating: "up" | "down",
-  comment?: string
+  rating: "up" | "down" | "report",
+  comment?: string,
+  messageId?: string
 ): Promise<void> {
   const res = await fetch(`${API}/api/feedback`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify({
       conversation_id: conversationId,
+      message_id: messageId || null,
       rating,
       comment: comment || null,
     }),

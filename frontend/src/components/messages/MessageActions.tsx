@@ -5,12 +5,15 @@ export type FeedbackRating = "up" | "down";
 
 /** Feedback, and sources when the answer has them. */
 export function MessageActions({
+  text,
   onFeedback,
+  onRegenerate,
   sourceCount = 0,
   onViewSources,
+  disabled,
 }: {
   text?: string;
-  onFeedback: (rating: FeedbackRating, comment?: string) => void;
+  onFeedback: (rating: FeedbackRating, comment?: string) => void | Promise<void>;
   onRegenerate?: () => void;
   sourceCount?: number;
   onViewSources?: () => void;
@@ -20,20 +23,47 @@ export function MessageActions({
   const [rated, setRated] = useState<FeedbackRating | null>(null);
   const [askingReason, setAskingReason] = useState(false);
   const [reason, setReason] = useState("");
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  function persist(rating: FeedbackRating | "report", comment?: string) {
+    setSaveError(null);
+    const mark = () => setRated(rating === "report" ? "down" : rating);
+    let result: void | Promise<void>;
+    try {
+      result = onFeedback(rating === "report" ? "down" : rating, comment);
+    } catch {
+      setSaveError("Feedback was not saved.");
+      return;
+    }
+    if (result && typeof result.then === "function") {
+      void result.then(mark).catch(() => setSaveError("Feedback was not saved."));
+      return;
+    }
+    mark();
+  }
 
   function rate(rating: FeedbackRating) {
     if (rating === "down") {
       setAskingReason(true);
       return;
     }
-    setRated("up");
-    onFeedback("up");
+    persist("up");
   }
 
   function sendDown(withReason: boolean) {
-    setRated("down");
     setAskingReason(false);
-    onFeedback("down", withReason && reason.trim() ? reason.trim() : undefined);
+    persist("down", withReason && reason.trim() ? reason.trim() : undefined);
+  }
+
+  async function copyAnswer() {
+    const value = text || "";
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+    } catch {
+      setSaveError("Could not copy that answer.");
+    }
   }
 
   return (
@@ -44,6 +74,21 @@ export function MessageActions({
             View sources ({sourceCount})
           </button>
         ) : null}
+        <button type="button" className="text-button" onClick={() => void copyAnswer()}>
+          {copied ? "Copied" : "Copy"}
+        </button>
+        {onRegenerate ? (
+          <button type="button" className="text-button" onClick={onRegenerate} disabled={disabled}>
+            Regenerate
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="text-button"
+          onClick={() => persist("report", "Reported as incorrect or incomplete")}
+        >
+          Report
+        </button>
         <span className="message-actions-spacer" />
         {rated ? (
           <span className="muted" role="status">
@@ -81,6 +126,11 @@ export function MessageActions({
             Skip
           </button>
         </form>
+      ) : null}
+      {saveError ? (
+        <p className="error" role="alert">
+          {saveError}
+        </p>
       ) : null}
     </div>
   );

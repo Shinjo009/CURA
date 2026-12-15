@@ -19,6 +19,8 @@ type Props = {
   /** False when the server has no speech-to-text configured: the microphone is not offered. */
   voiceEnabled?: boolean;
   placeholder?: string;
+  /** Present while an answer is being generated. Stops this request and does not send it again. */
+  onStop?: () => void;
 };
 
 export function Composer({
@@ -32,6 +34,7 @@ export function Composer({
   onReview,
   voiceEnabled = true,
   placeholder,
+  onStop,
 }: Props) {
   const ownUploader = useDocumentUpload(conversationId, onUploaded);
   const uploader = sharedUploader ?? ownUploader;
@@ -139,9 +142,15 @@ export function Composer({
         {speech.listening ? "Stop" : "🎙"}
       </button>
       ) : null}
-      <button type="submit" disabled={disabled}>
-        Send
-      </button>
+      {onStop ? (
+        <button type="button" onClick={onStop}>
+          Stop
+        </button>
+      ) : (
+        <button type="submit" disabled={disabled}>
+          Send
+        </button>
+      )}
       {chip && (
         <div className="attach-chip">
           <span>📄 {chip.localName}</span>

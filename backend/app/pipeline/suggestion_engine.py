@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import time
 from dataclasses import dataclass
 
@@ -187,7 +188,9 @@ def candidates_for(snap: HealthSnapshot) -> list[Suggestion]:
     topic = getattr(snap, "recent_topic", None)
     if topic and not _sensitive(topic):
         label = topic[5:] if topic.lower().startswith("your ") else topic
-        rows.append(Suggestion("conversation.continue", f"What else should I know about {label}?", "continue"))
+        words = label.split()
+        if words and not re.match(r"^(give|please|try|keep|pay|consider|focus)\b", label, re.I) and len(words) <= 4:
+            rows.append(Suggestion("conversation.continue", f"What else should I know about my {label}?", "continue"))
 
     if snap.has_questionnaire and not snap.has_blood and not snap.has_bio:
         rows.append(Suggestion("life.habits", "What do my daily habits suggest about my health?", "lifestyle"))

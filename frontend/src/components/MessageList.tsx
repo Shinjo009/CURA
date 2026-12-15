@@ -51,6 +51,8 @@ export function MessageList({
   onFollowUp,
   onAskContext: _onAskContext,
   onFeedback,
+  onMessageFeedback,
+  onRegenerate,
   onEditQuestion,
   editingDisabled = false,
   processingEvents = [],
@@ -58,7 +60,9 @@ export function MessageList({
   messages: ChatMessage[];
   onFollowUp: (value: string) => void;
   onAskContext: (value: string, contextRef: ContextRef) => void;
-  onFeedback: (rating: FeedbackRating, comment?: string) => void;
+  onFeedback?: (rating: FeedbackRating, comment?: string) => void | Promise<void>;
+  onMessageFeedback?: (index: number, rating: FeedbackRating, comment?: string) => void | Promise<void>;
+  onRegenerate?: (index: number) => void;
   onEditQuestion?: (index: number, text: string) => void;
   editingDisabled?: boolean;
   processingEvents?: ProcessingEvent[];
@@ -160,12 +164,18 @@ export function MessageList({
             )}
             {m.role === "assistant" && m.content && (
               <MessageActions
-                onFeedback={onFeedback}
+                text={m.content}
+                disabled={editingDisabled}
+                onRegenerate={onRegenerate ? () => onRegenerate(i) : undefined}
+                onFeedback={(rating, comment) => {
+                  if (onMessageFeedback) return onMessageFeedback(i, rating, comment);
+                  return onFeedback?.(rating, comment);
+                }}
                 sourceCount={groupEvidence(m.evidence).length}
                 onViewSources={() => setSourcesIndex(i)}
               />
             )}
-            {m.role === "assistant" ? (
+            {m.role === "assistant" && chipsAllowed(m) ? (
               // Plain mode: only the model's own conversation-specific suggestions (0-3).
               <FollowUpChips
                 items={mergeSuggestions(m.followUps || [], m.presentation?.suggestion_chips || [])}
@@ -187,6 +197,13 @@ export function MessageList({
 }
 
 /** Plain response mode (CURA_RESPONSE_MODE=plain): render the answer as ordinary chat text. */
+function chipsAllowed(m: ChatMessage): boolean {
+  const flags = (m.meta?.safety_flags || []).join(" ");
+  if (/out_of_scope|prompt_injection|medication/.test(flags)) return false;
+  if (m.meta?.intent === "safety_block" || m.meta?.status === "safety_block") return false;
+  return true;
+}
+
 export function isPlain(m: { role: string; meta?: { response_mode?: string | null } | null }): boolean {
   return m.role === "assistant" && (m.meta?.response_mode === "plain" || m.meta?.response_mode === "semantic");
 }

@@ -190,6 +190,8 @@ class ChatResponse(BaseModel):
     # CURA_RESPONSE_MODE=semantic: summary + optional blocks (values resolved by the backend).
     # `answer` stays the full conversational Markdown, so both views share one answer.
     semantic: SemanticResponse | None = None
+    user_message_id: str | None = None
+    assistant_message_id: str | None = None
 
 
 class ConversationSummary(BaseModel):
@@ -203,6 +205,8 @@ class MessageOut(BaseModel):
     role: str
     content: str
     created_at: str
+    # Restored citations and provenance. Absent on older rows.
+    payload: dict | None = None
 
 
 class SuggestedQuestion(BaseModel):

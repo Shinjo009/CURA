@@ -83,6 +83,13 @@ class ConversationRepository:
         self.db.refresh(assistant_message)
         return user_message, assistant_message
 
+    def set_message_payload(self, message_id: str, payload: str) -> None:
+        message = self.db.get(Message, message_id)
+        if message is None:
+            return
+        message.payload_json = payload
+        self.db.commit()
+
     def update_language_preference(self, conversation: Conversation, language: str | None) -> None:
         conversation.language_preference = language
         conversation.updated_at = datetime.now(timezone.utc)
@@ -199,12 +206,27 @@ class ConversationRepository:
         lowered = (rating or "").strip().lower()
         if lowered in {"up", "helpful", "true", "1", "yes"}:
             helpful = True
-        elif lowered in {"down", "not_helpful", "false", "0", "no"}:
+        elif lowered in {"down", "not_helpful", "false", "0", "no", "report", "incorrect"}:
             helpful = False
         interaction_id = None
-        latest = self.latest_interaction_for_conversation(conversation_id, subject_id)
-        if latest is not None:
-            interaction_id = latest.id
+        if message_id:
+            target = self.db.get(Message, message_id)
+            if target is None or target.conversation_id != conversation_id or target.role != "assistant":
+                raise NotFoundError("Message not found")
+            matched = self.db.scalars(
+                select(Interaction).where(
+                    Interaction.conversation_id == conversation_id,
+                    Interaction.subject_id == subject_id,
+                    Interaction.message_id == message_id,
+                )
+            ).first()
+            if matched is not None:
+                interaction_id = matched.id
+        else:
+            latest = self.latest_interaction_for_conversation(conversation_id, subject_id)
+            if latest is not None:
+                interaction_id = latest.id
+                message_id = latest.message_id
         row = Feedback(
             id=str(uuid4()),
             conversation_id=conversation_id,

@@ -30,6 +30,10 @@ def natural_topic(title: str | None) -> str | None:
         return None
     if "?" in text:
         return None
+    # Classification sentences are not topics. "Give your immune health some attention"
+    # must not become a starter question.
+    if re.match(r"^(give|please|try|keep|pay|consider|focus)\b", text, re.I):
+        return None
     while True:
         stripped = re.sub(r"^(my|your)\s+", "", text, flags=re.I).strip()
         if stripped == text:

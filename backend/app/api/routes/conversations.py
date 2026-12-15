@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -15,6 +17,16 @@ class RewindRequest(BaseModel):
     keep: int = Field(ge=0)
 
 router = APIRouter()
+
+
+def _message_payload(raw: str | None) -> dict | None:
+    if not raw:
+        return None
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
 
 
 def _suggestions(raw: str | None) -> list[SuggestedQuestion]:
@@ -71,8 +83,14 @@ def get_conversation(
 ):
     conv = ConversationRepository(db).get_for_subject(conversation_id, principal.subject_id)
     messages = [
-        MessageOut(id=m.id, role=m.role, content=m.content, created_at=m.created_at.isoformat() if m.created_at else "")
-        for m in sorted(conv.messages, key=lambda x: x.created_at or x.id)
+        MessageOut(
+            id=m.id,
+            role=m.role,
+            content=m.content,
+            created_at=m.created_at.isoformat() if m.created_at else "",
+            payload=_message_payload(m.payload_json),
+        )
+        for m in sorted(conv.messages, key=lambda x: (x.created_at or x.id, x.id))
     ]
     return ConversationDetail(
         id=conv.id,

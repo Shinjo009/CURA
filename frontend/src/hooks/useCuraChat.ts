@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
-import { rewindConversation, streamChat, createConversation, getConversation } from "../lib/api";
+import { useEffect, useRef, useState } from "react";
+import { rewindConversation, streamChat, createConversation, getConversation, listConversationState, StreamCancelled } from "../lib/api";
 import type { ConversationDetail } from "../lib/api";
 import { processingTopic, type ProcessingEvent } from "../lib/processingMessages";
 import type { SemanticResponse } from "../types/semantic";
 import type { ChatMeta, ContextRef, EvidenceItem, ExperienceBlock, FollowUp, PresentedFinding, Recommendation, StructuredResponse, TestingOption, TurnExperience, UserProvenance } from "../types/chat";
 
 export type ChatMessage = {
+  id?: string;
   role: "user" | "assistant";
   content: string;
   evidence?: EvidenceItem[];
@@ -38,32 +39,80 @@ export function useCuraChat() {
   const [processingSteps, setProcessingSteps] = useState<ProcessingEvent[]>([]);
   const [conversationEpoch, setConversationEpoch] = useState(0);
   const [suggestions, setSuggestions] = useState<Array<{ id: string; text: string; category: string }>>([]);
+  const [historyStatus, setHistoryStatus] = useState<"loading" | "ready" | "empty" | "unavailable">("loading");
+  const abortRef = useRef<AbortController | null>(null);
+
+  function rememberConversation(id: string) {
+    try {
+      window.sessionStorage.setItem("cura_conversation_id", id);
+    } catch {
+      /* sessionStorage can be blocked; the server copy is the source of truth */
+    }
+  }
+
+  function readSavedConversation(): string | null {
+    try {
+      return window.sessionStorage.getItem("cura_conversation_id");
+    } catch {
+      return null;
+    }
+  }
 
   function applyDetail(detail: ConversationDetail) {
     setConversationId(detail.id);
     setSuggestions(detail.messages.length ? [] : detail.suggested_questions || []);
     setMessages(
       detail.messages.map((message) => ({
+        id: message.id,
         role: message.role,
         content: message.content,
+        evidence: message.payload?.evidence,
+        followUps: message.payload?.follow_ups,
+        provenance: message.payload?.provenance,
+        meta: message.payload?.meta,
       }))
     );
-    window.sessionStorage.setItem("cura_conversation_id", detail.id);
+    rememberConversation(detail.id);
+    setHistoryStatus(detail.messages.length ? "ready" : "empty");
+  }
+
+  async function openLatestOrNew() {
+    const state = await listConversationState();
+    if (!state.ok) {
+      setHistoryStatus("unavailable");
+      setConversationId(null);
+      setMessages([]);
+      return;
+    }
+    const latest = state.items[0];
+    if (!latest) {
+      await newConversation();
+      return;
+    }
+    try {
+      applyDetail(await getConversation(latest.id));
+    } catch {
+      setHistoryStatus("unavailable");
+    }
   }
 
   useEffect(() => {
-    const saved = window.sessionStorage.getItem("cura_conversation_id");
+    const saved = readSavedConversation();
     if (!saved) {
-      void newConversation();
+      void openLatestOrNew();
       return;
     }
     void getConversation(saved)
       .then(applyDetail)
       .catch(() => {
-        window.sessionStorage.removeItem("cura_conversation_id");
-        void newConversation();
+        try {
+          window.sessionStorage.removeItem("cura_conversation_id");
+        } catch {
+          /* ignore */
+        }
+        void openLatestOrNew();
       });
-    // Load or create the welcome conversation once.
+    // Load the member's latest conversation once. A missing session id is not an empty history.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -107,6 +156,8 @@ export function useCuraChat() {
         }
       }, 300);
     };
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
       setMessages((m) => [...m, { role: "assistant", content: "" }]);
       const res = await streamChat(
@@ -162,19 +213,22 @@ export function useCuraChat() {
             };
             return next;
           });
-        }
+        },
+        controller.signal
       );
       finished = true;
       if (timer) window.clearTimeout(timer);
       setProcessing(null);
       setConversationId(res.conversation_id);
-      window.sessionStorage.setItem("cura_conversation_id", res.conversation_id);
+      rememberConversation(res.conversation_id);
+      const stamped = res as typeof res & { assistant_message_id?: string | null };
       setConversationEpoch((n) => n + 1);
       setMessages((current) => {
         const next = [...current];
         const last = next.length - 1;
         const streamed = next[last]?.role === "assistant" ? next[last].content : "";
         next[last] = {
+          id: stamped.assistant_message_id || undefined,
           role: "assistant",
           // The final validated answer is authoritative; the streamed text was only provisional.
           content: res.answer?.trim() ? res.answer : streamed,
@@ -192,6 +246,22 @@ export function useCuraChat() {
         return next;
       });
     } catch (err) {
+      if (err instanceof StreamCancelled) {
+        setMessages((current) => {
+          const next = [...current];
+          const last = next[next.length - 1];
+          if (last?.role === "assistant") {
+            next[next.length - 1] = {
+              ...last,
+              content: last.content.trim()
+                ? `${last.content.trim()}\n\nStopped. This is only the part that had arrived.`
+                : "Stopped before an answer arrived.",
+            };
+          }
+          return next;
+        });
+        return;
+      }
       setMessages((current) => {
         const last = current[current.length - 1];
         if (last?.role === "assistant" && !last.content) {
@@ -216,12 +286,17 @@ export function useCuraChat() {
     // Drop the previous identity before the request starts. A fast action from the
     // new screen must never be appended to the conversation the user just left.
     setConversationId(null);
-    window.sessionStorage.removeItem("cura_conversation_id");
+    try {
+      window.sessionStorage.removeItem("cura_conversation_id");
+    } catch {
+      /* ignore */
+    }
     try {
       const created = await createConversation();
       setConversationId(created.id);
       setSuggestions(created.suggested_questions || []);
-      window.sessionStorage.setItem("cura_conversation_id", created.id);
+      rememberConversation(created.id);
+      setHistoryStatus("empty");
     } catch (err) {
       setConversationId(null);
       setSuggestions([]);
@@ -258,6 +333,10 @@ export function useCuraChat() {
     void send(text, documentIds, contextRef);
   }
 
+  function stop() {
+    abortRef.current?.abort();
+  }
+
   function resumeConversation(detail: ConversationDetail) {
     applyDetail(detail);
     setConversationEpoch((n) => n + 1);
@@ -278,6 +357,8 @@ export function useCuraChat() {
     suggestions,
     newConversation,
     resumeConversation,
+    stop,
+    historyStatus,
   };
 }
 

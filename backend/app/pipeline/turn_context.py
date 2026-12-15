@@ -227,7 +227,9 @@ def build_turn_context(
                 topic_key = getattr(plan, "topic", None)
                 if topic_key and topic_key not in keys and not (organ_function and topic_key not in named_markers):
                     keys.insert(0, topic_key)
-            if not organ_only and re.search(r"\bmetabolic age\b", message or "", re.I) and "metabolic_age" not in keys:
+            from app.pipeline.age_terms import asks_metabolic_age
+
+            if not organ_only and asks_metabolic_age(message) and "metabolic_age" not in keys:
                 keys.insert(0, "metabolic_age")
             if not organ_only:
                 keys += [getattr(r, "code", None) for r in (context.bio_ai_risks or []) if getattr(r, "code", None) and not keys][:2]
@@ -253,7 +255,9 @@ def build_turn_context(
                 status = getattr(risk, "status", None)
                 if code and status:
                     sides[canonical_key(code) or code] = str(status)
-            if re.search(r"\bmetabolic age\b", message or "", re.I):
+            from app.pipeline.age_terms import asks_metabolic_age
+
+            if asks_metabolic_age(message):
                 from app.biomarkers.metabolic_age_insight import build_metabolic_age_insight
 
                 insight = build_metabolic_age_insight(

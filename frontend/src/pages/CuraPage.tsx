@@ -39,6 +39,8 @@ export function CuraPage() {
     conversationEpoch,
     newConversation,
     resumeConversation,
+    stop,
+    historyStatus,
   } = useCuraChat();
   const { me, loading: meLoading } = useMe();
   const health = useHealthView();
@@ -297,8 +299,14 @@ export function CuraPage() {
           messages={messages}
           onFollowUp={(text) => sendWithContext(text)}
           onAskContext={(text, ref) => sendWithContext(text, [], ref)}
-          onFeedback={(rating, comment) => {
-            if (conversationId) void sendFeedback(conversationId, rating, comment).catch(() => undefined);
+          onMessageFeedback={async (index, rating, comment) => {
+            const message = messages[index];
+            if (!conversationId || !message?.id) throw new Error("missing message");
+            await sendFeedback(conversationId, rating, comment, message.id);
+          }}
+          onRegenerate={(index) => {
+            const prior = [...messages.slice(0, index)].reverse().find((item) => item.role === "user");
+            if (prior && !loading) void sendWithContext(prior.content, prior.documentIds || [], prior.contextRef);
           }}
           onEditQuestion={(index, text) => {
             if (!loading) void editAndResend(index, text);
@@ -306,6 +314,11 @@ export function CuraPage() {
           editingDisabled={loading}
           processingEvents={loading ? processingSteps : []}
         />}
+        {historyStatus === "unavailable" && (
+          <div className="error-banner" role="alert">
+            <p>Conversation history is unavailable right now. This is not an empty conversation.</p>
+          </div>
+        )}
         {error && (
           <div className="error-banner" role="alert">
             <p>{error}</p>
@@ -329,6 +342,7 @@ export function CuraPage() {
           uploader={uploader}
           onReview={setReviewId}
           voiceEnabled={me?.capabilities?.voice_input !== false}
+          onStop={loading ? stop : undefined}
         />
         <footer>
           Cura provides educational information, not diagnosis or medication advice.

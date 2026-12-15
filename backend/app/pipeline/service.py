@@ -130,6 +130,30 @@ from app.routing.model_tier import promote_for_retrieved_complexity, tier_name
 logger = logging.getLogger("cura.pipeline")
 
 
+def _remember_turn_payload(repo, response: ChatResponse) -> None:
+    """Keep citations on the completed answer so a restored conversation can show them."""
+    message_id = response.assistant_message_id
+    if not message_id:
+        return
+    meta = response.meta
+    body = {
+        "evidence": [item.model_dump(mode="json") for item in response.evidence or []],
+        "follow_ups": [
+            item.model_dump(mode="json") if hasattr(item, "model_dump") else item
+            for item in response.follow_ups or []
+        ],
+        "provenance": response.provenance.model_dump(mode="json") if response.provenance else None,
+        "meta": {
+            "response_mode": meta.response_mode,
+            "intent": meta.intent,
+            "status": meta.status,
+            "safety_flags": list(meta.safety_flags or []),
+            "safety_mode": meta.safety_mode,
+        },
+    }
+    repo.set_message_payload(message_id, json.dumps(body, ensure_ascii=False))
+
+
 def _write_response_trace(response, payload, eval_turn) -> None:
     """Development-only local comparison of the raw model answer and the final answer."""
     if not settings.is_development or not settings.response_diagnostics:
@@ -1268,8 +1292,10 @@ class ChatService:
             self.repo.update_source_mode(conv, "supershyft" if plan.needs_personal_data else "general")
         usage = (getattr(answer_client, "last_usage", {}) or {}) if llm_called and answer_client else {}
         reported = bool(usage.get("usage_reported"))
-        return ChatResponse(
+        response = ChatResponse(
             conversation_id=conv.id,
+            user_message_id=eval_turn.get("user_message_id"),
+            assistant_message_id=eval_turn.get("assistant_message_id"),
             answer=answer,
             evidence=evidence,
             follow_ups=suggestions,
@@ -1333,6 +1359,8 @@ class ChatService:
                 next_conversation_action=experience.next_action.value,
             ),
         )
+        _remember_turn_payload(self.repo, response)
+        return response
 
     def _cross_source(
         self,

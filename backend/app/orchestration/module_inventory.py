@@ -38,7 +38,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
         "health_timeline.py", "overview_cache.py", "document_context.py",
     ),
     "prompts": (
-        "prompt_builder.py", "prompt_modules.py", "reasoning.py", "education_answer.py", "document_answer.py",
+        "prompt_builder.py", "prompt_modules.py", "age_terms.py", "reasoning.py", "education_answer.py", "document_answer.py",
         "answer_shape.py", "language.py", "medical_terms.py", "translation.py",
     ),
     "conversation": (
