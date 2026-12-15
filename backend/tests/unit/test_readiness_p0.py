@@ -19,7 +19,8 @@ def _prod(**overrides) -> Settings:
     base = dict(
         app_env="production",
         auth_provider="supershyft_jwt",
-        health_provider="mock",
+        health_provider="supershyft",
+        supershyft_database_url="postgresql://reader@db.internal:5432/supershyft",
         auth_jwt_secret="k" * 48,
         auth_jwt_issuer="https://auth.supershyft.example",
         auth_jwt_audience="cura",
@@ -58,6 +59,7 @@ def test_production_accepts_explicit_local_document_storage():
         ({"openrouter_api_key": ""}, "OPENROUTER_API_KEY"),
         ({"personal_health_privacy_profile": "safety_retention", "personal_health_approved_models": ""}, "PERSONAL_HEALTH_APPROVED_MODELS"),
         ({"personal_health_privacy_profile": "zdr"}, "PERSONAL_HEALTH_PRIVACY_PROFILE"),
+        ({"health_provider": "mock", "supershyft_database_url": ""}, "HEALTH_PROVIDER"),
         ({"health_provider": "supershyft", "supershyft_database_url": "postgresql://u:password@localhost/db"}, "SUPERSHYFT_DATABASE_URL"),
         ({"document_storage_backend": "local"}, "DOCUMENT_STORAGE_BACKEND"),
         ({"redis_required": False}, "REDIS_REQUIRED"),

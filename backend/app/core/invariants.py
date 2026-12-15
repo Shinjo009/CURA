@@ -74,6 +74,8 @@ def production_config_problems(cfg: Settings) -> list[str]:
             problems.append("PERSONAL_HEALTH_PRIVACY_PROFILE must be not_approved or safety_retention")
         if profile == "safety_retention" and not (cfg.personal_health_approved_models or "").strip():
             problems.append("PERSONAL_HEALTH_APPROVED_MODELS must list endpoints before safety retention")
+    if (cfg.health_provider or "").strip().lower() not in REAL_HEALTH_PROVIDERS:
+        problems.append("HEALTH_PROVIDER must be supershyft. Mock or seeded health data is not allowed outside development")
     if is_real_health_provider(cfg.health_provider):
         url = (cfg.supershyft_database_url or "").lower()
         if not url or "password" in url or "localhost" in url or "127.0.0.1" in url:

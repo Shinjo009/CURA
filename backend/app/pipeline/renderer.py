@@ -413,6 +413,8 @@ class DeterministicRenderer:
                     return explained + extra
             m = context.markers[0]
             date = context.evidence[0].report_date if context.evidence else m.measured_at
+            if getattr(m, "disputed_value", None) is not None:
+                return _dated_marker_line(m) + _derived_and_stated(context, message)
             value = "unavailable" if m.value is None else f"{m.value} {m.unit or ''}".strip()
             caption = user_source_caption("blood_report", date, latest=True)
             flag = m.flag.value.replace("_", " ")
@@ -429,6 +431,8 @@ class DeterministicRenderer:
         if context.intent.value == "previous_result" and context.markers:
             m = context.markers[0]
             date = context.evidence[0].report_date if context.evidence else "unknown date"
+            if getattr(m, "disputed_value", None) is not None:
+                return _dated_marker_line(m)
             value = "unavailable" if m.value is None else f"{m.value} {m.unit or ''}".strip()
             return (
                 f"Your previous {m.name} result was {value}. "
