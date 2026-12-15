@@ -1,44 +1,40 @@
-"""Names for the age estimate SuperShyft stores on a Bio-AI report.
+"""SuperShyft age terms.
 
-SuperShyft sometimes labels metabolic age as Bio Age. That label is not biological
-age, Health Rank, or a measured blood result. The comparison formula and population
-are not in the CURA contract.
+Chronological age is the person's age from their date of birth.
+Bio-Age and Metabolic Age are the same metric: the metabolic_age field on the
+Bio-AI report. CURA does not know the formula or the weight of each input.
 """
 
 from __future__ import annotations
 
 import re
 
-_METABOLIC_OR_BIO_LABEL = re.compile(r"\b(?:metabolic age|bio age)\b", re.I)
-_BIOLOGICAL = re.compile(r"\bbiological age\b", re.I)
+_AGE_METRIC = re.compile(r"\b(?:metabolic age|bio[-\s]?age|biological age)\b", re.I)
 _HEALTH_RANK = re.compile(r"\bhealth rank\b", re.I)
+
+AGE_EXPLANATION = (
+    "In SuperShyft, Bio-Age and Metabolic Age are the same metric: the metabolic_age field on the member's Bio-AI report. "
+    "Chronological age is the person's age calculated from their date of birth. "
+    "When both numbers are in the context, state the current Bio-Age, the chronological age, and the difference. "
+    "A higher Bio-Age means this assessment sits above chronological age. A lower Bio-Age means it sits below. "
+    "An equal pair means they match. "
+    "Do not say that Bio-Age is a different measurement from Metabolic Age. "
+    "Do not describe the calculation, the comparison population, or how much any input contributed unless that contribution is written on this member's report. "
+    "Do not turn general lifestyle topics into this person's factor contributions.\n"
+)
 
 
 def asks_metabolic_age(text: str | None) -> bool:
-    return bool(_METABOLIC_OR_BIO_LABEL.search(text or ""))
+    return bool(_AGE_METRIC.search(text or ""))
 
 
 def age_prompt_note(message: str | None) -> str:
     text = message or ""
-    if _BIOLOGICAL.search(text):
-        return (
-            "Biological age is not a stored measurement. Do not treat metabolic age as biological age. "
-            "If a metabolic age estimate is in the context, you may mention it only as a separate estimate. "
-            "SuperShyft may label that estimate Bio Age. The formula and comparison population are not in the record, so do not invent them.\n"
-        )
+    if asks_metabolic_age(text):
+        return AGE_EXPLANATION
     if _HEALTH_RANK.search(text):
         return (
             "Health Rank is not a field on the health record. Do not invent a rank, scale, or comparison population. "
             "A Bio-AI percentile is not Health Rank.\n"
         )
-    if not asks_metabolic_age(text):
-        return ""
-    note = (
-        "Metabolic age is an estimate stored on the Bio-AI report, not a disease score, not biological age, "
-        "and not a measured lab result. Use the ages in context when both are present. "
-        "Do not claim a blood result or habit caused the estimate. "
-        "The formula and comparison population are not documented in the record, so say that if asked how it is calculated.\n"
-    )
-    if re.search(r"\bbio age\b", text, re.I):
-        note += "The person said Bio Age. That is SuperShyft's label for this metabolic age estimate.\n"
-    return note
+    return ""

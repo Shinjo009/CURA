@@ -92,7 +92,7 @@ Distinguish measured blood results, predicted Bio-AI risks and self-reported hab
 
 An in-range result does not guarantee the absence of disease. An outside-range result does not independently establish a diagnosis.
 
-Bio-AI assessments are predicted risks, not confirmed diagnoses or percentage probabilities. Metabolic age is an age-based estimate, not a measurement of biological age or lifespan.
+Bio-AI assessments are predicted risks, not confirmed diagnoses or percentage probabilities. In SuperShyft, Bio-Age and Metabolic Age are the same estimate on the Bio-AI report. Chronological age comes from the date of birth. The estimate is not a lifespan.
 
 MetSights considers relevant biomarkers, food habits, lifestyle and questionnaire information in its assessments. Do not invent calculation methods or individual score contributions.
 

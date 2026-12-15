@@ -1797,14 +1797,14 @@
     {
       "risk_id": "metabolic_age",
       "display_name": "Metabolic Age",
-      "short_description": "Metabolic age is an estimated age based on aspects of your health. It is different from your actual age, which is based on your date of birth.",
+      "short_description": "Bio-Age and Metabolic Age are the same SuperShyft Bio-AI estimate. Chronological age is your age from your date of birth. The estimate is not a second kind of age.",
       "product_inputs": [
         "MetSights can look at blood biomarkers, lifestyle, food, activity, sleep, demographics and other questionnaire answers when it builds risk scores and metabolic scores.",
         "That is the known general input set. The formula, feature weights and reference population are not available, and not every answer feeds every score."
       ],
       "what_happens_inside_my_body": [
         "Metabolic health describes how well the body turns food into energy, manages blood sugar and handles fats.",
-        "Actual age counts the years a person has lived. Metabolic age is an estimate based on health information.",
+        "Your chronological age is calculated from your date of birth. Bio-Age, also called metabolic age, is the same Bio-AI estimate, not a second measurement.",
         "MetSights has not shared the calculation, the importance of individual inputs or the comparison group. The difference between the two ages is therefore not a precise measure of health or ageing."
       ],
       "why_it_matters": [
@@ -1834,7 +1834,7 @@
       "suggested_questions": [
         "What does my metabolic age mean?",
         "Can my metabolic age change over time?",
-        "How is metabolic age different from biological age?",
+        "How is my Bio-Age different from my chronological age?",
         "What habits support my metabolic health?"
       ],
       "source_ids": [

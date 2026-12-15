@@ -180,7 +180,7 @@ X["metabolic_age"] = dict(
         short="Metabolic age is a Bio-AI estimate that MetSights presents as an age, to sum up parts of your metabolic health such as how your body handles sugar and fats. MetSights has not published how the number is calculated or what it is compared against.",
         body=[
             "Metabolic health is how well your body turns food into energy, keeps blood sugar steady and handles fats.",
-            "Your actual age is how many years you have lived. Metabolic age is an estimate based on health information, not a count of birthdays.",
+            "Your chronological age is calculated from your date of birth. Bio-Age, also called metabolic age, is the same Bio-AI estimate, not a second measurement.",
             "MetSights has not shared the formula, the weight given to each input or the group it compares you with, so the gap between your metabolic age and your real age cannot be read as a precise measure of anything.",
         ],
         support=[

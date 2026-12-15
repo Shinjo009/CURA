@@ -143,7 +143,7 @@ The sample report also includes an overall metabolic risk score. Explain this as
 
 ### 4.5 Metabolic age
 
-The sample report includes “metabolic age,” described as a comparison of metabolism with people of the same chronological age. Explain it as an **estimate produced by the model**, not the person's actual biological age, a medical diagnosis, or a proven measurement of how long they will live.
+The sample report includes metabolic age. In SuperShyft this is the same metric as **Bio-Age**: one estimate from the Bio-AI engine, stored as `metabolic_age`. Chronological age is the person's age calculated from their date of birth. When both numbers are available, explain the Bio-Age, the chronological age, and the difference. A higher Bio-Age sits above chronological age in this assessment, and a lower Bio-Age sits below it. The formula and the weight of each input are not in the report, so do not invent them or assign personal factor contributions that the report does not list. It is not a lifespan prediction or a diagnosis.
 
 ---
 
@@ -224,7 +224,7 @@ Use these instructions alongside CURA's main system prompt; they do not override
 
 ### 11.1 Retrieval and grounding
 
-- Retrieve this document for queries about `Bio-AI`, `Bio AI`, `MetSights`, `MetFlux`, `risk score`, `disease risk`, `metabolic score`, `metabolic age`, `health rank`, `percentile`, and `lifestyle contribution`.
+- Retrieve this document for queries about `Bio-AI`, `Bio AI`, `MetSights`, `MetFlux`, `risk score`, `disease risk`, `metabolic score`, `metabolic age`, `Bio-Age`, `bio age`, `biological age`, `chronological age`, `health rank`, `percentile`, and `lifestyle contribution`. `Bio-Age` and `metabolic age` are the same SuperShyft metric.
 - For **general explanations**, this knowledge document is sufficient; **do not access a user's health database** merely because they ask “What is Bio-AI?”
 - For **personalized explanations**, first retrieve the relevant user's actual Bio-AI assessment and, when needed and authorized, the related blood report and questionnaire.
 - Treat the user's **current report's categories and terminology** as authoritative for that report; do not silently apply the example thresholds to a different version.

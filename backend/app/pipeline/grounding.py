@@ -394,7 +394,8 @@ def _matches_named_assessment(sentence: str, normalized: str, catalog: dict) -> 
         for key in (code, code.replace(" ", "_")):
             if normalized in catalog["bio"].get(key, set()):
                 return True
-    return "metabolic age" in text and normalized in catalog["bio"].get("metabolic_age", set())
+    age_name = any(name in text for name in ("metabolic age", "bio-age", "bio age", "biological age"))
+    return age_name and normalized in catalog["bio"].get("metabolic_age", set())
 
 
 def _canonical_marker(name: str) -> str:

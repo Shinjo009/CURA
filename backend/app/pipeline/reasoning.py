@@ -18,6 +18,7 @@ from app.core.errors import LLMUnavailableError
 from app.llm.factory import get_llm_client
 from app.llm.models import LLMStructuredOutput
 from app.llm.registry import answer_timeout_for_tier, fallback_tiers, model_id_for_tier, safety_net_model, uses_answer_llm
+from app.pipeline.age_terms import asks_metabolic_age
 from app.pipeline.planner import plan_needs_reasoning
 from app.pipeline.quality_gate import review_answer, should_escalate_to_deep
 from app.pipeline.prompt_builder import PromptBuilder
@@ -398,7 +399,7 @@ class ReasoningService:
             plan.intent == IntentType.bio_ai_score
             and context.status != "ambiguous"
             and context.metabolic_age is not None
-            and re.search(r"\bmetabolic\s+age\b", message or "", re.I)
+            and asks_metabolic_age(message)
             and not re.search(r"\b(what does|say about|mean|means|different|compare|difference)\b", message or "", re.I)
         ):
             # Direct metabolic-age lookup uses stored text and does not call the model, so it has no follow-up questions.

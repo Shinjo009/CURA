@@ -123,8 +123,10 @@ def build_query_plan(
         needs_bio_ai = True
         needs_lifestyle = True
         needs_profile = True
-    metabolic_story = personal and bool(re.search(r"\bmetabolic age\b", message or "", re.I)) and bool(
-        re.search(r"\b(what does|say about|mean|means|health)\b", message or "", re.I)
+    from app.pipeline.age_terms import asks_metabolic_age
+
+    metabolic_story = personal and asks_metabolic_age(message) and bool(
+        re.search(r"\b(what does|say about|mean|means|health|bio[-\s]?age|biological age|difference)\b", message or "", re.I)
     )
     if metabolic_story:
         needs_blood = True

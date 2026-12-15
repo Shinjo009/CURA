@@ -16,7 +16,10 @@ _DATA_SOURCE_NAMES = {
     HealthSourceType.uploaded_document: "uploaded_documents",
 }
 
-_BIO_CUE = re.compile(r"\b(bio-?ai|metabolic age|metabolic score|dyslipidemia|metsights)\b", re.I)
+_BIO_CUE = re.compile(
+    r"\b(bio-?ai|metabolic age|bio[-\s]?age|biological age|metabolic score|dyslipidemia|metsights)\b",
+    re.I,
+)
 _LIFESTYLE_CUE = re.compile(
     r"\b(lifestyle|how active(?: am i)?|activity level|sleep habits|dietary habits)\b",
     re.I,

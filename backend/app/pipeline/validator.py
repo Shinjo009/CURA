@@ -92,16 +92,18 @@ def _keep_requested_value(answer: str, message: str, context: HealthContext) -> 
     """A direct lookup keeps its verified value even when a later check removed the sentence."""
     text = message or ""
     blob = answer or ""
-    if re.search(r"\bwhat does my metabolic age\b", text, re.I) and context.metabolic_age is not None:
+    from app.pipeline.age_terms import asks_metabolic_age
+
+    if asks_metabolic_age(text) and re.search(r"\bwhat does my\b", text, re.I) and context.metabolic_age is not None:
         token = f"{float(context.metabolic_age):g}"
         if token not in blob:
-            return f"Metabolic age: {token}. {blob}".strip()
+            return f"Bio-Age: {token}. {blob}".strip()
     if not re.search(r"\bwhat is my\b", text, re.I):
         return answer
-    if re.search(r"\bmetabolic age\b", text, re.I) and context.metabolic_age is not None:
+    if asks_metabolic_age(text) and context.metabolic_age is not None:
         token = f"{float(context.metabolic_age):g}"
         if token not in blob:
-            return f"Metabolic age: {token}. {blob}".strip()
+            return f"Bio-Age: {token}. {blob}".strip()
     if re.search(r"\bscore\b", text, re.I):
         from app.biomarkers.medical_registry import user_facing_risk_name
         from app.pipeline.intent import extract_topics

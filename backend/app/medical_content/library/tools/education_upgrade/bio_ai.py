@@ -290,10 +290,10 @@ R["oxidative_stress"] = dict(
 )
 
 R["metabolic_age"] = dict(
-    short="Metabolic age is a Bio-AI estimate that compares parts of your metabolic health, such as how your body handles sugar and fats, with patterns usually seen at different ages.",
+    short="Bio-Age and Metabolic Age are the same SuperShyft Bio-AI estimate. Chronological age is your age from your date of birth. The estimate compares parts of metabolic health, such as how your body handles sugar and fats, with patterns usually seen at different ages.",
     body=[
         "Metabolic health is how well your body turns food into energy, keeps blood sugar steady and handles fats.",
-        "Your actual age is how many years you have lived. Metabolic age is an estimate based on health information, not a count of birthdays.",
+        "Your chronological age is calculated from your date of birth. Bio-Age, also called metabolic age, is the same Bio-AI estimate, not a second measurement.",
         "A metabolic age above your actual age suggests your metabolic health looks more like that of an older group. Below suggests it looks more like a younger group.",
     ],
     why=["Metabolic age is a simple way to start a conversation about blood sugar, blood fats, weight, activity and sleep.", "The estimate does not measure how long you will live or how fast your whole body is ageing."],
@@ -308,7 +308,7 @@ R["metabolic_age"] = dict(
     seek=["There is no medical treatment for metabolic age itself. Talk to a doctor about any raised blood sugar, cholesterol or other risks shown alongside it."],
     misconceptions=["A higher metabolic age does not mean you have lost years of life.", "A lower metabolic age does not guarantee good health.", "Normal blood results can sit alongside a higher estimate, because a prediction is not a measurement.", "No habit is promised to change the number by a set number of years."],
     limits=["The calculation method, inputs and reference group are not available, so CURA cannot say what produced your estimate."],
-    q=["What does my metabolic age mean?", "Can my metabolic age change over time?", "How is metabolic age different from biological age?", "What habits support my metabolic health?"],
+    q=["What does my Bio-Age mean?", "Can my Bio-Age change over time?", "How is my Bio-Age different from my chronological age?", "What habits support my metabolic health?"],
     risk_meaning=["Metabolic age is an estimate from your Bio-AI assessment, not a measurement or diagnosis.", "A different estimate on a later assessment can reflect changes in your health or in the information used."],
     reasons={},
     src=["metsights_inputs", "nia_aging"],

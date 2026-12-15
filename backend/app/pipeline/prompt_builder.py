@@ -647,15 +647,13 @@ def _continuation_note(message: str, context: HealthContext | None) -> str:
 
 
 def _metabolic_age_opening(message: str) -> str:
-    import re
-
     from app.pipeline.age_terms import age_prompt_note, asks_metabolic_age
 
     note = age_prompt_note(message)
-    if asks_metabolic_age(message) and re.search(r"\b(what does|say about|mean|means|health|bio age)\b", message or "", re.I):
+    if asks_metabolic_age(message):
         return (
-            "Metabolic age is an age estimate, not a disease score and not a lifespan. Use metabolic_comparison for the ages and the direction. "
-            "When both ages are supplied, include them. Do not claim a blood result or habit caused the metabolic age.\n"
+            "Use metabolic_comparison for the ages and the direction when it is present. "
+            "Do not claim a blood result or habit caused the Bio-Age unless the report says that it did.\n"
             + note
         )
     return note

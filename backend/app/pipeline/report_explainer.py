@@ -470,17 +470,35 @@ def explain_metabolic_age(
 ) -> str:
     """Lookup text only. A comparison question should use the normal explanation path."""
     text = (
-        f"Metabolic age on the latest Bio-AI report is {metabolic_age:g}. "
-        "It compares patterns such as energy use, blood sugar and blood fats with typical age patterns. "
-        "It is not an organ age, a lifespan prediction, or a diagnosis."
+        f"Your Bio-Age is {metabolic_age:g}. "
+        "In SuperShyft, Bio-Age and Metabolic Age are the same Bio-AI estimate. "
+        "It is not a lifespan prediction or a diagnosis."
     )
     if actual_age is not None:
+        gap = float(metabolic_age) - float(actual_age)
+        if abs(gap) < 0.05:
+            relation = "Your Bio-Age matches your chronological age."
+        elif gap > 0:
+            relation = (
+                f"Your Bio-Age is {abs(gap):g} years higher than your chronological age. "
+                "In this assessment, that means the estimate sits above your chronological age."
+            )
+        else:
+            relation = (
+                f"Your Bio-Age is {abs(gap):g} years lower than your chronological age. "
+                "In this assessment, that means the estimate sits below your chronological age."
+            )
         basis = (
-            "That actual age is estimated, because a date of birth is not stored."
+            "CURA received the profile age rather than the date of birth, so this chronological age is the age SuperShyft stored."
             if actual_age_estimated
-            else "That actual age comes from the stored date of birth."
+            else "That chronological age is calculated from the stored date of birth."
         )
-        text += f" The actual age used for the comparison is {actual_age}. {basis}"
+        text += (
+            f" Your chronological age for this comparison is {actual_age}. {basis} {relation} "
+            "The formula and the contribution of each input are not on the report, so no factor weights are stated."
+        )
+    else:
+        text += " A chronological age was not available, so the difference is not stated."
     return text
 
 

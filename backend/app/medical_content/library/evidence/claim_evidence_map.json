@@ -72579,7 +72579,7 @@
    "id": "metabolic_age",
    "field": "what_happens_inside_my_body",
    "claim_type": "biological_mechanism",
-   "claim": "Your actual age is how many years you have lived. Metabolic age is an estimate based on health information, not a count of birthdays.",
+   "claim": "Your chronological age is calculated from your date of birth. Bio-Age, also called metabolic age, is the same Bio-AI estimate, not a second measurement.",
    "source_ids": [
     "metsights_inputs",
     "nia_aging"
