@@ -12,6 +12,21 @@ python3.13 -m venv .venv
 WEB_CONCURRENCY=4 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers ${WEB_CONCURRENCY:-4} --proxy-headers --no-server-header
 ```
 
+## SuperShyft reconciliation
+
+This is a read-only check. It does not migrate, update, or delete health rows, and it does not change which stored column CURA displays.
+
+From `backend/`, with a read-only SuperShyft role and the authorised numeric test member ids:
+
+```
+SUPERSHYFT_DATABASE_URL='postgresql://reader@host:5432/supershyft' \
+  .venv/bin/python scripts/reconcile_supershyft.py --user-ids 101,102
+```
+
+The script prints one JSON report. Each biomarker lists the `blood_parameters` value, the `digital_data` value, and the CURA value, with report id and date. Bio-AI rows list the stored score, classification, and metabolic age beside the value CURA copies. Exit 0 means every compared field matches. Exit 1 means the JSON contains a discrepancy. Exit 2 means the URL or member ids were missing, or the read failed. A missing URL does not invent rows.
+
+Do not point `DATABASE_URL` at the SuperShyft database. Do not run `alembic` against it.
+
 Document jobs use the same environment:
 
 ```
