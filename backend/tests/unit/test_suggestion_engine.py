@@ -46,6 +46,30 @@ def test_new_salt_changes_the_set_not_just_the_order():
     assert set(first).isdisjoint(second)
 
 
+def test_high_marker_outranks_a_normal_one_and_uses_a_friendly_name():
+    snap = HealthSnapshot(
+        available=True,
+        has_blood=True,
+        markers=[
+            _marker("hdl", "HDL Cholesterol Direct", MarkerFlag.normal),
+            _marker("vitamin_b12", "Vitamin B12", MarkerFlag.high),
+        ],
+    )
+    chosen = choose_suggestions(snap)
+    assert chosen[0].id.startswith("marker.vitamin_b12")
+    assert "Direct" not in chosen[0].text
+    assert chosen[0].context_ref["type"] == "blood_marker"
+
+
+def test_bio_classification_not_a_universal_score():
+    healthy = SimpleNamespace(code="diabetes", name="Diabetes", status="Healthy", score=90)
+    high = SimpleNamespace(code="cardiac_health", name="Heart", status="High", score=10)
+    snap = HealthSnapshot(available=True, has_bio=True, bio_risks=[healthy, high])
+    texts = [item.text for item in choose_suggestions(snap)]
+    assert any("Heart" in text for text in texts)
+    assert not any("Diabetes" in text for text in texts)
+
+
 def test_no_test_package_wording():
     snap = HealthSnapshot(available=True, has_blood=True, has_bio=True, markers=[_marker("ldl", "LDL")])
     blob = " ".join(item.text for item in candidates_for(snap)).lower()

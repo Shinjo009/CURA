@@ -35,6 +35,11 @@ export function landingQuestions(
     }))
     .filter((item) => item.text);
   if (personal.length) return personal.slice(0, 4);
-  if (!hasReports) return homeQuestions(false, false, findings).map((text) => ({ text }));
-  return [];
+  // Reports exist but the personal set is not ready. Do not flash a generic list.
+  if (hasReports) return [];
+  const general = (starters?.general || [])
+    .map((item) => ({ text: item.text }))
+    .filter((item) => item.text);
+  if (general.length) return general.slice(0, 4);
+  return homeQuestions(false, false, findings).map((text) => ({ text }));
 }
