@@ -159,8 +159,8 @@ class Settings(BaseSettings):
     cura_clinical_safety_enabled: bool = True
     cura_package_safety_enabled: bool = True
     request_timeout_seconds: float = 60
-    # complete_only | tokens_low_risk (plain text, general questions) | tokens_answer (the written answer text of
-    # any question outside the high risk topics streams as the model writes it; the checked answer replaces it).
+    # complete_only waits for one payload. tokens_low_risk and tokens_answer still read the model as it
+    # writes, but the member only receives the checked answer, in append-only pieces. The draft is not shown.
     chat_streaming_mode: str = "tokens_answer"
     crisis_helpline_text: str = ""
     crisis_helpline_region: str = ""

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { rewindConversation, streamChat, createConversation, getConversation, listConversationState, StreamCancelled } from "../lib/api";
+import { finalizeVisibleAnswer } from "../lib/appendAnswer";
 import type { ConversationDetail } from "../lib/api";
 import { processingTopic, type ProcessingEvent } from "../lib/processingMessages";
 import type { SemanticResponse } from "../types/semantic";
@@ -195,24 +196,8 @@ export function useCuraChat() {
             return next;
           });
         },
-        (block) => {
-          setMessages((current) => {
-            const next = [...current];
-            const last = next.length - 1;
-            if (last < 0 || next[last].role !== "assistant") return current;
-            const existingBlocks = next[last].experienceBlocks || [];
-            if (existingBlocks.some((item) => item.sequence === block.sequence && item.kind === block.kind)) {
-              return current;
-            }
-            // Block text is shown by StreamingExperience while nothing else is on screen. It is never
-            // appended to the streamed answer, which would print the same answer twice.
-            next[last] = {
-              ...next[last],
-              preview: undefined,
-              experienceBlocks: [...existingBlocks, block],
-            };
-            return next;
-          });
+        () => {
+          // Semantic blocks stay off the bubble until the validated answer is the visible text.
         },
         controller.signal
       );
@@ -230,8 +215,7 @@ export function useCuraChat() {
         next[last] = {
           id: stamped.assistant_message_id || undefined,
           role: "assistant",
-          // The final validated answer is authoritative; the streamed text was only provisional.
-          content: res.answer?.trim() ? res.answer : streamed,
+          content: finalizeVisibleAnswer(streamed, res.answer),
           evidence: res.evidence,
           followUps: res.follow_ups,
           recommendations: res.recommendations || [],

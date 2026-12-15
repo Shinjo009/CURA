@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { streamChat } from "../lib/api";
+import { finalizeVisibleAnswer } from "../lib/appendAnswer";
 import { processingTopic, type ProcessingEvent } from "../lib/processingMessages";
 import type { ChatMessage } from "./useCuraChat";
 import type { ContextRef } from "../types/chat";
@@ -82,7 +83,7 @@ export function useCategoryThread() {
         if (last >= 0) {
           messages[last] = {
             role: "assistant",
-            content: response.answer || answer,
+            content: finalizeVisibleAnswer(answer, response.answer),
             followUps: response.follow_ups,
             evidence: response.evidence,
             recommendations: response.recommendations || [],

@@ -58,15 +58,21 @@ def _events(message: str) -> list[tuple[str, dict]]:
 def test_low_risk_general_answer_streams_tokens_then_the_checked_answer(streaming):
     events = _events("How much sleep do adults need?")
     tokens = [data["text"] for kind, data in events if kind == "token"]
-    assert tokens == CHUNKS
     complete = next(data for kind, data in events if kind == "complete")
+    visible = ""
+    for piece in tokens:
+        visible += piece
+        assert complete["answer"].startswith(visible)
+    assert visible == complete["answer"]
     assert "sleep" in complete["answer"].lower()
     assert streaming and streaming[0]["stream"] is True
 
 
-def test_high_risk_topic_does_not_stream(streaming):
+def test_high_risk_topic_streams_only_the_checked_answer(streaming):
     events = _events("Is it safe to exercise during pregnancy?")
-    assert not [1 for kind, _ in events if kind == "token"]
+    tokens = [data["text"] for kind, data in events if kind == "token"]
+    complete = next(data for kind, data in events if kind == "complete")
+    assert "".join(tokens) == complete["answer"]
 
 
 def test_default_mode_does_not_stream(streaming, monkeypatch):
@@ -101,6 +107,6 @@ def test_structured_answer_text_streams_while_the_json_is_written(monkeypatch):
     monkeypatch.setattr(openai_compatible, "get_http_client", lambda: httpx.Client(transport=httpx.MockTransport(handler)))
     events = _events("How much sleep do adults need?")
     streamed = "".join(data["text"] for kind, data in events if kind == "token")
-    assert streamed == answer
     complete = next(data for kind, data in events if kind == "complete")
+    assert streamed == complete["answer"]
     assert "sleep" in complete["answer"].lower()

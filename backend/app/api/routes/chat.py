@@ -16,6 +16,7 @@ from app.core.errors import CuraError
 from app.core.metrics import observe_chat
 from app.core.request_controls import chat_capacity, request_controls
 from app.db.session import SessionLocal, get_db
+from app.pipeline.answer_release import validated_answer_chunks
 from app.pipeline.observability import ProgressEmitter
 from app.pipeline.service import ChatService
 from app.providers.registry import get_registry
@@ -110,7 +111,10 @@ async def chat_stream(
 
         async def cached_events():
             yield _event("status", {"state": "started", "request_id": request_id, "streaming": settings.chat_streaming_mode})
-            yield _event("progress", {"stage": "COMPLETE", "message_key": "complete", "family": "personal", "follow_up": False})
+            yield _event("progress", {"stage": "CHECKING_SAFETY", "message_key": "safety", "family": "personal", "follow_up": False})
+            if settings.chat_streaming_mode != "complete_only":
+                for chunk in validated_answer_chunks(cached.answer or ""):
+                    yield _event("token", {"text": chunk})
             yield _event("complete", cached.model_dump(mode="json"))
             yield _event("answer", cached.model_dump(mode="json"))
 
@@ -130,12 +134,12 @@ async def chat_stream(
     def worker() -> None:
         session = SessionLocal()
         try:
-            stream_text = _StreamText()
+            # Model tokens stay in this buffer. They are not the member's answer.
             emitter = ProgressEmitter(
                 callback=lambda event: put("progress", event.model_dump(mode="json")),
                 preview_callback=lambda preview: put("preview", preview.model_dump(mode="json")),
-                experience_callback=lambda block: put("experience_block", block.model_dump(mode="json")),
-                token_callback=lambda text: put("token", {"text": stream_text.push(text)}),
+                experience_callback=None,
+                token_callback=lambda text: None,
             )
             response = ChatService(session, get_registry()).chat(
                 principal, payload, request_id, progress=emitter
@@ -144,7 +148,11 @@ async def chat_stream(
             request_controls.idempotency_store(
                 principal.subject_id, idempotency_key, payload, response
             )
-            put("complete", _client_view(response).model_dump(mode="json"))
+            view = _client_view(response)
+            if settings.chat_streaming_mode != "complete_only":
+                for chunk in validated_answer_chunks(view.answer or ""):
+                    put("token", {"text": chunk})
+            put("complete", view.model_dump(mode="json"))
         except CuraError as exc:
             put("error", {"code": exc.code, "message": exc.message})
         except Exception:

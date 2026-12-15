@@ -50,6 +50,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
         "markdown_tidy.py", "answer_polish.py", "response_mode.py", "experience_orchestrator.py",
         "followup_generator.py", "provenance.py", "supporting_content.py", "renderer.py",
         "recommendation_engine.py", "testing_option.py", "answer_generation.py", "response_preparation.py",
+        "answer_release.py",
     ),
     "domain": (
         "baselines.py", "cross_source.py", "derived.py", "diagnostic_catalog.py", "goal_progress.py",
