@@ -23,8 +23,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    bind = op.get_bind()
-    columns = {column["name"] for column in sa.inspect(bind).get_columns("messages")}
-    if "payload_json" not in columns:
-        return
-    op.drop_column("messages", "payload_json")
+    # Leave payload_json in place. An older application ignores the extra column,
+    # and dropping it would delete citations already stored for completed answers.
+    # Remove the column only with a later migration written for that purpose.
+    return None

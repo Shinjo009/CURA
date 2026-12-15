@@ -292,7 +292,17 @@ def reconcile_query_plan(plan: QueryPlan, semantic: SemanticHealthPlan) -> tuple
             plan.time_scope = "previous"
     lookup_only = semantic.primary_goal == ReasoningGoal.lookup and not semantic.secondary_goals
     lookup_intents = {IntentType.latest_result, IntentType.bio_ai_score, IntentType.previous_result}
-    if plan.intent in lookup_intents and not lookup_only and (semantic.markers or semantic.bio_ai or semantic.concepts):
+    historical = plan.intent == IntentType.previous_result or getattr(
+        semantic.temporal_requirement, "value", ""
+    ) in {"HISTORICAL", "TREND", "COMPARISON"}
+    if historical and plan.intent == IntentType.previous_result:
+        plan = plan.model_copy(update={"history": True, "time_scope": plan.time_scope or "previous", "time_operation": plan.time_operation or "previous_marker"})
+    if (
+        plan.intent in lookup_intents
+        and not lookup_only
+        and not historical
+        and (semantic.markers or semantic.bio_ai or semantic.concepts)
+    ):
         # The initial classifier kept a value lookup, but the accepted plan is a richer request.
         changes.append("lookup_to_explanation")
         intent = _intent_for(semantic, semantic.markers, semantic.bio_ai)

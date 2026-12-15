@@ -770,6 +770,16 @@ class ContextBuilder:
             if fasting:
                 selected = fasting
                 missing = [item for item in missing if item != "fasting_blood_glucose"]
+        if any(item.key in {"glucose", "fasting_blood_glucose"} for item in selected) and not any(
+            item.key == "hba1c" for item in selected
+        ):
+            latest_panel = latest_report(reports)
+            hba1c = next(
+                (item for item in (latest_panel.markers if latest_panel else []) if item.key == "hba1c" and item.value is not None),
+                None,
+            )
+            if hba1c is not None:
+                selected = [*selected, hba1c]
         if not selected:
             latest = latest_report(reports)
             for key in missing or keys:
