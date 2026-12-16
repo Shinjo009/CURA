@@ -55,6 +55,26 @@ _INTERNAL_ID = re.compile(
     r"|\bNOT_PRESENT\b|\bNOT_RETRIEVED\b|\bRETRIEVAL_FAILED\b",
     re.I,
 )
+# A missing value marker stands where a value should be, so it needs words. Every other identifier is just removed.
+_MISSING_TOKEN = re.compile(r"\b(?:NOT_PRESENT|NOT_RETRIEVED|RETRIEVAL_FAILED)\b", re.I)
+# The model sometimes prints its own response field after the answer. Only a label that opens its own section counts:
+# a mention inside a sentence is left alone, so text after it (which may be safety advice) is never cut.
+_FIELD_TAIL = re.compile(
+    r"(?:\A|\n|(?<=[.!?]))[ \t*\"']*follow_up_questions[*\"']*[ \t]*(?:[:\-]|\n)[\s\S]*\Z",
+    re.I,
+)
+
+
+def _remove_internal_ids(text: str) -> str:
+    """Delete internal identifiers and tidy the gap, keeping the line breaks that lists and headings need."""
+    out = _MISSING_TOKEN.sub("not available", text)
+    out = _INTERNAL_ID.sub("", out)
+    out = re.sub(r"[ \t]*[(\[][ \t]*[)\]]", "", out)
+    out = re.sub(r"[ \t]+(?=[,.;:!?](?:\s|$))", "", out)
+    out = re.sub(r"(?<=\S)[ \t]{2,}", " ", out)
+    return out.strip()
+
+
 _PII = re.compile(r"\b(eyJ[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9]{8,}|Bearer\s+\S+|\S+@\S+\.\S+)\b")
 _FERRITIN_SUB = re.compile(r"\bferritin\b.{0,40}\b(serum iron|estimated)\b", re.I)
 _SCORE_AS_PROBABILITY = re.compile(
@@ -348,8 +368,11 @@ def review_clinical_output(answer: str, *, plan: QueryPlan, context: HealthConte
             out = out.rstrip() + f" This is from your last available report on {label}."
     if _INTERNAL_ID.search(out):
         flags.append("internal_identifier_exposed")
-        out = _INTERNAL_ID.sub("not in this answer", out)
-        out = re.sub(r"\s{2,}", " ", out).strip()
+        out = _remove_internal_ids(out)
+    without_fields = _FIELD_TAIL.sub("", out).rstrip()
+    if without_fields and _FIELD_TAIL.search(out):
+        flags.append("response_field_exposed")
+        out = without_fields
     if _PII.search(out):
         flags.append("sensitive_payload_leak")
         out = _PII.sub("[removed]", out)
