@@ -10,6 +10,9 @@ from app.contracts.starters import StarterQuestion, StarterQuestionSet
 from app.core.errors import ProviderUnavailableError
 from app.providers.registry import ProviderRegistry
 
+_STARTER_CACHE: dict[str, tuple[str, StarterQuestionSet]] = {}
+
+
 GENERAL_POOL: list[tuple[str, str]] = [
     ("vitamin_d", "What is Vitamin D and why is it important?"),
     ("hba1c", "What does HbA1c measure?"),
@@ -41,6 +44,7 @@ class HealthSnapshot:
     metabolic_age: float | None = None
     age_years: float | None = None
     recent_topic: str | None = None
+    snapshot_version: str | None = None
 
 
 def collect_snapshot(principal: AuthenticatedPrincipal, registry: ProviderRegistry) -> HealthSnapshot:
@@ -206,12 +210,21 @@ def build_starters(
         return StarterQuestionSet(personal=[], general=generals, personal_unavailable=True)
 
     salt = _snapshot_salt(principal, snap)
+    snap.snapshot_version = salt
+    cache_key = f"{principal.subject_id}:{salt}:{','.join(sorted(avoid_ids or []))}"
+    cached = _STARTER_CACHE.get(cache_key)
+    if cached is not None:
+        return cached[1]
     personal = _personal_from_snapshot(snap, avoid_ids=avoid_ids, salt=salt)
     avoid_keys = {m.key for m in snap.markers}
     extra = max(0, 4 - len(personal))
     generals = _general_questions(str(principal.subject_id) + salt, avoid_keys, extra)
-    return StarterQuestionSet(
+    result = StarterQuestionSet(
         personal=personal,
         general=generals,
         personal_unavailable=len(personal) == 0,
     )
+    _STARTER_CACHE[cache_key] = (salt, result)
+    if len(_STARTER_CACHE) > 200:
+        _STARTER_CACHE.pop(next(iter(_STARTER_CACHE)))
+    return result

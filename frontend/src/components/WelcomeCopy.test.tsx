@@ -26,4 +26,13 @@ describe("home questions", () => {
       "What does my low vitamin B12 mean for my body?",
     ]);
   });
+
+  it("does not show generic chips while reports exist but personal questions are not ready", () => {
+    const starters = {
+      personal: [],
+      general: [{ text: "What is Vitamin D and why is it important?", knowledge_scope: "general" as const, category: "general_education" }],
+      personal_unavailable: true,
+    };
+    expect(landingQuestions(starters, true, true, [])).toEqual([]);
+  });
 });

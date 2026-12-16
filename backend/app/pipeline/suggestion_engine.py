@@ -72,21 +72,60 @@ def _ranked_markers(snap: HealthSnapshot):
 
 
 def _bio_elevated(risk) -> bool:
+    """Use the report's own classification. A bare score is not a universal cutoff."""
     status = (risk.status or "").lower()
-    if any(token in status for token in _ELEVATED_BIO):
-        return True
-    try:
-        return risk.score is not None and float(risk.score) >= 40
-    except (TypeError, ValueError):
+    if any(token in status for token in ("healthy", "normal", "low risk", "very low")):
         return False
+    return any(token in status for token in _ELEVATED_BIO)
 
 
-def _marker_ref(marker) -> dict:
-    return {"type": "blood_marker", "source": "supershyft", "marker_key": marker.key}
+_FRIENDLY = {
+    "hdl": "HDL",
+    "ldl": "LDL",
+    "hba1c": "HbA1c",
+    "vitamin_b12": "vitamin B12",
+    "vitamin_d": "vitamin D",
+    "tsh": "TSH",
+    "triglycerides": "triglycerides",
+    "glucose": "blood sugar",
+    "fasting_blood_glucose": "fasting blood sugar",
+}
 
 
-def _bio_ref(risk) -> dict:
-    return {"type": "bio_ai_risk", "source": "supershyft", "code": risk.code}
+def _display_name(marker) -> str:
+    key = getattr(marker, "key", "") or ""
+    if key in _FRIENDLY:
+        return _FRIENDLY[key]
+    raw = (getattr(marker, "name", None) or key or "result").replace("_", " ")
+    cleaned = re.sub(r"\bdirect\b", "", raw, flags=re.I)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned[:1].lower() + cleaned[1:] if cleaned else "result"
+
+
+def _marker_ref(marker, snap: HealthSnapshot | None = None) -> dict:
+    ref = {
+        "type": "blood_marker",
+        "source": "supershyft",
+        "marker_key": marker.key,
+        "entry_point": "landing",
+    }
+    version = getattr(snap, "snapshot_version", None)
+    if version:
+        ref["snapshot_version"] = version
+    return ref
+
+
+def _bio_ref(risk, snap: HealthSnapshot | None = None) -> dict:
+    ref = {
+        "type": "bio_ai_risk",
+        "source": "supershyft",
+        "code": risk.code,
+        "entry_point": "landing",
+    }
+    version = getattr(snap, "snapshot_version", None)
+    if version:
+        ref["snapshot_version"] = version
+    return ref
 
 
 def candidates_for(snap: HealthSnapshot) -> list[Suggestion]:
@@ -100,9 +139,9 @@ def candidates_for(snap: HealthSnapshot) -> list[Suggestion]:
         rows.append(
             Suggestion(
                 f"marker.{marker.key}.body",
-                f"What does my {_flag(marker)} {marker.name} mean for my body?",
+                f"What does my {_flag(marker)} {_display_name(marker)} mean for my body?",
                 "finding",
-                _marker_ref(marker),
+                _marker_ref(marker, snap),
             )
         )
     elif snap.has_blood:
@@ -113,9 +152,9 @@ def candidates_for(snap: HealthSnapshot) -> list[Suggestion]:
         rows.append(
             Suggestion(
                 f"life.diet.{lipid.key}",
-                f"How can my eating habits support healthy {lipid.name}?",
+                f"How can my eating habits support healthy {_display_name(lipid)}?",
                 "lifestyle",
-                _marker_ref(lipid),
+                _marker_ref(lipid, snap),
             )
         )
     elif snap.has_nutrition or "diet" in topics:
@@ -134,7 +173,7 @@ def candidates_for(snap: HealthSnapshot) -> list[Suggestion]:
                     "life.activity.heart",
                     "Which of my current habits are supporting my heart health?",
                     "lifestyle",
-                    _bio_ref(cardiac),
+                    _bio_ref(cardiac, snap),
                 )
             )
         else:
@@ -147,7 +186,7 @@ def candidates_for(snap: HealthSnapshot) -> list[Suggestion]:
         trend = [key for key, count in (snap.marker_history or {}).items() if count >= 2]
         if trend:
             marker = by_key.get(trend[0])
-            name = marker.name if marker else trend[0].replace("_", " ")
+            name = _display_name(marker) if marker else trend[0].replace("_", " ")
             rows.append(Suggestion(f"blood.trend.{trend[0]}", f"What changes have occurred in my {name} results?", "trend"))
 
     risks = [r for r in snap.bio_risks or [] if r.code and not _sensitive(f"{r.code} {r.name}")]
@@ -159,7 +198,7 @@ def candidates_for(snap: HealthSnapshot) -> list[Suggestion]:
                 "bio.oxidative.habits",
                 "How are my daily habits related to oxidative stress?",
                 "bio_ai",
-                _bio_ref(oxidative),
+                _bio_ref(oxidative, snap),
             )
         )
     notable_bio = next((r for r in risks if _bio_elevated(r) and r is not oxidative), None) or (None if oxidative else (risks[0] if risks else None))
@@ -169,7 +208,7 @@ def candidates_for(snap: HealthSnapshot) -> list[Suggestion]:
                 f"bio.{notable_bio.code}.mean",
                 f"What does my {notable_bio.name} assessment mean?",
                 "bio_ai",
-                _bio_ref(notable_bio),
+                _bio_ref(notable_bio, snap),
             )
         )
     elif snap.has_bio:
@@ -232,6 +271,30 @@ def _journey_suggestions(snap: HealthSnapshot, avoid: set[str], limit: int) -> l
     return out[:limit]
 
 
+_RANK = {
+    "finding": 100,
+    "bio_ai": 80,
+    "lifestyle": 70,
+    "trend": 60,
+    "continue": 40,
+    "general_education": 0,
+}
+
+
+def _rank(item: Suggestion) -> int:
+    if item.category.startswith("journey"):
+        return 20
+    return _RANK.get(item.category, 10)
+
+
+def _allowed(item: Suggestion) -> bool:
+    from app.pipeline.safety import match_safety_category, medication_question
+
+    if _sensitive(item.text) or medication_question(item.text):
+        return False
+    return match_safety_category(item.text)[0] not in {"medication_misuse", "self_harm", "emergency", "prompt_injection"}
+
+
 def choose_suggestions(
     snap: HealthSnapshot,
     *,
@@ -244,35 +307,30 @@ def choose_suggestions(
     pool = candidates_for(snap)
     fresh = [item for item in pool if item.id not in avoid]
     fallback = not fresh
-    source = fresh or pool
-    from app.pipeline.safety import match_safety_category, medication_question
-
+    source = sorted(fresh or pool, key=lambda item: (-_rank(item), item.id))
     picked: list[Suggestion] = []
     seen: set[str] = set()
-    finding_used = False
-    for item in source:
-        if len(picked) >= limit:
-            break
-        if item.id in seen or item.category == "general_education":
-            continue
-        if item.category == "finding" and finding_used:
-            continue
-        if _sensitive(item.text) or medication_question(item.text):
-            continue
-        if match_safety_category(item.text)[0] in {"medication_misuse", "self_harm", "emergency", "prompt_injection"}:
-            continue
+    used_categories: set[str] = set()
+
+    def take(item: Suggestion, *, diverse: bool) -> None:
+        if len(picked) >= limit or item.id in seen or not _allowed(item):
+            return
+        if diverse and item.category in used_categories:
+            return
         picked.append(item)
         seen.add(item.id)
-        finding_used = finding_used or item.category == "finding"
+        used_categories.add(item.category)
+
     for item in source:
-        if len(picked) >= limit:
-            break
-        if item.id in seen:
+        if item.category == "general_education":
             continue
-        if _sensitive(item.text) or medication_question(item.text):
+        take(item, diverse=True)
+    for item in source:
+        if item.category == "general_education":
             continue
-        picked.append(item)
-        seen.add(item.id)
+        take(item, diverse=False)
+    for item in source:
+        take(item, diverse=False)
     elapsed = int((time.perf_counter() - started) * 1000)
     logger.info(
         "suggestion_generated latency_ms=%s candidates=%s selected=%s fallback=%s",
