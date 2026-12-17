@@ -48,6 +48,35 @@ def test_numbers_abbreviations_and_hindi_are_not_cut():
     assert as_bullets("\u092f\u0939 \u0920\u0940\u0915 \u0939\u0948\u0964 \u0926\u093e\u0932 \u0916\u093e\u090f\u0901\u0964").count("\n- ") == 1
 
 
+def test_a_sentence_that_needs_the_one_before_it_stays_in_the_same_bullet():
+    out = as_bullets("Iron is low. Iron helps carry oxygen. It also helps you feel less tired. Dal has iron.")
+    assert out == "Iron is low.\n\n- Iron helps carry oxygen. It also helps you feel less tired.\n- Dal has iron."
+
+
+def test_no_word_is_lost_across_the_whole_health_library():
+    import json
+    from pathlib import Path
+
+    texts: list[str] = []
+
+    def collect(value):
+        if isinstance(value, str):
+            if len(value) > 90:
+                texts.append(value.strip())
+        elif isinstance(value, dict):
+            for item in value.values():
+                collect(item)
+        elif isinstance(value, list):
+            for item in value:
+                collect(item)
+
+    for path in (Path(__file__).resolve().parents[2] / "app" / "medical_content").rglob("*.json"):
+        collect(json.loads(path.read_text(encoding="utf-8")))
+    assert len(texts) > 500
+    for text in texts:
+        assert _words(as_bullets(text)) == _words(text)
+
+
 def test_a_paragraph_under_a_heading_becomes_bullets():
     assert as_bullets("Intro.\n\n## Why\n\nOne idea. Another idea.") == "Intro.\n\n## Why\n\n- One idea.\n- Another idea."
 

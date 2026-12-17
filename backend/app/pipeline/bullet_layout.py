@@ -16,6 +16,22 @@ _ENDS = re.compile(r"[.!?\u0964][\"'\u201d\u2019)*]*$")
 _BREAK = re.compile(r"(?<=[.!?\u0964])([\"'\u201d\u2019)*]*)\s+(?=[\"'\u201c\u2018(*]*[A-Z0-9\u0900-\u0DFF])")
 _ABBREVIATION = re.compile(r"(?:\b(?:e\.g|i\.e|etc|vs|approx|Dr|Mr|Mrs|Ms|Prof|St|No)|\b[A-Z])\.$")
 
+# A sentence that opens like this needs the one before it, so the two share a bullet.
+_LEANS = re.compile(
+    r"^[\"'\u201c\u2018(*]*(?:This|That|These|Those|It|Its|They|Their|He|She|Both|Neither|However|But|So|Also|Instead|Then|"
+    r"Because of (?:this|that)|For example|As a result)\b"
+)
+
+
+def _ideas(parts: list[str]) -> list[str]:
+    out: list[str] = []
+    for part in parts:
+        if out and _LEANS.match(part):
+            out[-1] += f" {part}"
+        else:
+            out.append(part)
+    return out
+
 
 def sentences(text: str) -> list[str]:
     out: list[str] = []
@@ -50,7 +66,7 @@ def as_bullets(text: str) -> str:
             out.append(parts[0])
             parts = parts[1:]
         if parts:
-            out.append("\n".join(f"- {part}" for part in parts))
+            out.append("\n".join(f"- {idea}" for idea in _ideas(parts)))
     # Bullets that now sit together become one list.
     joined = out[0]
     for before, block in zip(out, out[1:]):
