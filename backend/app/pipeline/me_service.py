@@ -2,9 +2,13 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 
 from app.auth.models import AuthenticatedPrincipal
+from app.contracts.common import IntentType, KnowledgeScope
 from app.contracts.me import MeCapabilities, MeResponse
+from app.contracts.query import QueryPlan
+from app.core.config import settings
 from app.core.copy import greeting_for_first_name
 from app.core.errors import ProviderUnavailableError
 from app.pipeline.home_welcome import build_home_welcome
@@ -33,8 +37,73 @@ def _capabilities_from_snapshot(snap, *, has_health_goals: bool = False) -> MeCa
     )
 
 
-def _snapshot_from_cache(principal: AuthenticatedPrincipal, registry: ProviderRegistry) -> HealthSnapshot:
-    """Starter chips use a warm latest cache only. A miss does not read SuperShyft."""
+def _plan(kind: str) -> QueryPlan:
+    if kind == "blood":
+        return QueryPlan(
+            intent=IntentType.latest_result,
+            needs_blood=True,
+            history=False,
+            time_operation="latest_marker",
+            knowledge_scope=KnowledgeScope.personal,
+        )
+    if kind == "bio_ai":
+        return QueryPlan(
+            intent=IntentType.bio_ai_score,
+            needs_bio_ai=True,
+            history=False,
+            time_operation="latest_marker",
+            knowledge_scope=KnowledgeScope.personal,
+        )
+    return QueryPlan(
+        intent=IntentType.questionnaire_lookup,
+        needs_questionnaire=True,
+        knowledge_scope=KnowledgeScope.personal,
+    )
+
+
+def check_records(principal: AuthenticatedPrincipal, registry: ProviderRegistry) -> dict[str, list]:
+    """Read blood, Bio-AI and questionnaire records together, within a short shared limit.
+
+    A kind is in the result only when its read finished. A missing kind means "not known":
+    the read was slow or failed. A slow read carries on and fills the cache for next time.
+    """
+    found: dict[str, list] = {}
+
+    def read(kind: str, provider) -> None:
+        try:
+            found[kind] = list(provider.query(principal, _plan(kind)) or [])
+        except Exception:  # noqa: BLE001
+            logger.warning("health_preload status=%s_failed", kind)
+
+    threads = [
+        threading.Thread(target=read, args=(kind, provider), name=f"cura-me-{kind}", daemon=True)
+        for kind, provider in (
+            ("blood", registry.blood),
+            ("bio_ai", registry.bio_ai),
+            ("questionnaire", registry.questionnaires),
+        )
+    ]
+    for thread in threads:
+        thread.start()
+    deadline = time.monotonic() + max(0.0, float(settings.me_report_check_seconds))
+    for thread in threads:
+        thread.join(max(0.0, deadline - time.monotonic()))
+    return dict(found)
+
+
+def has_reports(records: dict[str, list]) -> bool | None:
+    """True when a report was found, False only when both reads finished empty, else None."""
+    if records.get("blood") or records.get("bio_ai"):
+        return True
+    if "blood" in records and "bio_ai" in records:
+        return False
+    return None
+
+
+def _build_snapshot(
+    principal: AuthenticatedPrincipal, registry: ProviderRegistry, records: dict[str, list]
+) -> HealthSnapshot:
+    """The cached latest read when there is one, otherwise what the check just returned."""
     from pydantic import TypeAdapter
 
     from app.contracts.bio_ai import BioAIReport
@@ -42,8 +111,8 @@ def _snapshot_from_cache(principal: AuthenticatedPrincipal, registry: ProviderRe
     from app.providers.cache import peek
 
     snap = HealthSnapshot(available=True)
-    blood = peek("blood", principal.subject_id, "latest", TypeAdapter(list[BloodReport])) or []
-    bio = peek("bio_ai", principal.subject_id, "latest", TypeAdapter(list[BioAIReport])) or []
+    blood = peek("blood", principal.subject_id, "latest", TypeAdapter(list[BloodReport])) or records.get("blood") or []
+    bio = peek("bio_ai", principal.subject_id, "latest", TypeAdapter(list[BioAIReport])) or records.get("bio_ai") or []
     if blood:
         snap.has_blood = True
         ordered = sorted(blood, key=lambda report: (report.report_date, report.report_id))
@@ -63,15 +132,13 @@ def _snapshot_from_cache(principal: AuthenticatedPrincipal, registry: ProviderRe
         bio_on = getattr(latest_bio, "report_date", None)
         if bio_on and (snap.latest_report_at is None or bio_on > snap.latest_report_at):
             snap.latest_report_at = bio_on
+    snap.has_questionnaire = any(item.answers for item in records.get("questionnaire") or [])
     _apply_lifestyle(snap, principal, registry)
     return snap
 
 
 def _apply_lifestyle(snap: HealthSnapshot, principal: AuthenticatedPrincipal, registry: ProviderRegistry) -> None:
     """Nutrition is a lifestyle flag, not a blood-history read."""
-    from app.contracts.common import IntentType, KnowledgeScope
-    from app.contracts.query import QueryPlan
-
     try:
         life = registry.lifestyle.query(
             principal,
@@ -114,33 +181,11 @@ def preload_for_entry(principal: AuthenticatedPrincipal, registry: ProviderRegis
 
 
 def _preload_one(principal: AuthenticatedPrincipal, registry: ProviderRegistry, kind: str) -> None:
-    from app.contracts.common import IntentType, KnowledgeScope
-    from app.contracts.query import QueryPlan
-
-    if kind == "blood":
-        plan = QueryPlan(
-            intent=IntentType.latest_result,
-            needs_blood=True,
-            history=False,
-            time_operation="latest_marker",
-            knowledge_scope=KnowledgeScope.personal,
-        )
-        try:
-            registry.blood.query(principal, plan)
-        except Exception:  # noqa: BLE001
-            logger.warning("health_preload status=blood_failed")
-        return
-    plan = QueryPlan(
-        intent=IntentType.bio_ai_score,
-        needs_bio_ai=True,
-        history=False,
-        time_operation="latest_marker",
-        knowledge_scope=KnowledgeScope.personal,
-    )
+    provider = registry.blood if kind == "blood" else registry.bio_ai
     try:
-        registry.bio_ai.query(principal, plan)
+        provider.query(principal, _plan(kind))
     except Exception:  # noqa: BLE001
-        logger.warning("health_preload status=bio_ai_failed")
+        logger.warning("health_preload status=%s_failed", kind)
 
 
 def schedule_entry_preload(principal: AuthenticatedPrincipal, registry: ProviderRegistry, context_ref) -> None:
@@ -152,19 +197,6 @@ def schedule_entry_preload(principal: AuthenticatedPrincipal, registry: Provider
         name="cura-entry-preload",
         daemon=True,
     ).start()
-
-
-def schedule_latest_preload(principal: AuthenticatedPrincipal, registry: ProviderRegistry) -> None:
-    """Start the fill and return. /me must not join this thread."""
-    threading.Thread(
-        target=preload_latest,
-        args=(principal, registry),
-        name="cura-health-preload",
-        daemon=True,
-    ).start()
-    from app.pipeline.overview_cache import schedule_overview_precompute
-
-    schedule_overview_precompute(principal, registry)
 
 
 def build_me_response(
@@ -191,18 +223,21 @@ def build_me_response(
             profile_available=False,
             capabilities=MeCapabilities(voice_input=voice_input_available()),
             starters=starters,
-            home=build_home_welcome(None, has_reports=False, conversations=_conversations(principal, db)),
+            home=build_home_welcome(None, has_reports=None, conversations=_conversations(principal, db)),
         )
 
     first = (profile.first_name or "").strip() or None
     last = (profile.last_name or "").strip() or None
     display = first
-    snap = _snapshot_from_cache(principal, registry)
+    records = check_records(principal, registry)
+    snap = _build_snapshot(principal, registry, records)
     conversations = _conversations(principal, db)
     from app.pipeline.home_welcome import recent_safe_topic
 
     snap.recent_topic = recent_safe_topic(conversations)
-    schedule_latest_preload(principal, registry)
+    from app.pipeline.overview_cache import schedule_overview_precompute
+
+    schedule_overview_precompute(principal, registry)
     has_goals = False
     avoid_ids: set[str] = set()
     if db is not None:
@@ -229,7 +264,7 @@ def build_me_response(
         ),
         home=build_home_welcome(
             first,
-            has_reports=bool(snap.has_blood or snap.has_bio),
+            has_reports=True if (snap.has_blood or snap.has_bio) else has_reports(records),
             conversations=conversations,
             latest_report_at=snap.latest_report_at,
         ),

@@ -87,10 +87,35 @@ def _when(item) -> datetime | None:
     return value
 
 
+def home_screen(has_reports: bool | None) -> str:
+    if has_reports is None:
+        return "unknown"
+    return "has_results" if has_reports else "new_user"
+
+
 def build_home_welcome(
     first_name: str | None,
     *,
-    has_reports: bool,
+    has_reports: bool | None,
+    conversations: list | None = None,
+    latest_report_at: datetime | None = None,
+    now: datetime | None = None,
+) -> HomeWelcome:
+    """``has_reports`` is None when the check did not finish. That is not "no reports"."""
+    home = _welcome(
+        first_name,
+        has_reports=has_reports,
+        conversations=conversations,
+        latest_report_at=latest_report_at,
+        now=now,
+    )
+    return home.model_copy(update={"screen": home_screen(has_reports)})
+
+
+def _welcome(
+    first_name: str | None,
+    *,
+    has_reports: bool | None,
     conversations: list | None = None,
     latest_report_at: datetime | None = None,
     now: datetime | None = None,
@@ -105,7 +130,9 @@ def build_home_welcome(
     away = bool(talked and last_talk and (now - last_talk).days >= 30)
     recent = bool(talked and last_talk and (now - last_talk).days <= 7)
 
-    if not talked and has_reports:
+    if has_reports is None and not recent and not away:
+        kind = "welcome"
+    elif not talked and has_reports:
         kind = "first_with_reports"
     elif not talked and not has_reports:
         kind = "no_reports"
@@ -141,7 +168,7 @@ def build_home_welcome(
             primary="How have you been?",
             supporting="Today is a good day to reconnect with your health. Let's see where you are and take it one step at a time.",
         )
-    if kind == "no_reports":
+    if kind in {"no_reports", "welcome"}:
         return HomeWelcome(
             id=kind,
             heading=_heading(name, "Hi {name} 👋", "Hi there 👋"),
