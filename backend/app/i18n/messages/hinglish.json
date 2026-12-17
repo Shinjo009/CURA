@@ -5,6 +5,7 @@
   "greeting_fallback": "Namaste 👋",
   "greeting_named": "Namaste {name} 👋",
   "casual_help": "Namaste. Main aapki blood report values, Bio-AI scores, general health sawaal aur nutrition ya lifestyle guidance mein madad kar sakta hoon. Aap kya jaanna chahenge?",
+  "thanks_reply": "Aapka swagat hai. Sehat se juda koi aur sawaal ho to kabhi bhi poochhiye.",
   "document_unread": "Document mil gaya hai, lekin abhi process ho raha hai.",
   "document_failed": "Main yeh document nahi padh paaya.",
   "document_ocr": "Document upload ho gaya, lekin OCR set na hone ki wajah se uska text nahi nikal paaya.",

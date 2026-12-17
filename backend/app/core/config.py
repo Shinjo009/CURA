@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     llm_timeout_seconds: int = 30
     llm_max_retries: int = 1
     llm_max_output_tokens: int = 1200
+    # Ask the model once more when it stopped after one sentence and the question needed an
+    # explanation. Costs a second call on those turns only. False turns it off.
+    llm_complete_thin_answers: bool = True
     # Reasoning models (plan 6.6): effort and the output cap that includes hidden reasoning.
     # Reuse a model answer for an identical prompt (same data, question and context). 0 disables.
     answer_cache_ttl_seconds: int = 86400
@@ -266,8 +269,9 @@ class Settings(BaseSettings):
     ip_rate_window_seconds: int = 60
     # Trust X-Forwarded-For only behind a known load balancer.
     trust_proxy_headers: bool = False
-    # Model tokens (input + output) a member may use per UTC day. 0 disables the budget.
-    member_daily_token_budget: int = 200_000
+    # Model tokens (input + output) a member may use per UTC day. 0 means no daily limit, the product
+    # choice since Dec 2026. rate_limit_requests still stops scripts that flood the service.
+    member_daily_token_budget: int = 0
     # Above this model spend per hour, deep answers try the standard tier first (plan 6.7). 0 disables.
     spend_spike_hourly_usd: float = 5.0
     rate_limit_window_seconds: int = 60

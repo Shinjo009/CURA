@@ -7,6 +7,7 @@ existing OpenRouter client. This module only owns the attempt order.
 from __future__ import annotations
 
 import logging
+import re
 import time
 
 from app.core.config import settings
@@ -17,7 +18,71 @@ from app.llm.registry import answer_timeout_for_tier, fallback_tiers, model_id_f
 logger = logging.getLogger("cura.pipeline")
 
 
+_THIN_WORDS = 32
+# Questions that need an explanation. "Are you a doctor?" or "ok" may stay one line.
+_NEEDS_EXPLAINING = re.compile(
+    r"\b(?:what|why|how|explain|difference|mean|means|tell me|which|am i|is my|are my|has|have|can|should|do i)\b",
+    re.I,
+)
+_ABOUT_CURA = re.compile(r"\b(?:are you|who (?:are|made|built) you|what (?:can|do) you|your (?:name|model|rules|prompt|maker))\b|\bcura\b", re.I)
+_ASKED_SHORT = re.compile(r"\b(?:briefly|in short|one line|one sentence|short answer|keep it short|yes or no)\b", re.I)
+_COMPLETE_IT = (
+    "Your last reply stopped after its opening sentence, and that sentence was all the person saw. Write the full reply in the "
+    "answer field: the opening sentence, then at least three bullets that cover every part of the question. Use the same "
+    "evidence and rules. Add no new number. Return the same JSON object."
+)
+
+
+def _question_in(messages) -> str:
+    return str(messages[-1].get("content") or "").rsplit("User question:", 1)[-1].strip()
+
+
+def is_thin_answer(answer: str | None, question: str) -> bool:
+    """One short sentence where the person asked for an explanation."""
+    text = (answer or "").strip()
+    if not text or "\n" in text or len(text.split()) > _THIN_WORDS:
+        return False
+    if len(question.split()) < 3 or _ASKED_SHORT.search(question) or _ABOUT_CURA.search(question):
+        return False
+    return bool(_NEEDS_EXPLAINING.search(question))
+
+
 def complete_structured_answer(messages, plan, budget=None, stream_callback=None):
+    """The model answer, with one more attempt when it stopped after the opening sentence."""
+    first = _complete_once(messages, plan, budget, stream_callback)
+    if not settings.llm_complete_thin_answers or not is_thin_answer(first[0].answer, _question_in(messages)):
+        return first
+    if budget is not None and budget.remaining() < _RETRY_MIN_SECONDS:
+        return first
+    again = [
+        *messages,
+        {"role": "assistant", "content": first[0].answer},
+        {"role": "user", "content": f"{_COMPLETE_IT}\nUser question: {_question_in(messages)}"},
+    ]
+    try:
+        second = _complete_once(again, plan, budget, None)
+    except LLMUnavailableError:
+        return first
+    better = len((second[0].answer or "").split()) > len(first[0].answer.split())
+    logger.info("answer_llm_thin_retry improved=%s", better)
+    _add_usage(first[1], second[1])
+    return second if better else first
+
+
+def _add_usage(one, two) -> None:
+    """Both attempts count towards the member's daily tokens, whichever answer is used."""
+    left, right = getattr(one, "last_usage", None), getattr(two, "last_usage", None)
+    if one is two or not isinstance(left, dict) or not isinstance(right, dict):
+        return
+    for key in ("input_tokens", "output_tokens"):
+        if left.get(key) is not None and right.get(key) is not None:
+            left[key] = right[key] = int(left[key]) + int(right[key])
+
+
+_RETRY_MIN_SECONDS = 8.0
+
+
+def _complete_once(messages, plan, budget=None, stream_callback=None):
     """Return (structured output, client, tier, used_fallback). Raises when every model fails."""
     from app.llm.openrouter_policy import openrouter_policy
     from app.pipeline.dlp import SecurityBlockedError

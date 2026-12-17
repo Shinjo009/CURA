@@ -5,6 +5,7 @@
   "greeting_fallback": "Hi there 👋",
   "greeting_named": "Hi {name} 👋",
   "casual_help": "Hello. I can help with your blood report values, Bio-AI scores, general health questions, and nutrition or lifestyle guidance. What would you like to know?",
+  "thanks_reply": "You're welcome. I'm here whenever you want to ask something else about your health.",
   "document_unread": "I've received the document, but it is still being processed.",
   "document_failed": "I couldn't read this document.",
   "document_ocr": "The document was uploaded, but its text could not be extracted because OCR is not configured.",

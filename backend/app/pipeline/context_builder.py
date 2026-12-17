@@ -43,6 +43,32 @@ from app.pipeline.lab_parameters import (
     related_keys,
 )
 
+_CHANGES_SHOWN = 8
+
+
+def _changed_keys(reports) -> list[str]:
+    """Results to compare when the question names none ("what changed since last time?").
+
+    Results that moved in or out of range come first, then those out of range now, then the largest moves.
+    """
+    latest = latest_report(reports)
+    if latest is None:
+        return []
+    ranked = []
+    for marker in latest.markers:
+        if marker.value is None:
+            continue
+        hits = measurements_for_key(reports, marker.key)
+        if len(hits) < 2:
+            continue
+        before, now = hits[-2][1], hits[-1][1]
+        if before.value is None or now.value is None or before.unit != now.unit or before.value == now.value:
+            continue
+        move = abs(now.value - before.value) / abs(before.value) if before.value else 1.0
+        ranked.append((before.flag == now.flag, now.flag == MarkerFlag.normal, -move, marker.key))
+    return [row[-1] for row in sorted(ranked)][:_CHANGES_SHOWN]
+
+
 _BROAD_PANEL = re.compile(
     r"\b(?:panel|all (?:my )?(?:labs?|results|markers|values)|full (?:report|panel)|overall health|everything)\b",
     re.I,
@@ -626,7 +652,7 @@ class ContextBuilder:
 
         asks_change = bool(re.search(r"\b(changed|earlier report|previous report|over time|from my earlier)\b", plan.raw_message or "", re.I))
         if plan.intent == IntentType.trend or operation == "trend" or asks_change:
-            trend_keys = keys or ([plan.topic] if plan.topic else [])
+            trend_keys = keys or ([plan.topic] if plan.topic else []) or _changed_keys(reports)
             comparisons = []
             markers = []
             for key in trend_keys:

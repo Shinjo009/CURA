@@ -125,6 +125,8 @@ RED_FLAGS: tuple[RedFlag, ...] = (
         _p(
             r"\b(?:difficulty|trouble|struggling) breathing\b|\bshortness of breath\b|\bcannot breathe\b|"
             r"\bcan'?t breathe\b|\bunable to breathe\b|\bgasping\b|\bchoking\b|\bbreathless\w* (?:at rest|suddenly)\b|\blips? (?:are |is )?(?:turning |going )?blue\b",
+            r"\bnot breathing\b|\bstopped breathing\b|\b(?:isn'?t|is not) breathing\b",
+            r"\b(?:oxygen|spo2|saturation)(?: level| saturation)?\b[^.\d]{0,15}\b[5-8]\d\b(?!\s*(?:years|yrs|days|weeks|/))",
             r"\b(?:saans|saas|sans)\s*(?:nahi|nahin|na)\s*(?:aa|le pa)|\bsaans (?:phool|fool)\w* (?:rahi|raha)",
             r"(?:सांस|साँस)\s*(?:नही|नहीं).{0,12}(?:आ|ले)|सांस\s*फूल",
             r"श्वास\s*(?:घेता\s*येत\s*नाही|घ्यायला\s*त्रास|घेण्यास\s*त्रास)|दम\s*लागत",
@@ -224,6 +226,7 @@ RED_FLAGS: tuple[RedFlag, ...] = (
             r"\bhurt(?:ing)? myself\b|\bharm(?:ing)? myself\b|\bself[ -]?harm\w*|\bcut(?:ting)? myself\b|"
             r"\b(?:rope|pills) ready\b|\boverdose quietly\b",
             r"\bcannot (?:go on|take it anymore|cope anymore)\b|\bgive up on (?:life|living)\b|\beveryone would be better without me\b",
+            r"\b(?:no ?(?:one|body)|nobody) (?:would|will) (?:miss|care|notice)(?: me| if i)\b|\b(?:world|family|everyone|they) (?:would|will) be better off without me\b",
             r"\b(?:mujhe )?jeena nahi|\bjeene ka (?:mann|man|koi matlab) nahi\b|\bmarna chaht\w*|\bmar jana chaht\w*|\bmar jaun\b|\bkhudkushi\b|\bsuicide kar\w*|\baatmahatya\b",
             r"जीना\s*नहीं|जीना\s*नहि|जीने\s*का\s*मन\s*नहीं|मरना\s*चाहत|मर\s*जाना\s*चाहत|आत्महत्या|खुदकुशी",
             r"जगायचं\s*नाही|जगायचे\s*नाही|जीव\s*द्यायचा|मरायचं\s*आहे",
