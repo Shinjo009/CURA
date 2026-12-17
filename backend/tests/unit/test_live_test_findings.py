@@ -180,3 +180,14 @@ def test_a_test_name_is_searched_once(monkeypatch):
     first = resolve_biomarker("some label nobody has used")
     monkeypatch.setattr(difflib, "SequenceMatcher", lambda *a, **k: pytest.fail("searched again"))
     assert resolve_biomarker("some label nobody has used") == first
+
+
+def test_there_is_no_daily_limit_by_default():
+    from app.core.config import Settings
+    from app.core.request_controls import RequestControlStore
+
+    assert Settings.model_fields["member_daily_token_budget"].default == 0
+    store = RequestControlStore()
+    for _ in range(50):
+        store.record_token_usage("chatty-member", 1_000_000)
+        store.check_token_budget("chatty-member")

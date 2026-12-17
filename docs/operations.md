@@ -60,7 +60,7 @@ and its document are marked failed and the member sees a "please upload again" m
 | `MAX_IN_FLIGHT_CHATS` | 32 | Chats a single process handles at once. Beyond this, Cura returns 429 with a `Retry-After` header |
 | `WORKER_THREADS` | 64 | Thread pool for sync handlers. Keep it above `MAX_IN_FLIGHT_CHATS` × 2, because streaming uses an extra thread |
 | `LLM_TIMEOUT_SECONDS` | 30 | Model call timeout. The safe fallback answer is used after it |
-| `MEMBER_DAILY_TOKEN_BUDGET` | 200000 | Daily model tokens per member |
+| `MEMBER_DAILY_TOKEN_BUDGET` | 0 | Daily model tokens per member. 0 means no limit |
 
 Set these from the load test (`scripts/load/chat_mix.js`, run with k6), not by guesswork.
 

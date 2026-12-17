@@ -269,8 +269,9 @@ class Settings(BaseSettings):
     ip_rate_window_seconds: int = 60
     # Trust X-Forwarded-For only behind a known load balancer.
     trust_proxy_headers: bool = False
-    # Model tokens (input + output) a member may use per UTC day. 0 disables the budget.
-    member_daily_token_budget: int = 200_000
+    # Model tokens (input + output) a member may use per UTC day. 0 means no daily limit, the product
+    # choice since Dec 2026. rate_limit_requests still stops scripts that flood the service.
+    member_daily_token_budget: int = 0
     # Above this model spend per hour, deep answers try the standard tier first (plan 6.7). 0 disables.
     spend_spike_hourly_usd: float = 5.0
     rate_limit_window_seconds: int = 60
