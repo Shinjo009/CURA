@@ -92,6 +92,45 @@ class TurnPlan:
     prior_topic: str | None
 
 
+_NEXT_TEST = re.compile(r"^\s*(?:and|what about|how about|aur)\s+(?!my\b)([a-z0-9][a-z0-9 -]{1,30}?)\s*\??\s*$", re.I)
+
+
+def _complete_next_test(message: str, conv, memory) -> str:
+    """ "and B12?" after a question about their own vitamin D asks for their own B12, not what B12 is."""
+    match = _NEXT_TEST.match(message or "")
+    if not match or conv is None or memory is None or not memory.prior_was_personal(conv):
+        return message
+    from app.pipeline.lab_parameters import match_lab_keys
+
+    return f"How is my {match.group(1)}?" if match_lab_keys(match.group(1)) else message
+
+
+_GOING_WELL = re.compile(
+    r"\b(?:what(?:'s| is)|anything|something|tell me)\b.{0,20}\b(?:going well|good|positive|fine)\b.{0,20}\b(?:in |about |with )?my (?:health|body|results?|reports?)\b",
+    re.I,
+)
+
+
+def _review_everything(plan):
+    """Good news needs the whole record. Routed as a follow-up it loaded nothing and had no answer."""
+    return plan.model_copy(update={
+        "intent": IntentType.health_scenario,
+        "knowledge_scope": KnowledgeScope.personal,
+        "needs_personal_data": True,
+        "needs_supershyft": True,
+        "needs_general": False,
+        "needs_blood": True,
+        "needs_bio_ai": True,
+        "needs_lifestyle": True,
+        "topic": None,
+        "requested_metrics": [],
+        "answer_model_tier": AnswerModelTier.standard_medical,
+        "model_tier": AnswerModelTier.standard_medical,
+        "operations": list(dict.fromkeys([*(plan.operations or []), "INTERPRET"])),
+        "reasoning_required": True,
+    })
+
+
 # Predicted risks that a normal blood test does not rule out.
 _ORGAN_RISKS = {"nafld", "cardiac_health", "type_2_diabetes"}
 
@@ -140,6 +179,7 @@ def build_turn_plan(
         previous_question = memory.last_user_message(conv)
         if previous_question:
             routing_message = canonicalize_biomarker_terms(previous_question)
+    routing_message = _complete_next_test(routing_message, conv, memory)
     prior_topic, prior_name = memory.resolve_topic(conv, routing_message) if memory is not None else (None, None)
     conv_state = ConversationStateResolver().resolve(routing_message, conv)
     if conv_state.turn_type.value == "CLARIFICATION" and conv_state.previous_user_question:
@@ -246,6 +286,8 @@ def build_turn_plan(
     plan = _carry_conversation_markers(plan, conv_state, carrying, _previous_entities(conv) if conv is not None else [])
     plan, related_codes = _add_related_markers(plan, semantic)
     plan = _load_named_risk(plan)
+    if not continuing and _GOING_WELL.search(message or ""):
+        plan = _review_everything(plan)
     tier_assessment = assess_answer_complexity(
         routing_message,
         semantic,

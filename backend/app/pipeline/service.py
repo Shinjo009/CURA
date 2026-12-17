@@ -8,7 +8,7 @@ import time
 from sqlalchemy.orm import Session
 
 from app.auth.models import AuthenticatedPrincipal
-from app.contracts.chat import ChatMeta, ChatRequest, ChatResponse, EvidenceItem
+from app.contracts.chat import ChatMeta, ChatRequest, ChatResponse, EvidenceItem, FollowUp
 from app.contracts.followup import FollowUpSuggestion
 from app.contracts.common import IntentType, KnowledgeScope, LanguageCode
 from app.contracts.health_context import CrossSourceFinding, CrossSourceValue, HealthContext
@@ -414,6 +414,39 @@ class ChatService:
             return None
         return list(snap.markers or []), list(snap.bio_risks or [])
 
+    def _whole_report_change(self, principal, conv, message: str, *, request_id: str, plan) -> ChatResponse | None:
+        """Stored values compared directly. None lets the ordinary path answer when the record cannot be read."""
+        from app.contracts.common import KnowledgeScope
+        from app.contracts.query import QueryPlan
+        from app.pipeline.conversation_state import save_exchange
+        from app.pipeline.report_change import whole_report_change
+
+        try:
+            reports = self.registry.blood.query(
+                principal,
+                QueryPlan(
+                    intent=IntentType.trend, needs_blood=True, history=True, time_operation="trend",
+                    knowledge_scope=KnowledgeScope.personal,
+                ),
+            ) or []
+        except ProviderUnavailableError:
+            return None
+        answer = whole_report_change(reports)
+        save_exchange(self.repo, conv, message, answer, plan.intent.value)
+        return ChatResponse(
+            conversation_id=conv.id,
+            answer=answer,
+            evidence=[],
+            follow_ups=[
+                FollowUp(text=text, prompt=text, category="results", requires_personal_context=True)
+                for text in ("Which of these should I look at first?", "What can I do to improve these results?")
+            ] if "Worth a closer look" in answer else [],
+            meta=ChatMeta(
+                intent=IntentType.trend.value, status="ok", llm_mode="structured_report_change", request_id=request_id,
+                llm_called=False, supershyft_called=True, response_language="en",
+            ),
+        )
+
     def _execute_chat(self, principal: AuthenticatedPrincipal, payload: ChatRequest, request_id: str, eval_turn: dict) -> ChatResponse:
         started = time.perf_counter()
         from app.documents.service import reset_request_document_list
@@ -599,6 +632,28 @@ class ChatService:
         eval_turn["plan"] = plan
         eval_turn["jev_trace"] = jev_trace
         eval_turn["medical"] = []
+
+        from app.pipeline.conversation_state import save_exchange as _save
+        from app.pipeline.product_replies import first_question_reply
+
+        asked = sorted((row for row in conv.messages or [] if row.role == "user"), key=lambda row: row.created_at)
+        recalled = first_question_reply(payload.message, [row.content for row in asked])
+        if recalled:
+            _save(self.repo, conv, payload.message, recalled, plan.intent.value)
+            return ChatResponse(
+                conversation_id=conv.id, answer=recalled, evidence=[], follow_ups=[],
+                meta=ChatMeta(intent=plan.intent.value, status="ok", llm_mode="conversation_recall", request_id=request_id, llm_called=False),
+            )
+
+        from app.pipeline.report_change import asks_whole_report_change
+
+        if asks_whole_report_change(payload.message) and not payload.document_ids:
+            blocked = _join_safety()
+            if blocked is not None:
+                return blocked
+            compared = self._whole_report_change(principal, conv, payload.message, request_id=request_id, plan=plan)
+            if compared is not None:
+                return compared
 
         clarify = ambiguous_referent_question(conv_state, conv)
         if clarify and conv is not None:

@@ -616,8 +616,26 @@ class BiomarkerMatch:
     method: str
 
 
+_FUZZY_CUTOFF = 0.92
+
+
+@lru_cache(maxsize=1)
+def _alias_map() -> dict[str, LabParameter]:
+    return {normalize_label(alias): param for param in PARAMETERS for alias in param.aliases}
+
+
+@lru_cache(maxsize=1)
+def _fuzzy_aliases() -> tuple[tuple[LabParameter, str], ...]:
+    return tuple(
+        (param, normalize_label(alias))
+        for param in PARAMETERS
+        if param.key not in FAMILY_QUERY_KEYS
+        for alias in param.aliases
+    )
+
+
 # PARAMETERS is fixed at import and the result is frozen, so a name always resolves the same way.
-# The close-spelling search costs about 80 ms, and one health overview asks for dozens of names.
+# One health overview asks for the same dozens of names each time.
 @lru_cache(maxsize=4096)
 def resolve_biomarker(raw: str) -> BiomarkerMatch | None:
     """Layered ontology match. Never invents a biomarker outside PARAMETERS."""
@@ -631,26 +649,26 @@ def resolve_biomarker(raw: str) -> BiomarkerMatch | None:
     if slug in _SLUG_ALIASES and _SLUG_ALIASES[slug] in _BY_KEY:
         param = _BY_KEY[_SLUG_ALIASES[slug]]
         return BiomarkerMatch(param.key, param.display_name, 0.99, "provider_alias")
-    alias_map = {normalize_label(alias): param for param in PARAMETERS for alias in param.aliases}
-    if normalized in alias_map:
-        param = alias_map[normalized]
+    param = _alias_map().get(normalized)
+    if param is not None:
         return BiomarkerMatch(param.key, param.display_name, 0.99, "exact_alias")
     from difflib import SequenceMatcher
 
     best: tuple[float, LabParameter] | None = None
     tied = False
-    for param in PARAMETERS:
-        if param.key in FAMILY_QUERY_KEYS:
+    for param, alias in _fuzzy_aliases():
+        matcher = SequenceMatcher(None, normalized, alias)
+        # Both are upper bounds of ratio(), so a skipped alias could never have reached the cut-off.
+        if matcher.real_quick_ratio() < _FUZZY_CUTOFF or matcher.quick_ratio() < _FUZZY_CUTOFF:
             continue
-        for alias in param.aliases:
-            ratio = SequenceMatcher(None, normalized, normalize_label(alias)).ratio()
-            if ratio < 0.92:
-                continue
-            if best is None or ratio > best[0]:
-                best = (ratio, param)
-                tied = False
-            elif best and abs(ratio - best[0]) < 0.001 and param.key != best[1].key:
-                tied = True
+        ratio = matcher.ratio()
+        if ratio < _FUZZY_CUTOFF:
+            continue
+        if best is None or ratio > best[0]:
+            best = (ratio, param)
+            tied = False
+        elif best and abs(ratio - best[0]) < 0.001 and param.key != best[1].key:
+            tied = True
     if best and not tied:
         return BiomarkerMatch(best[1].key, best[1].display_name, round(best[0], 3), "fuzzy")
     return None

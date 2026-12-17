@@ -71,7 +71,7 @@ class PromptBuilder:
                 f"{_scope_line(context, user_message)}"
                 f"{_presentation_line(context, user_message)}"
                 f"{_adaptive_response_brief(context)}"
-                f"{_asked_task(user_message, context)}{_reading_note(context, user_message)}{_nutrition_opening(user_message)}{_metabolic_age_opening(user_message)}{_lifestyle_opening(user_message, context)}{_bio_ai_opening(user_message, context)}User question: {user_message}\n"
+                f"{_asked_task(user_message, context)}{_reading_note(context, user_message)}{_report_opening(user_message)}{_own_number_note(user_message)}{_nutrition_opening(user_message)}{_metabolic_age_opening(user_message)}{_lifestyle_opening(user_message, context)}{_bio_ai_opening(user_message, context)}User question: {user_message}\n"
             )
         elif personal and uses_answer_evidence(context):
             # Answer director: the model sees the few facts that answer this question, the
@@ -848,6 +848,39 @@ def _nutrition_opening(message: str) -> str:
         "to limit under short headings, each as a few bullets of one short line, most useful first. Say each food once. "
         "Use only foods that fit this person's recorded diet and allergies. "
         "This is a guide: never shorten or drop a warning, an allergy, or advice to see a clinician.\n"
+    )
+
+
+_OWN_NUMBER = re.compile(r"\bmy\b[^.?!]{0,40}\b(?:is|was|came|shows?|:)\s*(?:at |to |about |out )*\d+(?:\.\d+)?", re.I)
+
+
+def _own_number_note(message: str) -> str:
+    """ "My TSH is 8.2" was answered only with the stored TSH, so the person's question went unanswered."""
+    if not _OWN_NUMBER.search(message or ""):
+        return ""
+    return (
+        "The person gave their own number. First explain in plain words what that number usually means and what to do about it. "
+        "Then, if their record holds a different value, say so in one bullet with its date. Do not say their number is wrong.\n"
+    )
+
+
+_EXPLAIN_REPORT = re.compile(
+    r"\b(?:explain|summari[sz]e|understand|go through|interpret|tell me about)\b.{0,30}\b(?:report|results|blood test)\b"
+    r"|\b(?:worry|worried|concern\w*|matters?)\b.{0,20}\bmost\b",
+    re.I,
+)
+
+
+def _report_opening(message: str) -> str:
+    """A whole report read as a list of every result is the report again. Three findings can be remembered."""
+    if not _EXPLAIN_REPORT.search(message or ""):
+        return ""
+    return (
+        "REPORT ANSWER: about 150 words. Open with one calm sentence on the overall picture. Then at most three findings, most "
+        "important first, each one bullet: the everyday name, the value, and what it means in the body. Group results that tell one "
+        "story, such as low iron with low hemoglobin. Then one bullet on what looks fine. End with one next step. "
+        "Do not use words like microcytic, hematocrit, RDW, MCV, peripheral smear, TIBC or marrow. Leave the other results for "
+        "follow_up_questions, but never leave out a result that needs prompt medical care.\n"
     )
 
 

@@ -402,6 +402,7 @@ class ContextBuilder:
 
         if plan.needs_blood:
             self._fill_blood(ctx, plan, blood_reports, evidence)
+            self._add_named_from_older_report(ctx, plan, blood_reports, evidence)
             self._fill_trends_if_needed(ctx, plan, blood_reports, evidence)
         if plan.needs_bio_ai:
             self._fill_bio(
@@ -486,6 +487,22 @@ class ContextBuilder:
         if risk_codes:
             ctx.missing = [m for m in ctx.missing or [] if not (m.key in risk_codes and m.reason in {"not_in_reports", "not_present"})]
         return ctx
+
+    def _add_named_from_older_report(self, ctx, plan, reports, evidence) -> None:
+        """A test the question names may be missing from the latest report and present on an earlier one."""
+        if plan.requested_metrics or plan.intent != IntentType.latest_result or not ctx.markers:
+            return
+        have = {marker.key for marker in ctx.markers}
+        named = [key for key in plan.display_entities or [] if is_lab_key(key) and key not in have]
+        found, _missing = select_latest_markers(reports, named) if named else ([], [])
+        for marker in found:
+            if marker.key in have:
+                continue
+            have.add(marker.key)
+            ctx.markers.append(marker)
+            report = next((item for item in reports if item.report_id == marker.report_id), None)
+            if report is not None:
+                evidence.append(self._ev(report.report_id, "blood_report", report.report_date, marker.name, None, marker))
 
     def _fill_blood(self, ctx, plan, reports, evidence):
         if not reports:

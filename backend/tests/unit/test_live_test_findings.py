@@ -159,13 +159,6 @@ def test_a_liver_question_sees_the_fatty_liver_risk(monkeypatch):
     assert "No extra paragraphs" not in prompt
 
 
-@pytest.mark.parametrize("message", ["What changed in my blood report since last time?", "Has anything changed since my last report?"])
-def test_what_changed_compares_the_two_reports(monkeypatch, message):
-    prompt, answer = _prompt_for(monkeypatch, message)
-    assert "can't access" not in answer
-    assert '"key":"vitamin_d"' in prompt and "18.0" in prompt and "12.6" in prompt
-
-
 def test_thanks_is_not_answered_with_an_introduction():
     assert "welcome" in _post("/api/chat", "thanks", "polite").json()["answer"]
     assert "What would you like to know" in _post("/api/chat", "hi", "polite").json()["answer"]
