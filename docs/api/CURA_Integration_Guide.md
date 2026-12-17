@@ -14,7 +14,7 @@ Never send `user_id` in the chat body. It is ignored.
 
 ## 2. Home
 
-1. `GET /api/me` for the name, capabilities, and starters. `home.screen` says which home to open: `new_user`, `has_results`, or `unknown` (the report check was slow or failed: show a neutral welcome and ask again once, never the new user screen).
+1. `GET /api/me` for the name, capabilities, and starters. `home.screen` says which home to open: `new_user`, `has_results`, or `unknown` (the report check was slow or failed: show a neutral welcome and ask again once, never the new user screen). For `new_user`, `home.new_user` carries the words for the opening choices.
 2. `GET /api/conversations` for the sidebar.
 3. `GET /api/me/biomarkers-overview` when the marker sheet opens.
 4. `GET /api/conversations/{id}` when a past thread opens.
