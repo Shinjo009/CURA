@@ -109,7 +109,12 @@ def build_home_welcome(
         latest_report_at=latest_report_at,
         now=now,
     )
-    return home.model_copy(update={"screen": home_screen(has_reports)})
+    update: dict = {"screen": home_screen(has_reports)}
+    if update["screen"] == "new_user":
+        from app.pipeline.new_user_content import NEW_USER_CONTENT
+
+        update["new_user"] = NEW_USER_CONTENT
+    return home.model_copy(update=update)
 
 
 def _welcome(
@@ -168,7 +173,17 @@ def _welcome(
             primary="How have you been?",
             supporting="Today is a good day to reconnect with your health. Let's see where you are and take it one step at a time.",
         )
-    if kind in {"no_reports", "welcome"}:
+    if kind == "no_reports":
+        first_time = not talked
+        return HomeWelcome(
+            id=kind,
+            heading=_heading(name, "Hi {name}, I'm CURA", "Hi, I'm CURA")
+            if first_time
+            else _heading(name, "Welcome back, {name} 👋", "Welcome back 👋"),
+            primary="Your health companion. What brings you here today?" if first_time else "What brings you here today?",
+            supporting="",
+        )
+    if kind == "welcome":
         return HomeWelcome(
             id=kind,
             heading=_heading(name, "Hi {name} 👋", "Hi there 👋"),

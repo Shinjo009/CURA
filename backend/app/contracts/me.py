@@ -2,6 +2,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.contracts.new_user import NewUserContent
 from app.contracts.starters import StarterQuestionSet
 
 
@@ -26,6 +27,8 @@ class HomeWelcome(BaseModel):
     heading: str
     primary: str
     supporting: str
+    # Present only when screen is "new_user".
+    new_user: NewUserContent | None = None
 
 
 class MeResponse(BaseModel):
