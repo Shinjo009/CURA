@@ -40,6 +40,11 @@ MODEL_ANSWER = (
 )
 
 
+def _wording(answer: str) -> str:
+    """The model's words without the bullet layout, which moves sentences onto their own lines."""
+    return " ".join(line.removeprefix("- ").strip() for line in answer.splitlines() if line.strip())
+
+
 @pytest.fixture
 def model(monkeypatch):
     """A stand-in answer model, so the tests see what the pipeline does around the model."""
@@ -137,14 +142,14 @@ def test_four_question_types_get_different_handling():
 )
 def test_plain_mode_final_answer_is_the_model_answer(model, plain, message):
     body = _chat(message)
-    assert body["answer"].startswith(MODEL_ANSWER)
+    assert _wording(body["answer"]).startswith(MODEL_ANSWER)
     assert body["answer"]
     assert body["meta"]["response_mode"] == "rich"
 
 
 def test_rich_mode_does_not_splice_stock_text_into_model_answer(model):
     body = _chat("What should I actually pay attention to in my latest report?")
-    assert body["answer"].startswith(MODEL_ANSWER)
+    assert _wording(body["answer"]).startswith(MODEL_ANSWER)
     assert "highest-yield next step" not in body["answer"]
     assert "was not in reports" not in body["answer"]
     assert body["meta"]["response_mode"] == "rich"
@@ -159,7 +164,7 @@ def test_missing_expanded_entities_are_not_appended(model, plain):
 def test_follow_up_reasons_with_the_model(model, plain):
     first = _chat("Why are my triglycerides high?")
     body = _chat("Is that because of my sugar?", conversation_id=first["conversation_id"])
-    assert body["answer"] == MODEL_ANSWER  # not a value lookup template
+    assert _wording(body["answer"]) == MODEL_ANSWER  # not a value lookup template
     assert "triglycerides" in body["meta"]["requested_entities"]
 
 
@@ -260,5 +265,5 @@ def test_plain_report_listing_does_not_replace_the_answer(plain):
 
 def test_plain_lookup_keeps_the_approved_answer(model, plain):
     answer = _chat("What is my HbA1c?")["answer"]
-    assert MODEL_ANSWER in answer
+    assert MODEL_ANSWER in _wording(answer)
     assert "9.1" in answer

@@ -261,6 +261,13 @@ def prepare_validated_response(
     )
     if looks_like_structured_json(answer):
         answer = public_answer_text(answer)
+    from app.pipeline.answer_polish import report_date_once
+    from app.pipeline.bullet_layout import as_bullets
+
+    answer = report_date_once(answer)
+    if not escalation:
+        # An urgent message keeps its plain sentences, with the action first.
+        answer = as_bullets(answer)
     safety_caution = getattr(pre_safety, "caution", None)
     if safety_caution and not unresolved_emergency_applies(payload.message, pre_safety):
         safety_caution = None
