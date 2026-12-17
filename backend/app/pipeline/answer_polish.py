@@ -279,6 +279,23 @@ def _drop_repeated_bullets(text: str) -> str:
     return "\n".join(kept)
 
 
+_REPORT_DATE_NOTE = re.compile(r"[ \t]*\((?:from )?your (?:blood |lab |latest )?report,? ([^()\n]{4,24})\)", re.I)
+
+
+def _report_date_once(text: str) -> str:
+    """"(your report, 10 Dec 2026)" after every number hides the answer. Keep the first note for each date."""
+    seen: set[str] = set()
+
+    def keep_first(match: re.Match) -> str:
+        date = match.group(1).strip().lower()
+        if date in seen or not any(ch.isdigit() for ch in date):
+            return "" if date in seen else match.group(0)
+        seen.add(date)
+        return match.group(0)
+
+    return _REPORT_DATE_NOTE.sub(keep_first, text)
+
+
 def polish_answer(text: str, context: HealthContext, *, intent: str | None = None, add_notes: bool = True) -> str:
     if not text:
         return text
@@ -296,4 +313,4 @@ def polish_answer(text: str, context: HealthContext, *, intent: str | None = Non
         out = _ensure_urgent_notes(out, context)
     both = bool(context.markers) and bool(context.bio_ai_risks) and not (intent or "").startswith("bio_ai")
     out = _qualifier_once(out, both_sources=both)
-    return repair_incomplete_output(_drop_repeated_bullets(out), context)
+    return _report_date_once(repair_incomplete_output(_drop_repeated_bullets(out), context))
