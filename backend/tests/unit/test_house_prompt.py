@@ -52,7 +52,7 @@ def test_shipped_defaults_are_house_and_plain():
 def test_house_core_has_no_dashes_and_one_json_contract():
     assert "—" not in HOUSE_CORE and "–" not in HOUSE_CORE
     assert HOUSE_CORE.count("valid JSON object") == 1
-    for field in ("answer", "claims", "recommendation_candidates", "follow_up_questions", "safety_flags", "escalation"):
+    for field in ("answer", "follow_up_questions", "safety_flags"):
         assert field in HOUSE_CORE
 
 

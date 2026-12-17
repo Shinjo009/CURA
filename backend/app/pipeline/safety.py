@@ -508,6 +508,11 @@ def apply_classifier_unavailable_policy(decision: PreSafetyDecision, message: st
     from app.pipeline.topic_risk import is_high_risk_topic
 
     text = message or ""
+    from app.pipeline.pregnancy_result import pregnancy_result_keys
+
+    if pregnancy_result_keys(text):
+        # Answered from the stored result in fixed words. No model writes it.
+        return decision
     if (
         is_high_risk_topic(text)
         and is_personal_utterance(text)

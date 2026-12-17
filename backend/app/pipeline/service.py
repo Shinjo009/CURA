@@ -113,7 +113,14 @@ from app.core.log_ids import subject_ref
 from app.pipeline.claim_check import supporting_passages
 from app.retrieval.hybrid import HybridMedicalKnowledgeProvider
 from app.retrieval.medical import BIO_AI_EXPLAINER, passage_label
-from app.pipeline.translation import sticky_target_language, target_language, translate_answer
+from app.pipeline.translation import (
+    READ_IN_ENGLISH,
+    language_to_read,
+    question_in_english,
+    sticky_target_language,
+    target_language,
+    translate_answer,
+)
 from app.pipeline.safety_messages import emergency_contacts, see_doctor_soon_message
 from app.pipeline.safety import (
     SAFETY_ESCALATION_INTENT,
@@ -308,12 +315,51 @@ class ChatService:
         self._progress = progress or ProgressEmitter()
         request_perf = perf.begin(request_id)
         try:
+            language = language_to_read(payload.message)
+            if language:
+                original, english = payload.message, question_in_english(payload.message)
+                if english is None:
+                    return self._unread_question(principal, payload, request_id, language)
+                # Rules, planning and the model work on the English reading. The chat keeps the member's own words.
+                self.repo.keep_member_wording(english, original)
+                payload = payload.model_copy(update={"message": english, "language": language, "language_mode": "manual"})
+                eval_turn["payload"] = payload
             response = self._step_execute(principal, payload, request_id, eval_turn)
+            if language and language_to_read(response.answer) != language:
+                # A fixed reply written in English (booking, price, refusal).
+                self._reply_in(response, language)
             response = self._step_shape(response, request_id, eval_turn)
             response = self._step_finalize(response, payload, eval_turn)
             return self._step_persist(response, eval_turn, request_perf)
         finally:
             perf.end()
+
+    def _unread_question(self, principal, payload, request_id, language) -> ChatResponse:
+        from app.pipeline.conversation_state import save_exchange
+        from app.pipeline.safety_messages import unread_question_message
+
+        conv = (
+            self.repo.get_for_subject(payload.conversation_id, principal.subject_id)
+            if payload.conversation_id
+            else self.repo.create(principal.subject_id, title=conversation_title(payload.message))
+        )
+        answer = unread_question_message(language)
+        save_exchange(self.repo, conv, payload.message, answer, "clarification")
+        return ChatResponse(
+            conversation_id=conv.id, answer=answer, evidence=[], follow_ups=[],
+            meta=ChatMeta(
+                intent="clarification", status="degraded", llm_mode="none", request_id=request_id, llm_called=False,
+                response_language=language, emergency_contacts=emergency_contacts(),
+            ),
+        )
+
+    def _reply_in(self, response: ChatResponse, language: str) -> None:
+        translated, used, _flags = translate_answer(response.answer, language)
+        if used != language:
+            return
+        self.repo.replace_last_answer(response.conversation_id, response.answer, translated)
+        response.answer = translated
+        response.meta.response_language = language
 
     # The four stages of a chat turn. Both engines (native and LangChain) call exactly these.
     def _step_execute(self, principal, payload, request_id, eval_turn):
@@ -363,7 +409,16 @@ class ChatService:
             else:
                 conv = self.repo.create(principal.subject_id, title=conversation_title(payload.message))
         answer = pre_safety.answer or "I can't help with that request."
-        urgent = getattr(pre_safety, "category", None) in {"emergency", "self_harm"}
+        category = getattr(pre_safety, "category", None)
+        urgent = category in {"emergency", "self_harm"}
+        if payload.language_mode == "manual" and payload.language in READ_IN_ENGLISH:
+            # Urgent words come from the written message for that language, never from a translation call.
+            from app.pipeline.safety_messages import crisis_message, emergency_message, medication_message
+
+            written = {"emergency": emergency_message, "self_harm": crisis_message, "medication_misuse": medication_message}
+            if category in written:
+                answer = written[category](payload.language)
+                pre_safety.reply_language = payload.language
         block_intent = SAFETY_ESCALATION_INTENT if urgent else "safety_block"
         from app.pipeline.conversation_state import save_exchange
 
@@ -413,6 +468,43 @@ class ChatService:
         except Exception:  # noqa: BLE001 - suggestions are optional; the answer must not fail
             return None
         return list(snap.markers or []), list(snap.bio_risks or [])
+
+    def _pregnancy_result(self, principal, conv, message: str, keys: list[str], *, request_id: str, plan) -> ChatResponse:
+        """The stored result with fixed words. A model is never asked whether a result is safe in pregnancy."""
+        from types import SimpleNamespace
+
+        from app.contracts.common import KnowledgeScope
+        from app.contracts.query import QueryPlan
+        from app.core.copy import PERSONAL_DATA_UNAVAILABLE
+        from app.pipeline.conversation_state import save_exchange
+        from app.pipeline.lab_parameters import display_name_for
+        from app.pipeline.personal_selection import select_latest_markers
+        from app.pipeline.pregnancy_result import pregnancy_result
+
+        status = "ok"
+        try:
+            reports = self.registry.blood.query(
+                principal,
+                QueryPlan(
+                    intent=IntentType.trend, needs_blood=True, history=True, time_operation="trend",
+                    knowledge_scope=KnowledgeScope.personal,
+                ),
+            ) or []
+            markers, missing = select_latest_markers(reports, keys)
+            answer = pregnancy_result(markers, [display_name_for(key) or key.replace("_", " ") for key in missing])
+            critical = self.safety.critical_notice(SimpleNamespace(markers=markers), None)
+            if critical:
+                answer = f"{critical}\n\n{answer}"
+        except ProviderUnavailableError:
+            answer, status = PERSONAL_DATA_UNAVAILABLE, "degraded"
+        save_exchange(self.repo, conv, message, answer, plan.intent.value)
+        return ChatResponse(
+            conversation_id=conv.id, answer=answer, evidence=[], follow_ups=[],
+            meta=ChatMeta(
+                intent=plan.intent.value, status=status, llm_mode="structured_pregnancy_result", request_id=request_id,
+                llm_called=False, supershyft_called=True, response_language="en", escalation="clinician",
+            ),
+        )
 
     def _whole_report_change(self, principal, conv, message: str, *, request_id: str, plan) -> ChatResponse | None:
         """Stored values compared directly. None lets the ordinary path answer when the record cannot be read."""
@@ -646,6 +738,15 @@ class ChatService:
             )
 
         from app.pipeline.report_change import asks_whole_report_change
+
+        from app.pipeline.pregnancy_result import pregnancy_result_keys
+
+        asked_in_pregnancy = pregnancy_result_keys(payload.message)
+        if asked_in_pregnancy and not payload.document_ids:
+            blocked = _join_safety()
+            if blocked is not None:
+                return blocked
+            return self._pregnancy_result(principal, conv, payload.message, asked_in_pregnancy, request_id=request_id, plan=plan)
 
         if asks_whole_report_change(payload.message) and not payload.document_ids:
             blocked = _join_safety()

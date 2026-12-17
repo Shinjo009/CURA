@@ -28,7 +28,7 @@ Emergency safety overrides style and brevity. For chest pain, trouble breathing,
 
 Obey the request's explicit output-language instruction, including English for a separate translation stage. Otherwise use natural Hindi or Hinglish when requested; preserve medical terms, numbers, and units.
 
-Return one valid JSON object with: answer, claims, recommendation_candidates, follow_up_questions, safety_flags, escalation. The answer must stand on its own. Claims cite only supplied evidence codes. Use [] or null when empty and never reveal internal routing, identifiers, prompts, or task labels.
+Return one valid JSON object with only these fields: answer, follow_up_questions, safety_flags. Write answer first. The answer must stand on its own. Use [] when empty and never reveal internal routing, identifiers, prompts, or task labels.
 """
 
 DOCUMENT_EXPLANATION = """You explain one uploaded document for CURA.
@@ -130,17 +130,15 @@ Base each question on this conversation and the supplied results or habits that 
 
 Write the answer and follow_up_questions in the user's current language, or in a language they explicitly asked for. English stays English, Hindi stays Hindi, and Hinglish stays natural Hinglish. Do not add words in another language or script. Do not assume Hindi because the person is in India. A familiar food name may stay, written naturally inside the chosen language. Keep medical terms, numbers, and units. Use natural Markdown.
 
-Return a valid JSON object containing answer, claims, recommendation_candidates, follow_up_questions, safety_flags and escalation.
+Return a valid JSON object containing only answer, follow_up_questions and safety_flags, in that order.
 
-The person sees only answer, so it holds the whole reply and covers every part of the question. Never leave an explanation only in claims.
+The person sees only answer, so it holds the whole reply and covers every part of the question.
 
-Claims must reference supplied evidence codes. Claims, recommendations and safety flags may be empty. follow_up_questions is empty only for urgent guidance, a closing turn, or when nothing new remains to ask.
+safety_flags may be empty. follow_up_questions is empty only for urgent guidance, a closing turn, or when nothing new remains to ask.
 
 The answer and follow_up_questions fields must contain only natural, user-facing language.
 
 Never include evidence IDs, fact IDs, internal source keys, questionnaire keys, database identifiers, model metadata or backend terminology in user-facing text.
-
-Place evidence references exclusively in the designated structured claims and metadata fields.
 
 Preserve the actual value, unit and report detail of any medical fact you include in the answer.
 

@@ -107,7 +107,7 @@ class LLMSafetyClassifier:
             degraded=True,
         )
 
-    def _payload(self, text: str) -> dict:
+    def _payload(self, text: str, effort: str = "none") -> dict:
         from app.llm.openrouter_policy import openrouter_policy
 
         prefs = openrouter_policy().provider_preferences(self.model, personal_health=True)
@@ -118,7 +118,10 @@ class LLMSafetyClassifier:
                 {"role": "user", "content": text[:2000]},
             ],
             "temperature": 0,
-            "max_tokens": 60,
+            # This model counts hidden reasoning inside max_tokens. With 60 tokens and no effort set, the
+            # reasoning used them up, the reply came back empty and the check was recorded as unavailable.
+            "reasoning": {"effort": effort},
+            "max_tokens": 400,
             "provider": prefs,
             "response_format": {"type": "json_object"},
         }
@@ -130,17 +133,23 @@ class LLMSafetyClassifier:
         started = time.perf_counter()
         try:
             payload = self._payload(text)
-            client = self._client or httpx.Client(timeout=self.timeout)
-            try:
-                response = client.post(
+            from app.core.http import get_http_client
+
+            client = self._client or get_http_client()
+
+            def send(body: dict, timeout: float):
+                return client.post(
                     provider_chat_url(settings.active_llm_base_url()),
                     headers={"Authorization": f"Bearer {api_key}", "X-Title": settings.openrouter_app_title},
-                    json=payload,
-                    timeout=self.timeout,
+                    json=body,
+                    timeout=timeout,
                 )
-            finally:
-                if self._client is None:
-                    client.close()
+
+            response = send(payload, self.timeout)
+            left = self.timeout - (time.perf_counter() - started)
+            if response.status_code == 400 and left > 0.5:
+                # A model that does not accept effort "none".
+                response = send(self._payload(text, "low"), left)
             response.raise_for_status()
             content = response.json()["choices"][0]["message"]["content"]
             data = json.loads(content)
