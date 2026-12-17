@@ -207,7 +207,8 @@ def _without_unverified_clauses(line: str, issues: list[tuple[str, str]]) -> str
             bad.add(_norm(float(number)))
         except (TypeError, ValueError):
             bad.add(number)
-    parts = re.split(r"\s*(?:,|;|\band\b|\bbut\b)\s*", line)
+    # A comma inside brackets, as in "(your report, 10 Dec 2026)", does not start a new clause.
+    parts = re.split(r"\s*(?:,|;|\band\b|\bbut\b)\s*(?![^()]*\))", line)
     kept = []
     for part in parts:
         norms = []

@@ -196,6 +196,26 @@ def _measurement(marker) -> dict:
     }
 
 
+def _without_repeated_tests(rows: list[dict]) -> list[dict]:
+    """Labs print some tests twice ("ESR" and "ESR Automated"). Keep one when the value, unit and date all
+    match and one name contains the other, so the answer does not list or discuss the repeat."""
+    def words(row: dict) -> set[str]:
+        return set(re.findall(r"[a-z0-9]+", str(row.get("name") or "").lower()))
+
+    kept: list[dict] = []
+    for row in rows:
+        names = words(row)
+        repeat = row.get("value") is not None and any(
+            (row.get("value"), row.get("unit"), row.get("report_date"))
+            == (other.get("value"), other.get("unit"), other.get("report_date"))
+            and names and words(other) and (names <= words(other) or words(other) <= names)
+            for other in kept
+        )
+        if not repeat:
+            kept.append(row)
+    return kept
+
+
 def _risk_row(risk) -> dict:
     measured = getattr(risk, "measured_at", None)
     row = {
@@ -435,6 +455,7 @@ def assemble_evidence(plan: QueryPlan, context: HealthContext) -> EvidencePackag
     measurements, questionnaire, restored, unavailable = _complete_required_facts(
         measurements, questionnaire, plan, context, message
     )
+    measurements = _without_repeated_tests(measurements)
     counts = _report_counts(context)
     missing: list[dict] = []
     limitation = None
