@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from app.contracts.starters import StarterQuestionSet
@@ -18,6 +20,9 @@ class HomeWelcome(BaseModel):
     """Heading and the one line under the name on the CURA home screen."""
 
     id: str
+    # Which home the app should open. "unknown" means the report check did not finish or
+    # failed: show a neutral welcome, never the new user screen.
+    screen: Literal["new_user", "has_results", "unknown"] = "unknown"
     heading: str
     primary: str
     supporting: str

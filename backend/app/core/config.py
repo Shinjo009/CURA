@@ -194,6 +194,9 @@ class Settings(BaseSettings):
     health_data_cache_lock_seconds: int = 20
     health_data_cache_wait_seconds: float = 5.0
     health_data_cache_version: str = "1"
+    # How long GET /api/me may wait to learn whether the member has reports. A slower read
+    # is reported as unknown, never as "no reports".
+    me_report_check_seconds: float = 0.7
     # One MemberSnapshot per authenticated member. Off keeps the existing overview path,
     # including model wording. On builds a deterministic snapshot and serves exploration
     # from that cache. In-process request_controls is the development fallback only.
