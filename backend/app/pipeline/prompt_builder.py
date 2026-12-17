@@ -837,7 +837,18 @@ def _question_is_about_bio_ai(message: str, context: HealthContext | None) -> bo
 
 
 def _nutrition_opening(message: str) -> str:
-    return ""
+    """The Nutrition card is read on a phone, so a broad food answer stays short enough to scan.
+    A length guide only: the headings and the foods are still chosen from this person's results."""
+    from app.pipeline.prompt_modules import is_nutrition_overview
+
+    if not is_nutrition_overview(message):
+        return ""
+    return (
+        "FOOD ANSWER LENGTH: about 120 to 150 words in all. Open with one sentence. Put foods to eat more of and foods "
+        "to limit under short headings, each as a few bullets of one short line, most useful first. Say each food once. "
+        "Use only foods that fit this person's recorded diet and allergies. "
+        "This is a guide: never shorten or drop a warning, an allergy, or advice to see a clinician.\n"
+    )
 
 
 def _asked_task(message: str, context: HealthContext | None = None) -> str:
