@@ -17,6 +17,8 @@ settings.allow_mock_auth_with_real_health = True
 settings.mock_user_id = ""
 settings.allow_mock_header_override = False
 settings.enable_llm = False
+# Stubbed models reply with one short line. The second attempt has its own tests.
+settings.llm_complete_thin_answers = False
 # Responses stay in the rich presentation mode the existing suites render.
 # The system prompt is always the house prompt.
 settings.cura_response_mode = "rich"

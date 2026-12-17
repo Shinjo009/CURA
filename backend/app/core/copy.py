@@ -41,6 +41,10 @@ def casual_reply(_language=None) -> str:
     return t("casual_help", _language)
 
 
+def thanks_reply(_language=None) -> str:
+    return t("thanks_reply", _language)
+
+
 DOCUMENT_UNREAD = "I've received the document, but it is still being processed."
 DOCUMENT_FAILED = "I couldn't read this document."
 DOCUMENT_OCR = (

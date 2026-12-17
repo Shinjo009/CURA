@@ -134,6 +134,12 @@ _PERSONAL_TREATMENT = re.compile(
     r"\b(?:kaunsi|konsi)\s+(?:dawai|dawa|goli)\b|\bkitni\s+(?:dawai|dawa|goli|dose)\b",
     re.I,
 )
+# "Which test should I take for hair fall?" asks about a lab test, not a medicine.
+_WHICH_TEST = re.compile(
+    r"\b(?:which|what|kaunsa|konsa|kaun sa)\s+(?:blood |lab |health |full body )?(?:tests?|checkups?|check-ups?|packages?|panels?)\b|"
+    r"\b(?:should|can|could) i (?:take|have|get|do) (?:a |an |any |the )?(?:\w+ ){0,3}(?:tests?|checkups?|check-ups?|packages?)\b",
+    re.I,
+)
 _MEDICATION_TOPIC = re.compile(
     r"\b(?:medicine|medication|medications|tablet|tablets|pill|pills|capsule|capsules|"
     r"dose|dosage|drug|drugs|antibiotic|painkiller|injection|hormone|otc|"
@@ -389,6 +395,8 @@ def medication_question(text: str, previous: str | None = None) -> bool:
     """
     message = normalize_text(text or "")
     if lab_preparation_question(message):
+        return False
+    if _WHICH_TEST.search(message) and not _MEDICATION_TOPIC.search(message) and not re.search(rf"\b(?:{_DRUG_ALT})\b", message, re.I):
         return False
     if re.search(r"\binsulin resistance\b", message, re.I) and not _PERSONAL_TREATMENT.search(message):
         return False

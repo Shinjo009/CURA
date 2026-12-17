@@ -14,6 +14,7 @@ from app.pipeline.personalization_context import _DEEP_RE, _QUICK_RE
 WORRIED = "worried"
 FRUSTRATED = "frustrated"
 CURIOUS = "curious"
+DIRECT = "direct"
 QUICK = "quick"
 DETAILED = "detailed"
 NEUTRAL = "neutral"
@@ -40,7 +41,7 @@ _REWRITE_RE = re.compile(
     re.I,
 )
 _CURIOUS_RE = re.compile(
-    r"^\s*(?:why (?:does|do|is it that)|how (?:does|do|is)|what (?:causes|makes|happens)|"
+    r"^\s*(?:why (?:does|do|is it that)|how (?:does|do|is(?! (?:my|the|this)\b))|what (?:causes|makes|happens)|"
     r"what'?s the (?:reason|science)|kaise|kyun)\b",
     re.I,
 )
@@ -78,10 +79,12 @@ def detect_tone(message: str, *, mentions_topic: bool = False) -> ToneSignals:
         return ToneSignals(FRUSTRATED, rewrite)
     if _WORRIED_RE.search(text):
         return ToneSignals(WORRIED, rewrite)
-    if _QUICK_RE.search(text) or _DIRECT_RE.search(text):
+    if _QUICK_RE.search(text):
         return ToneSignals(QUICK, rewrite)
     if _DEEP_RE.search(text) or re.search(r"\b(everything|all about)\b", text, re.I):
         return ToneSignals(DETAILED, rewrite)
+    if _DIRECT_RE.search(text):
+        return ToneSignals(DIRECT, rewrite)
     if _CURIOUS_RE.search(text):
         return ToneSignals(CURIOUS, rewrite)
     return ToneSignals(NEUTRAL, rewrite)
@@ -110,6 +113,11 @@ _TONE_LINES = {
         "Do not turn it into a lecture."
     ),
     QUICK: "The person wants a quick answer. The first sentence is the answer, with the real value and its range. No extra paragraphs.",
+    # A short question is not a request for a short answer. Only "in short" or "briefly" is.
+    DIRECT: (
+        "Answer yes, no or partly in the first sentence, then give two to four bullets: what the result means in plain words "
+        "and what else on record changes the picture. A raised risk for the same body part must be named beside normal tests."
+    ),
     DETAILED: (
         "A fuller answer is welcome. Cover the related results, how they connect, what this person's own numbers say and what it "
         "means in practice, in short readable bullets."

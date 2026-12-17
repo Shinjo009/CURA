@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     llm_timeout_seconds: int = 30
     llm_max_retries: int = 1
     llm_max_output_tokens: int = 1200
+    # Ask the model once more when it stopped after one sentence and the question needed an
+    # explanation. Costs a second call on those turns only. False turns it off.
+    llm_complete_thin_answers: bool = True
     # Reasoning models (plan 6.6): effort and the output cap that includes hidden reasoning.
     # Reuse a model answer for an identical prompt (same data, question and context). 0 disables.
     answer_cache_ttl_seconds: int = 86400

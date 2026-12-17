@@ -92,6 +92,23 @@ class TurnPlan:
     prior_topic: str | None
 
 
+# Predicted risks that a normal blood test does not rule out.
+_ORGAN_RISKS = {"nafld", "cardiac_health", "type_2_diabetes"}
+
+
+def _load_named_risk(plan):
+    """A question about a body part that resolved to a Bio-AI risk must also load that risk.
+
+    "Is my liver okay?" asked for fatty liver but read only blood tests, so a very high predicted
+    risk was left out and normal enzymes sounded like a clean bill of health.
+    """
+    if plan.needs_bio_ai or not plan.needs_blood or not plan.needs_personal_data:
+        return plan
+    if not any(code in _ORGAN_RISKS for code in plan.requested_metrics or []):
+        return plan
+    return plan.model_copy(update={"needs_bio_ai": True})
+
+
 def build_turn_plan(
     message: str,
     *,
@@ -228,6 +245,7 @@ def build_turn_plan(
     )
     plan = _carry_conversation_markers(plan, conv_state, carrying, _previous_entities(conv) if conv is not None else [])
     plan, related_codes = _add_related_markers(plan, semantic)
+    plan = _load_named_risk(plan)
     tier_assessment = assess_answer_complexity(
         routing_message,
         semantic,

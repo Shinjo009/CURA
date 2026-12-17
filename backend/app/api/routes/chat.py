@@ -12,7 +12,7 @@ from app.auth.deps import get_current_user
 from app.auth.models import AuthenticatedPrincipal
 from app.contracts.chat import ChatRequest, ChatResponse, public_chat_response
 from app.core.config import settings
-from app.core.errors import CuraError
+from app.core.errors import CuraError, OverloadedError, RateLimitedError
 from app.core.metrics import observe_chat
 from app.core.request_controls import chat_capacity, request_controls
 from app.db.session import SessionLocal, get_db
@@ -51,6 +51,38 @@ class _StreamText:
         return _visible_token(ready)
 
 
+def _is_urgent(message: str) -> bool:
+    """Rule based, no model call. Someone in danger is answered even when a limit is reached."""
+    from app.pipeline.safety import match_safety_category
+
+    return match_safety_category(message)[0] in {"emergency", "self_harm"}
+
+
+def _check_limits(subject_id: str, message: str) -> None:
+    """Request rate and daily budget. Neither may stand between a member and emergency advice.
+
+    The urgent reply is fixed text from the local safety rules, so it spends no model tokens.
+    """
+    try:
+        request_controls.check_rate_limit(subject_id)
+        request_controls.check_token_budget(subject_id)
+    except RateLimitedError:
+        if not _is_urgent(message):
+            raise
+        logger.warning("limit_skipped_for_urgent_message")
+
+
+def _acquire_capacity(message: str) -> bool:
+    """Returns False when an urgent message is let through a full worker without taking a place."""
+    try:
+        chat_capacity.acquire()
+        return True
+    except OverloadedError:
+        if not _is_urgent(message):
+            raise
+        return False
+
+
 @router.post("/chat", response_model=ChatResponse)
 def chat(
     payload: ChatRequest,
@@ -60,17 +92,17 @@ def chat(
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> ChatResponse:
     request_id = request.headers.get("X-Request-Id") or request.state.request_id
-    request_controls.check_rate_limit(principal.subject_id)
-    request_controls.check_token_budget(principal.subject_id)
+    _check_limits(principal.subject_id, payload.message)
     cached = request_controls.begin_idempotency(principal.subject_id, idempotency_key, payload)
     if cached:
         cached.meta.cache_hit = True
         return _client_view(cached)
-    chat_capacity.acquire()
+    holds_place = _acquire_capacity(payload.message)
     try:
         response = ChatService(db, get_registry()).chat(principal, payload, request_id)
     finally:
-        chat_capacity.release()
+        if holds_place:
+            chat_capacity.release()
     _record_usage(principal.subject_id, response)
     request_controls.idempotency_store(
         principal.subject_id, idempotency_key, payload, response
@@ -101,10 +133,7 @@ async def chat_stream(
     progress reaches the client through an asyncio queue, so a stream no longer holds an
     extra raw thread plus a pool thread blocked on a queue (readiness plan 5.3)."""
     request_id = request.headers.get("X-Request-Id") or request.state.request_id
-    await asyncio.gather(
-        run_in_threadpool(request_controls.check_rate_limit, principal.subject_id),
-        run_in_threadpool(request_controls.check_token_budget, principal.subject_id),
-    )
+    await run_in_threadpool(_check_limits, principal.subject_id, payload.message)
     cached = await run_in_threadpool(_stream_idempotency, principal, payload, idempotency_key)
     headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
     if cached:
@@ -120,7 +149,7 @@ async def chat_stream(
 
         return StreamingResponse(cached_events(), media_type="text/event-stream", headers=headers)
 
-    chat_capacity.acquire()
+    holds_place = _acquire_capacity(payload.message)
     loop = asyncio.get_running_loop()
     events_q: asyncio.Queue = asyncio.Queue()
 
@@ -160,7 +189,8 @@ async def chat_stream(
             put("error", {"code": "INTERNAL_ERROR", "message": "Something went wrong. Please try again."})
         finally:
             session.close()
-            chat_capacity.release()
+            if holds_place:
+                chat_capacity.release()
 
     # Keep a reference so the task finishes (and releases capacity) even if the client leaves.
     task = asyncio.ensure_future(run_in_threadpool(worker))
@@ -202,8 +232,7 @@ def _stream_idempotency(principal: AuthenticatedPrincipal, payload: ChatRequest,
 
 def _stream_prelude(principal: AuthenticatedPrincipal, payload: ChatRequest, idempotency_key: str | None):
     """Blocking checks (Redis) kept off the event loop."""
-    request_controls.check_rate_limit(principal.subject_id)
-    request_controls.check_token_budget(principal.subject_id)
+    _check_limits(principal.subject_id, payload.message)
     return _stream_idempotency(principal, payload, idempotency_key)
 
 

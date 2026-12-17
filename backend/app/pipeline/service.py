@@ -817,7 +817,7 @@ class ChatService:
             from app.pipeline.execution_path import early_reply
             from app.pipeline.conversation_state import save_exchange
 
-            answer = early_reply(kind="casual", language=getattr(response_lang, "value", response_lang) or "en")
+            answer = early_reply(kind="casual", message=payload.message, language=getattr(response_lang, "value", response_lang) or "en")
             save_exchange(self.repo, conv, payload.message, answer, plan.intent.value)
             return ChatResponse(
                 conversation_id=conv.id,

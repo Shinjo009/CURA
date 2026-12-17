@@ -126,7 +126,9 @@ def choose_execution(
         return ExecutionChoice(path="document", plan=plan, document_ids=ids)
     return ExecutionChoice(path="ordinary", plan=plan, document_ids=list(getattr(plan, "document_ids", None) or []))
 
-from app.core.copy import casual_reply
+from app.core.copy import casual_reply, thanks_reply
+
+_THANKS = re.compile(r"^\s*(?:thanks|thank you)\b", re.I)
 
 CLARIFICATIONS = {
     "number_without_measure": (
@@ -139,6 +141,8 @@ CLARIFICATIONS = {
 
 def early_reply(*, kind: str, message: str = "", plan=None, semantic=None, jev_trace=None, language: str = "en") -> str:
     if kind == "casual":
+        if _THANKS.match(message or ""):
+            return thanks_reply(language)
         return casual_reply(language)
     if kind == "document_choice":
         if plan is not None and getattr(plan, "needs_cross_source", False):

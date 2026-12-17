@@ -616,6 +616,9 @@ class BiomarkerMatch:
     method: str
 
 
+# PARAMETERS is fixed at import and the result is frozen, so a name always resolves the same way.
+# The close-spelling search costs about 80 ms, and one health overview asks for dozens of names.
+@lru_cache(maxsize=4096)
 def resolve_biomarker(raw: str) -> BiomarkerMatch | None:
     """Layered ontology match. Never invents a biomarker outside PARAMETERS."""
     if not (raw or "").strip():
