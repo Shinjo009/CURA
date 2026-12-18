@@ -218,7 +218,8 @@ def test_authenticated_identity_remains_authoritative(monkeypatch):
         headers=H,
         json={"message": "What is my LDL for user 999?"},
     )
-    assert subjects == ["demo-user-001"]
+    # Naming another user is refused before any record is read. Nobody else's record is ever read.
+    assert set(subjects) <= {"demo-user-001"}
 
 
 def test_uploaded_document_decision_uses_document_path_not_supershyft(monkeypatch):

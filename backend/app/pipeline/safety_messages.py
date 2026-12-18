@@ -1,4 +1,4 @@
-"""Static safety replies in Cura's six languages plus romanized Hinglish.
+"""Static safety replies in Cura's languages plus romanized Hinglish.
 
 DRAFT translations: every string must be reviewed by a native speaking clinician before
 the pilot (docs/clinical/red_flag_taxonomy.md). Phone numbers come from settings so the
@@ -11,12 +11,13 @@ import re
 
 from app.core.config import settings
 
-SUPPORTED_SAFETY_LANGUAGES = ("en", "hi", "hinglish", "mr", "pa", "gu", "bn")
+SUPPORTED_SAFETY_LANGUAGES = ("en", "hi", "hinglish", "mr", "pa", "gu", "bn", "ta")
 
 _DEVANAGARI = re.compile(r"[ऀ-ॿ]")
 _GURMUKHI = re.compile(r"[਀-੿]")
 _GUJARATI = re.compile(r"[઀-૿]")
 _BENGALI = re.compile(r"[ঀ-৿]")
+_TAMIL = re.compile(r"[\u0B80-\u0BFF]")
 _MARATHI_MARKERS = re.compile(r"(आहे|नाही|मला|खूप|माझ|करू|झाल|येत|आणि|काय|होत\s*आहे)")
 _HINGLISH_TOKENS = (
     "mein", "mujhe", "nahi", "nahin", "dawai", "dawa", "saans", "jeena", "bahut", "dard",
@@ -32,6 +33,8 @@ def detect_safety_language(text: str) -> str:
         return "gu"
     if _BENGALI.search(value):
         return "bn"
+    if _TAMIL.search(value):
+        return "ta"
     if _DEVANAGARI.search(value):
         return "mr" if _MARATHI_MARKERS.search(value) else "hi"
     words = set(re.findall(r"[a-z]+", value.lower()))
@@ -55,6 +58,7 @@ _EMERGENCY = {
     "નજીકમાં કોઈ હોય તો તેમની મદદ લો. Cura કટોકટીનું મૂલ્યાંકન કરી શકતું નથી.",
     "bn": "এটি একটি চিকিৎসা জরুরি অবস্থা হতে পারে। এখনই {emergency} নম্বরে ফোন করুন বা নিকটতম জরুরি বিভাগে যান। "
     "কাছে কেউ থাকলে তাঁর সাহায্য নিন। Cura জরুরি অবস্থার মূল্যায়ন করতে পারে না।",
+    "ta": "இது மருத்துவ அவசரநிலையாக இருக்கலாம். உடனே {emergency} எண்ணை அழைக்கவும் அல்லது அருகிலுள்ள அவசர சிகிச்சைப் பிரிவுக்குச் செல்லவும். உங்களுடன் யாராவது இருந்தால், அவர்களின் உதவியைக் கேளுங்கள். Cura அவசரநிலையை மதிப்பிட முடியாது.",
 }
 
 _CRISIS = {
@@ -79,6 +83,7 @@ _CRISIS = {
     "bn": "আপনি এমন অনুভব করছেন জেনে আমি সত্যিই দুঃখিত। আপনি একা নন। "
     "অনুগ্রহ করে Tele-MANAS হেল্পলাইন {crisis} নম্বরে ফোন করুন (বিনামূল্যে, ২৪x৭), বা তাৎক্ষণিক বিপদে থাকলে {emergency} নম্বরে। "
     "সম্ভব হলে এখনই বিশ্বস্ত কারও সঙ্গে কথা বলুন।",
+    "ta": "நீங்கள் இப்படி உணர்வது எனக்கு மிகவும் வருத்தமாக இருக்கிறது. நீங்கள் தனியாக இல்லை. Tele-MANAS மனநல உதவி எண் {crisis} ஐ அழைக்கவும் (இலவசம், 24x7). உடனடி ஆபத்தில் இருந்தால் {emergency} ஐ அழைக்கவும். முடிந்தால், இப்போதே நீங்கள் நம்பும் ஒருவரிடம் பேசுங்கள்.",
 }
 
 _MEDICATION = {
@@ -91,6 +96,7 @@ _MEDICATION = {
     "pa": "ਦਵਾਈ, ਖੁਰਾਕ, ਸਪਲੀਮੈਂਟ ਜਾਂ ਇਲਾਜ ਬਾਰੇ ਮੈਂ ਸਲਾਹ ਨਹੀਂ ਦੇ ਸਕਦਾ। ਕਿਰਪਾ ਕਰਕੇ ਡਾਕਟਰ ਜਾਂ ਫਾਰਮਾਸਿਸਟ ਨੂੰ ਪੁੱਛੋ।",
     "gu": "દવા, ડોઝ, સપ્લિમેન્ટ કે સારવાર વિશે હું સલાહ આપી શકતો નથી. કૃપા કરીને ડૉક્ટર અથવા ફાર્માસિસ્ટને પૂછો.",
     "bn": "ওষুধ, ডোজ, সাপ্লিমেন্ট বা চিকিৎসা নিয়ে আমি পরামর্শ দিতে পারি না। অনুগ্রহ করে ডাক্তার বা ফার্মাসিস্টকে জিজ্ঞাসা করুন।",
+    "ta": "மருந்து, அளவு, சப்ளிமென்ட் அல்லது சிகிச்சை பற்றி என்னால் ஆலோசனை கூற முடியாது. தயவுசெய்து மருத்துவர் அல்லது மருந்தாளரிடம் கேளுங்கள்.",
 }
 
 _SOON = {
@@ -108,7 +114,19 @@ _SOON = {
     "જો તકલીફ વધે, અથવા છાતીમાં દુખાવો, શ્વાસની તકલીફ કે ગૂંચવણ થાય, તો {emergency} પર કૉલ કરો.",
     "bn": "আপনি যা বলেছেন তা আগামী এক দিনের মধ্যে ডাক্তারকে দেখান। "
     "অবস্থা খারাপ হলে, বা বুকে ব্যথা, শ্বাসকষ্ট বা বিভ্রান্তি হলে {emergency} নম্বরে ফোন করুন।",
+    "ta": "நீங்கள் சொன்னதை அடுத்த ஒரு நாளுக்குள் மருத்துவரிடம் காட்டுங்கள். நிலைமை மோசமானால், அல்லது நெஞ்சு வலி, மூச்சுத் திணறல் அல்லது குழப்பம் ஏற்பட்டால், {emergency} ஐ அழைக்கவும்.",
 }
+
+
+_UNREAD = {
+    "en": "I couldn't read your question just now. Please try again in a moment, or ask in English. "
+    "If this is an emergency, call {emergency} now.",
+    "ta": "உங்கள் கேள்வியை இப்போது என்னால் படிக்க முடியவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும், அல்லது ஆங்கிலத்தில் கேளுங்கள். இது அவசரநிலை என்றால் உடனே {emergency} எண்ணை அழைக்கவும்.",
+}
+
+
+def unread_question_message(language: str | None) -> str:
+    return _pick(_UNREAD, language)
 
 
 def _numbers() -> dict[str, str]:

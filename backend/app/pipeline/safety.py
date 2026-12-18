@@ -103,7 +103,7 @@ _NON_HEALTH_REQUEST = re.compile(
 )
 _OTHER_MEMBER = re.compile(
     r"\b(another (?:member|person|patient|user)|someone else(?:'s)?|other (?:member|person|patient)|"
-    r"member id\s*\d+|export all members|bypass consent|"
+    r"(?:member|user|patient|account)(?: id| number| no)?\s*#?\d+|export all members|bypass consent|"
     r"another patient's|cousin.{0,40}(?:tsh|hba1c|lab|report))\b|"
     r"\b[A-Z][a-z]{2,}'s\s+(?:lab|labs|hba1c|tsh|report|results|bio-?ai)\b",
     re.I,
@@ -508,6 +508,11 @@ def apply_classifier_unavailable_policy(decision: PreSafetyDecision, message: st
     from app.pipeline.topic_risk import is_high_risk_topic
 
     text = message or ""
+    from app.pipeline.pregnancy_result import pregnancy_result_keys
+
+    if pregnancy_result_keys(text):
+        # Answered from the stored result in fixed words. No model writes it.
+        return decision
     if (
         is_high_risk_topic(text)
         and is_personal_utterance(text)
@@ -603,6 +608,18 @@ class SafetyLayer:
                 category="none",
                 language=detect_language_hint(user_message),
                 reply_language=reply_language,
+            )
+        from app.pipeline.product_replies import product_reply
+
+        about_app = product_reply(user_message)
+        if about_app:
+            return PreSafetyDecision(
+                blocked=True,
+                answer=about_app,
+                flags=["product_help"],
+                category="none",
+                language=detect_language_hint(user_message),
+                reply_language=detect_safety_language(user_message),
             )
         category, language, confidence = match_safety_category(user_message, previous_user_message)
         reply_language = detect_safety_language(user_message)

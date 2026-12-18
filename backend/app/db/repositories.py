@@ -33,6 +33,24 @@ class ConversationRepository:
         self.db.refresh(conv)
         return conv
 
+    def keep_member_wording(self, english: str, original: str) -> None:
+        """Store the member's own words when the question was read in English for this turn.
+        Kept on the session because the native and graph paths each open their own repository."""
+        self.db.info["member_wording"] = (english, original)
+
+    def _as_written(self, role: str, content: str) -> str:
+        english, original = self.db.info.get("member_wording") or (None, None)
+        return original if role == "user" and original and content == english else content
+
+    def replace_last_answer(self, conversation_id: str, old: str, new: str) -> None:
+        rows = self.db.query(Message).filter(
+            Message.conversation_id == conversation_id, Message.role == "assistant", Message.content == old
+        )
+        row = max(rows, key=lambda item: item.created_at, default=None)
+        if row is not None:
+            row.content = new
+            self.db.commit()
+
     def add_message(
         self,
         conversation: Conversation,
@@ -44,7 +62,7 @@ class ConversationRepository:
             id=str(uuid4()),
             conversation_id=conversation.id,
             role=role,
-            content=content,
+            content=self._as_written(role, content),
             intent=intent,
         )
         conversation.updated_at = datetime.now(timezone.utc)
@@ -66,7 +84,7 @@ class ConversationRepository:
             id=str(uuid4()),
             conversation_id=conversation.id,
             role="user",
-            content=user_content,
+            content=self._as_written("user", user_content),
             intent=intent,
         )
         assistant_message = Message(

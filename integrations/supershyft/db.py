@@ -159,8 +159,26 @@ def get_supershyft_engine() -> Engine:
     return _engine
 
 
+# A slow failure is not repeated: the person is waiting.
+_RETRY_IF_FAILED_WITHIN_SECONDS = 6.0
+
+
 def run_readonly(statement, params: dict | None = None, *, fetch: str = "all"):
+    """One read. A dropped connection or short timeout is tried once more before giving up."""
     _assert_readonly(statement)
+    started = time.perf_counter()
+    try:
+        return _read_once(statement, params, fetch=fetch)
+    except ProviderUnavailableError as exc:
+        if exc.__cause__ is None or getattr(exc, "reason", None) != DB_CONNECTION_FAILED:
+            raise
+        if isinstance(exc.__cause__, ImportError) or time.perf_counter() - started > _RETRY_IF_FAILED_WITHIN_SECONDS:
+            raise
+    logger.info("supershyft_db operation=readonly_query status=retrying")
+    return _read_once(statement, params, fetch=fetch)
+
+
+def _read_once(statement, params: dict | None = None, *, fetch: str = "all"):
     started = time.perf_counter()
     try:
         engine = get_supershyft_engine()

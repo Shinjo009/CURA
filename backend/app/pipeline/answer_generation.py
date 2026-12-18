@@ -18,12 +18,15 @@ from app.llm.registry import answer_timeout_for_tier, fallback_tiers, model_id_f
 logger = logging.getLogger("cura.pipeline")
 
 
-_THIN_WORDS = 32
+_THIN_WORDS = 45
 # Questions that need an explanation. "Are you a doctor?" or "ok" may stay one line.
 _NEEDS_EXPLAINING = re.compile(
-    r"\b(?:what|why|how|explain|difference|mean|means|tell me|which|am i|is my|are my|has|have|can|should|do i)\b",
+    r"\b(?:what|why|how|explain|difference|mean|means|tell me|which|am i|is my|are my|has|have|can|should|do i|kya|kaise|kaisa|kaisi|kyun|kyon|batao)\b"
+    r"|क्या|कैसा|कैसे|कैसी|क्यों|बताओ|बताइए",
     re.I,
 )
+# A lone test name ("cbc") asks what it is.
+_TEST_NAME = re.compile(r"^\W*(?:cbc|lft|kft|rft|esr|crp|tsh|hba1c|ldl|hdl|ecg|bmi|pcos|lipid profile|vitamin \w+)\W*$", re.I)
 _ABOUT_CURA = re.compile(r"\b(?:are you|who (?:are|made|built) you|what (?:can|do) you|your (?:name|model|rules|prompt|maker))\b|\bcura\b", re.I)
 _ASKED_SHORT = re.compile(r"\b(?:briefly|in short|one line|one sentence|short answer|keep it short|yes or no)\b", re.I)
 _COMPLETE_IT = (
@@ -42,6 +45,10 @@ def is_thin_answer(answer: str | None, question: str) -> bool:
     text = (answer or "").strip()
     if not text or "\n" in text or len(text.split()) > _THIN_WORDS:
         return False
+    from app.pipeline.test_name import only_a_test_name
+
+    if _TEST_NAME.match(question) or only_a_test_name(question):
+        return True
     if len(question.split()) < 3 or _ASKED_SHORT.search(question) or _ABOUT_CURA.search(question):
         return False
     return bool(_NEEDS_EXPLAINING.search(question))

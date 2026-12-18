@@ -29,7 +29,7 @@ def test_house_prompt_keeps_bio_ai_safety_and_numeric_grounding():
     system = messages[0]["content"]
     assert "Bio-AI" in system
     assert "Type 2 diabetes" not in system
-    assert "answer" in system and "claims" in system
+    assert "answer" in system and "follow_up_questions" in system
     from app.pipeline.numeric_grounding import unsupported_adjacent_numbers
 
     package = {"measurements": [{"name": "HDL", "value": 42, "unit": "mg/dL", "reference_low": 40, "reference_high": 60}]}
@@ -55,7 +55,7 @@ def test_modular_core_preserves_safety_and_structured_contract():
         "Do not prescribe",
         "Never invent personal data",
         "Emergency safety overrides",
-        "answer, claims, recommendation_candidates, follow_up_questions, safety_flags, escalation",
+        "answer, follow_up_questions, safety_flags",
         "Bio-AI result is a prediction",
         "separate translation stage",
     )

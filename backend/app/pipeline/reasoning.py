@@ -626,8 +626,12 @@ class ReasoningService:
                     latency_ms=int((time.perf_counter() - started) * 1000),
                 )
         facts_ready = bool(context.markers or context.bio_ai_risks)
+        # "My BP is 200/120" reads no record, so no stored answer exists. Saying the model is unavailable was wrong.
+        nothing_to_look_up = not _stored_answer_ok(plan, message) and not (
+            plan.needs_blood or plan.needs_bio_ai or plan.needs_questionnaire or plan.needs_user_uploaded
+        )
         if settings.enable_llm and uses_answer_llm(plan.answer_model_tier) and (
-            plan_needs_reasoning(plan) or not lookup or relationship or explain or facts_ready
+            plan_needs_reasoning(plan) or not lookup or relationship or explain or facts_ready or nothing_to_look_up
         ):
             from app.pipeline.evidence_inventory import assemble_evidence
 

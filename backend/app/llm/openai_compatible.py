@@ -38,8 +38,6 @@ _ANSWER_SCHEMA = {
                 "answer": {"type": "string"},
                 "summary": {"type": "string"},
                 "blocks": {"type": "array", "items": {"type": "object"}},
-                "claims": {"type": "array", "items": {"type": "object"}},
-                "recommendation_candidates": {"type": "array"},
                 "follow_up_questions": {
                     "type": "array",
                     "description": "Two to four next messages the member would send, unless the turn is urgent, closing, or nothing new remains. Not questions for the member to answer. Do not use an empty array on an ordinary turn.",

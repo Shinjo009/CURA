@@ -290,5 +290,5 @@ def test_lab_card_keeps_its_date():
 
 
 def test_personal_and_general_prompts_keep_the_same_json_contract():
-    for field in ("answer", "claims", "recommendation_candidates", "follow_up_questions", "safety_flags", "escalation"):
+    for field in ("answer", "follow_up_questions", "safety_flags"):
         assert field in HOUSE_CORE

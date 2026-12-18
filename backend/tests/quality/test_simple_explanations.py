@@ -34,7 +34,7 @@ def _build(message):
 def test_every_question_builds_a_valid_prompt_with_the_json_contract(message):
     ctx, system, user = _build(message)
     assert f"User question: {message}" in user
-    for field in ("answer", "claims", "recommendation_candidates", "follow_up_questions", "safety_flags", "escalation"):
+    for field in ("answer", "follow_up_questions", "safety_flags"):
         assert field in system
     assert system.startswith("# CURA, your personal health companion")
 

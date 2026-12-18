@@ -224,9 +224,12 @@ def _load_and_store(store, key: str, ttl: int, adapter: TypeAdapter, loader: Cal
 
 
 def _explicit_marker_keys(plan: QueryPlan) -> list[str]:
+    from app.pipeline.lab_parameters import is_lab_key
     from app.pipeline.ontology import retrieval_metric_keys
 
-    return list(retrieval_metric_keys(plan))
+    # "What is my TSH?" loads the whole panel and keeps the named test only as a display entity.
+    # Without it, a test that is on an older report was reported as not on record.
+    return list(retrieval_metric_keys(plan)) or [key for key in plan.display_entities or [] if is_lab_key(key)]
 
 
 def _needs_history_backfill(plan: QueryPlan) -> bool:
