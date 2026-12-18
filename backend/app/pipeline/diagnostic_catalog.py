@@ -52,7 +52,6 @@ def load_diagnostic_catalog() -> list[DiagnosticCatalogItem]:
     if health in {"supershyft", "postgres", "readonly"} and (settings.supershyft_database_url or "").strip():
         from integrations.supershyft.diagnostics import fetch_supershyft_catalog
 
-        live = fetch_supershyft_catalog()
-        if live:
-            return live
+        # Never the sample list for real members: a failed read means no packages, and CURA says so.
+        return fetch_supershyft_catalog()
     return list(_load_mock_catalog())

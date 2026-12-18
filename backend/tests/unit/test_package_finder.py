@@ -95,3 +95,14 @@ def test_a_test_name_answer_gets_package_cards_and_an_emergency_does_not(monkeyp
     urgent = client.post("/api/chat", headers={"X-Cura-User-Id": "pk-3"}, json={"message": "I have chest pain, which package should I book?"}).json()
     assert urgent["meta"]["packages"] == [] and "112" in urgent["answer"]
     assert not about_a_test("Is my thyroid test normal?")
+
+
+def test_real_members_never_see_the_sample_packages(monkeypatch):
+    from app.pipeline import diagnostic_catalog
+    from integrations.supershyft import diagnostics
+
+    monkeypatch.setattr(settings, "health_provider", "supershyft")
+    monkeypatch.setattr(settings, "supershyft_database_url", "postgresql://readonly@db/supershyft")
+    monkeypatch.setattr(diagnostics, "fetch_supershyft_catalog", lambda: [])
+    assert diagnostic_catalog.load_diagnostic_catalog() == []
+    assert "can't see the package list" in package_answer(find_packages([], []), "")
