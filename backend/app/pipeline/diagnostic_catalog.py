@@ -30,6 +30,9 @@ def _from_record(row: dict, *, kind: CatalogItemKind) -> DiagnosticCatalogItem:
         gender_suitability=row.get("gender_suitability"),
         collection_type=row.get("collection_type"),
         extra_test_count=len(included),
+        original_price=float(row["original_price"]) if row.get("original_price") is not None else None,
+        is_most_popular=bool(row.get("is_most_popular")),
+        package_for=row.get("package_for"),
     )
 
 
@@ -49,7 +52,6 @@ def load_diagnostic_catalog() -> list[DiagnosticCatalogItem]:
     if health in {"supershyft", "postgres", "readonly"} and (settings.supershyft_database_url or "").strip():
         from integrations.supershyft.diagnostics import fetch_supershyft_catalog
 
-        live = fetch_supershyft_catalog()
-        if live:
-            return live
+        # Never the sample list for real members: a failed read means no packages, and CURA says so.
+        return fetch_supershyft_catalog()
     return list(_load_mock_catalog())

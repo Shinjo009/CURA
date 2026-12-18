@@ -17,6 +17,13 @@ class MeCapabilities(BaseModel):
     voice_input: bool = False
 
 
+class LastConversation(BaseModel):
+    """The chat to reopen from "Let's pick up where we left off"."""
+
+    id: str
+    title: str
+
+
 class HomeWelcome(BaseModel):
     """Heading and the one line under the name on the CURA home screen."""
 
@@ -29,6 +36,8 @@ class HomeWelcome(BaseModel):
     supporting: str
     # Present only when screen is "new_user".
     new_user: NewUserContent | None = None
+    # Present only when the line under the name offers to pick up the last chat.
+    last_conversation: LastConversation | None = None
 
 
 class MeResponse(BaseModel):

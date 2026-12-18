@@ -25,7 +25,7 @@ def _ask(message, user="round-two"):
     [
         ("I want to book a test", "**Packages**"),
         ("How do I book a blood test?", "**Packages**"),
-        ("How much does a full body checkup cost?", "won't guess"),
+        ("How much does a full body checkup cost?", "₹"),
         ("How do I talk to a doctor here?", "**Super Care**"),
         ("Where can I download my report?", "**Reports**"),
         ("When will my report come?", "**All Appointments**"),
@@ -39,9 +39,13 @@ def _ask(message, user="round-two"):
     ],
 )
 def test_app_questions_have_fixed_answers(message, expected):
-    answer = _ask(message)["answer"]
+    body = _ask(message)
+    answer = body["answer"]
     assert expected in answer
-    assert "OpenAI" not in answer and "₹" not in answer and "Medicine questions" not in answer
+    assert "OpenAI" not in answer and "Medicine questions" not in answer
+    # A price may appear only when it comes from the package list.
+    listed = {f"₹{card['price']:,.0f}" for card in body["meta"]["packages"] if card["price"] is not None}
+    assert all(price in listed for price in __import__("re").findall(r"₹[\d,]+", answer))
 
 
 @pytest.mark.parametrize(

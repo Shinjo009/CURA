@@ -36,6 +36,18 @@ class FollowUp(FollowUpSuggestion):
     prompt: str | None = None
 
 
+class PackageCard(BaseModel):
+    """A SuperShyft package from the package list, shown as a card under the answer."""
+
+    id: str
+    name: str
+    price: float | None = None
+    original_price: float | None = None
+    matched_tests: list[str] = Field(default_factory=list)
+    test_count: int = 0
+    most_popular: bool = False
+
+
 class ChatMeta(BaseModel):
     # "rich" (cards, tables, chips) or "plain" (conversational answer only).
     response_mode: str | None = None
@@ -57,6 +69,7 @@ class ChatMeta(BaseModel):
     supershyft_record_count: int | None = None
     safety_flags: list[str] = Field(default_factory=list)
     safety_mode: str | None = None
+    packages: list[PackageCard] = Field(default_factory=list)
 
     @field_validator("safety_flags", mode="before")
     @classmethod
@@ -144,6 +157,7 @@ class ChatMeta(BaseModel):
 # Fields a production client may see. Model, provider, cost, tokens and routing stay in logs.
 PUBLIC_META_FIELDS = frozenset(
     {
+        "packages",
         "intent",
         "status",
         "request_id",

@@ -87,6 +87,20 @@ def _when(item) -> datetime | None:
     return value
 
 
+def _last_conversation(conversations: list | None):
+    """Without a chat to open, "pick up where we left off" promises something the screen can't do."""
+    from app.contracts.me import LastConversation
+
+    dated = [item for item in conversations or [] if _when(item) and getattr(item, "id", None)]
+    if not dated:
+        return None
+    last = max(dated, key=_when)
+    title = " ".join(str(getattr(last, "title", "") or "").split())
+    if not title or title.lower() in {"new conversation", "new chat", "untitled"}:
+        return None
+    return LastConversation(id=str(last.id), title=title[:80])
+
+
 def home_screen(has_reports: bool | None) -> str:
     if has_reports is None:
         return "unknown"
@@ -110,6 +124,10 @@ def build_home_welcome(
         now=now,
     )
     update: dict = {"screen": home_screen(has_reports)}
+    if home.id == "continue_conversation":
+        update["last_conversation"] = _last_conversation(conversations)
+        if update["last_conversation"] is None:
+            update["primary"] = "What would you like to talk about today?"
     if update["screen"] == "new_user":
         from app.pipeline.new_user_content import NEW_USER_CONTENT
 

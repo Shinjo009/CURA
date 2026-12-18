@@ -78,6 +78,9 @@ class DiagnosticCatalogItem(BaseModel):
     gender_suitability: str | None = None
     collection_type: str | None = None
     extra_test_count: int = 0
+    original_price: float | None = None
+    is_most_popular: bool = False
+    package_for: str | None = None
 
 
 class PackageCoverage(BaseModel):
