@@ -71,7 +71,7 @@ class PromptBuilder:
                 f"{_scope_line(context, user_message)}"
                 f"{_presentation_line(context, user_message)}"
                 f"{_adaptive_response_brief(context)}"
-                f"{_asked_task(user_message, context)}{_reading_note(context, user_message)}{_report_opening(user_message)}{_own_number_note(user_message)}{_nutrition_opening(user_message)}{_metabolic_age_opening(user_message)}{_lifestyle_opening(user_message, context)}{_bio_ai_opening(user_message, context)}User question: {user_message}\n"
+                f"{_asked_task(user_message, context)}{_reading_note(context, user_message)}{_report_opening(user_message)}{_own_number_note(user_message)}{_test_name_note(user_message)}{_nutrition_opening(user_message)}{_metabolic_age_opening(user_message)}{_lifestyle_opening(user_message, context)}{_bio_ai_opening(user_message, context)}User question: {user_message}\n"
             )
         elif personal and uses_answer_evidence(context):
             # Answer director: the model sees the few facts that answer this question, the
@@ -869,6 +869,12 @@ _EXPLAIN_REPORT = re.compile(
     r"|\b(?:worry|worried|concern\w*|matters?)\b.{0,20}\bmost\b",
     re.I,
 )
+
+
+def _test_name_note(message: str) -> str:
+    from app.pipeline.test_name import TEST_NAME_NOTE, only_a_test_name
+
+    return TEST_NAME_NOTE if only_a_test_name(message) else ""
 
 
 def _report_opening(message: str) -> str:

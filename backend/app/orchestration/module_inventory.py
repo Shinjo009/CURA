@@ -55,7 +55,7 @@ BUCKETS: dict[str, tuple[str, ...]] = {
     "domain": (
         "baselines.py", "cross_source.py", "derived.py", "diagnostic_catalog.py", "goal_progress.py",
         "health_gaps.py", "health_overview.py", "health_patterns.py", "health_scenario.py",
-        "insight_candidates.py", "journey.py", "home_welcome.py", "me_service.py", "new_user_content.py", "product_replies.py", "pregnancy_result.py", "report_change.py",
+        "insight_candidates.py", "journey.py", "home_welcome.py", "me_service.py", "new_user_content.py", "product_replies.py", "pregnancy_result.py", "report_change.py", "test_name.py",
         "micro_insights.py", "narrative.py", "priority.py", "proactive_insights.py", "report_explainer.py",
         "starters.py", "suggestion_engine.py", "unified_service.py", "unified_wording.py",
     ),

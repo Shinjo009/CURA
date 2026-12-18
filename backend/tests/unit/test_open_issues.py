@@ -184,3 +184,46 @@ def test_the_model_is_not_asked_for_text_nobody_sees():
     contract = prompt_modules.HOUSE_CORE
     assert "answer, follow_up_questions and safety_flags" in contract
     assert "claims" not in contract.lower() and "recommendation_candidates" not in contract
+
+
+@pytest.mark.parametrize("message", [
+    "CBC", "cbc test", "Lipid profile", "Thyroid profile", "TSH", "HbA1c", "Vitamin D test", "LFT", "KFT", "Urine routine",
+    "Fasting blood sugar", "Iron studies", "Vitamin B12", "Complete blood count", "Hemogram", "ECG", "thyroid",
+])
+def test_a_test_name_alone_is_explained_as_a_test(message):
+    from app.pipeline.test_name import only_a_test_name
+
+    assert only_a_test_name(message)
+
+
+@pytest.mark.parametrize("message", [
+    "What is CBC?", "my tsh", "Is my HbA1c high?", "I want to book a test", "CBC price", "kidney stone", "liver pain", "Sleep better",
+])
+def test_other_short_messages_are_not_a_test_name(message):
+    from app.pipeline.test_name import only_a_test_name
+
+    assert not only_a_test_name(message)
+
+
+def test_a_new_member_typing_a_test_gets_the_test_note_and_a_way_to_book(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.llm.models import LLMStructuredOutput
+    from app.pipeline import answer_generation as ag
+
+    seen = []
+
+    def once(messages, plan, budget=None, stream_callback=None):
+        seen.append(messages[-1]["content"])
+        return LLMStructuredOutput(answer="A CBC counts the cells in your blood."), SimpleNamespace(
+            model="m", provider="p", last_usage=None), plan.answer_model_tier, False
+
+    monkeypatch.setattr(settings, "enable_llm", True)
+    monkeypatch.setattr(ag, "_complete_once", once)
+    monkeypatch.setattr(settings, "llm_complete_thin_answers", True)
+    headers = {"X-Cura-User-Id": "new-member-typing-a-test"}
+    client.post("/api/chat", headers=headers, json={"message": "TSH"})
+    assert "TEST NAME ONLY" in seen[0]
+    assert len(seen) == 2  # a one-line reply is asked once more
+    booked = client.post("/api/chat", headers=headers, json={"message": "Where can I book this test?"}).json()["answer"]
+    assert "Packages" in booked

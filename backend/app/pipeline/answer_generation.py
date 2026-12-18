@@ -45,7 +45,9 @@ def is_thin_answer(answer: str | None, question: str) -> bool:
     text = (answer or "").strip()
     if not text or "\n" in text or len(text.split()) > _THIN_WORDS:
         return False
-    if _TEST_NAME.match(question):
+    from app.pipeline.test_name import only_a_test_name
+
+    if _TEST_NAME.match(question) or only_a_test_name(question):
         return True
     if len(question.split()) < 3 or _ASKED_SHORT.search(question) or _ABOUT_CURA.search(question):
         return False
