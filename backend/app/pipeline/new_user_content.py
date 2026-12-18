@@ -48,7 +48,7 @@ NEW_USER_CONTENT = NewUserContent(
         safety_note="Feeling very unwell right now? Please see a doctor first.",
     ),
     goals=Goals(
-        title="I want to feel better",
+        title="What would you like to work on?",
         input_hint="Or tell me in your words",
         nudge_text="For now my answers are general. Your test results can make them personal.",
         nudge_label="Find a test",
