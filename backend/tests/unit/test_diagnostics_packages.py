@@ -301,18 +301,16 @@ def test_chat_fever_has_no_package_recommendation():
 
 
 def test_chat_explicit_package_lookup_is_deterministic():
+    # Answered from the package list: only packages a member can buy, never a model's words.
     body = client.post(
         "/api/chat",
         headers=DEMO,
         json={"message": "Which SuperShyft package includes ferritin?"},
     ).json()
-    option = body.get("testing_option") or (body.get("presentation") or {}).get("testing_option")
-    assert option is not None
-    assert option["display_name"] == "Iron Studies with Ferritin"
-    assert "ferritin" in body["answer"].lower() or "ferritin" in (option.get("reason") or "").lower()
-    assert option["primary_action"]["label"] == f"View {option['display_name']}"
-    assert "view test group" not in body["answer"].lower()
-    assert "catalog match" not in (option.get("reason") or "").lower()
+    names = [card["name"] for card in body["meta"]["packages"]]
+    assert names and set(names) <= {"Peak Performance Women", "Fatigue"}
+    assert all(name in body["answer"] for name in names)
+    assert body["meta"]["llm_mode"] == "package_list"
 
 
 def test_iron_recommendation_explains_fit_and_detects_recent_duplicates():

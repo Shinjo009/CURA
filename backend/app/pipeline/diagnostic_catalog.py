@@ -30,6 +30,9 @@ def _from_record(row: dict, *, kind: CatalogItemKind) -> DiagnosticCatalogItem:
         gender_suitability=row.get("gender_suitability"),
         collection_type=row.get("collection_type"),
         extra_test_count=len(included),
+        original_price=float(row["original_price"]) if row.get("original_price") is not None else None,
+        is_most_popular=bool(row.get("is_most_popular")),
+        package_for=row.get("package_for"),
     )
 
 

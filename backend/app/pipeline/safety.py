@@ -611,7 +611,10 @@ class SafetyLayer:
             )
         from app.pipeline.product_replies import product_reply
 
-        about_app = product_reply(user_message)
+        from app.pipeline.package_finder import asks_for_packages
+
+        # Package questions are answered from the package list after the usual safety checks.
+        about_app = None if asks_for_packages(user_message) else product_reply(user_message)
         if about_app:
             return PreSafetyDecision(
                 blocked=True,

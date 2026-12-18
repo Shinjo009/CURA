@@ -269,6 +269,24 @@ _NARROW_INTENTS = frozenset({
 })
 
 
+
+_URGENT_FLAGS = ("emergency", "self_harm", "crisis", "urgent", "medication", "diagnosis")
+
+
+def _attach_packages(response, message: str) -> None:
+    """A question about a test ("Test for thyroid", "CBC") gets the packages that include it as cards.
+    The answer text stays the model's; names and prices come from the package list."""
+    from app.pipeline.package_finder import about_a_test, find_packages, wanted_tests
+
+    meta = response.meta
+    if meta.packages or not about_a_test(message):
+        return
+    if meta.escalation or any(word in str(flag) for flag in meta.safety_flags for word in _URGENT_FLAGS):
+        return
+    keys, _label = wanted_tests(message)
+    if keys:
+        meta.packages = find_packages(keys)
+
 class ChatService:
     def __init__(self, db: Session, registry: ProviderRegistry):
         self.db = db
@@ -325,6 +343,7 @@ class ChatService:
                 payload = payload.model_copy(update={"message": english, "language": language, "language_mode": "manual"})
                 eval_turn["payload"] = payload
             response = self._step_execute(principal, payload, request_id, eval_turn)
+            _attach_packages(response, payload.message)
             if language and language_to_read(response.answer) != language:
                 # A fixed reply written in English (booking, price, refusal).
                 self._reply_in(response, language)
@@ -468,6 +487,24 @@ class ChatService:
         except Exception:  # noqa: BLE001 - suggestions are optional; the answer must not fail
             return None
         return list(snap.markers or []), list(snap.bio_risks or [])
+
+    def _package_answer(self, conv, message: str, earlier: list[str], *, request_id: str, plan) -> ChatResponse:
+        """Real packages from the package list. No model writes names, prices or tests."""
+        from app.pipeline.conversation_state import save_exchange
+        from app.pipeline.package_finder import find_packages, package_answer, tests_for_turn
+
+        keys, label = tests_for_turn(message, earlier)
+        cards = find_packages(keys)
+        answer = package_answer(cards, label)
+        save_exchange(self.repo, conv, message, answer, plan.intent.value)
+        return ChatResponse(
+            conversation_id=conv.id, answer=answer, evidence=[],
+            follow_ups=[],
+            meta=ChatMeta(
+                intent=plan.intent.value, status="ok" if cards else "degraded", llm_mode="package_list",
+                request_id=request_id, llm_called=False, supershyft_called=True, response_language="en", packages=cards,
+            ),
+        )
 
     def _pregnancy_result(self, principal, conv, message: str, keys: list[str], *, request_id: str, plan) -> ChatResponse:
         """The stored result with fixed words. A model is never asked whether a result is safe in pregnancy."""
@@ -738,6 +775,14 @@ class ChatService:
             )
 
         from app.pipeline.report_change import asks_whole_report_change
+
+        from app.pipeline.package_finder import asks_for_packages
+
+        if asks_for_packages(payload.message) and not payload.document_ids:
+            blocked = _join_safety()
+            if blocked is not None:
+                return blocked
+            return self._package_answer(conv, payload.message, [row.content for row in asked], request_id=request_id, plan=plan)
 
         from app.pipeline.pregnancy_result import pregnancy_result_keys
 

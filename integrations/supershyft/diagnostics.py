@@ -18,6 +18,9 @@ _PACKAGE_SELECT = text(
         dp.package_name AS display_name,
         CAST(dp.diagnostic_provider AS TEXT) AS provider,
         dp.price,
+        dp.original_price,
+        dp.is_most_popular,
+        CAST(dp.package_for AS TEXT) AS package_for,
         CAST(dp.status AS TEXT) AS status,
         CAST(dp.gender_suitability AS TEXT) AS gender_suitability,
         CAST(dp.collection_type AS TEXT) AS collection_type,
@@ -32,6 +35,7 @@ _PACKAGE_SELECT = text(
     JOIN health_parameters hp
       ON hp.test_id = dtgt.test_id
     WHERE CAST(dp.status AS TEXT) = 'active'
+      AND CAST(dp.package_for AS TEXT) = 'public'
     ORDER BY dp.diagnostic_package_id, dtgt.display_order NULLS LAST, hp.test_id
     """
 )
@@ -93,6 +97,9 @@ def _accumulate(rows: list[dict], *, kind: CatalogItemKind, default_provider: st
                 "status": (raw.get("status") or "active"),
                 "gender_suitability": raw.get("gender_suitability"),
                 "collection_type": raw.get("collection_type"),
+                "original_price": float(raw["original_price"]) if raw.get("original_price") is not None else None,
+                "is_most_popular": bool(raw.get("is_most_popular")),
+                "package_for": raw.get("package_for"),
                 "included": [],
                 "labels": {},
             },
@@ -117,6 +124,9 @@ def _accumulate(rows: list[dict], *, kind: CatalogItemKind, default_provider: st
                 gender_suitability=bucket["gender_suitability"],
                 collection_type=bucket["collection_type"],
                 extra_test_count=len(included),
+                original_price=bucket["original_price"],
+                is_most_popular=bucket["is_most_popular"],
+                package_for=bucket["package_for"],
             )
         )
     return items

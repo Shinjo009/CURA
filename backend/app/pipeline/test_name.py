@@ -43,5 +43,5 @@ TEST_NAME_NOTE = (
     "four bullets: what it checks in the body; why doctors usually ask for it; how it is done (which sample, and common "
     "preparation such as fasting, saying the lab will confirm); and what it cannot tell on its own. If the evidence holds "
     "the person's own result for this test, add one bullet with the value and its date. If it does not, do not mention "
-    "that. Give no normal ranges, medicines or prices. Make the first follow_up_question \"Where can I book this test?\".\n"
+    "that. Give no normal ranges, medicines, prices or package names: the app shows packages that include this test under your answer. Make the first follow_up_question \"Where can I book this test?\".\n"
 )
