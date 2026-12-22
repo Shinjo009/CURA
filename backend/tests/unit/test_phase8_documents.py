@@ -65,7 +65,7 @@ def test_image_pdf_ocr_unavailable(client):
     did = res.json()["document_id"]
     got = client.get(f"/api/documents/{did}", headers={"X-Cura-User-Id": "user-a"}).json()
     assert got["extraction_status"] == "failed"
-    assert "OCR" in (got.get("extraction_error") or "")
+    assert "scanned or photographed" in (got.get("extraction_error") or "")
     chat = client.post(
         "/api/chat",
         headers={"X-Cura-User-Id": "user-a"},
@@ -109,7 +109,7 @@ def test_ocr_fallback_when_provider_available(storage_dir):
 
 
 def test_mixed_pdf_keeps_text_without_ocr_for_minority_blank(client):
-    mixed = make_text_pdf(["Lipid Profile LDL 99 HDL 50 plenty of selectable text on this page"])
+    mixed = make_text_pdf(["Lipid Profile LDL 99 mg/dL HDL 50 mg/dL plenty of selectable text on this page"])
     # one text page: not "most sparse"
     res = _upload(client, "user-a", data=mixed)
     did = res.json()["document_id"]

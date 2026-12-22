@@ -48,7 +48,7 @@ def thanks_reply(_language=None) -> str:
 DOCUMENT_UNREAD = "I've received the document, but it is still being processed."
 DOCUMENT_FAILED = "I couldn't read this document."
 DOCUMENT_OCR = (
-    "The document was uploaded, but its text could not be extracted because OCR is not configured."
+    "This looks like a scanned or photographed report, which CURA can't read yet. Please upload the PDF the lab sent you."
 )
 DOCUMENT_NO_MATCH = "I couldn't find that information in the uploaded document."
 

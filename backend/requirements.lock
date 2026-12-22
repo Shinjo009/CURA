@@ -104,6 +104,12 @@ packaging==26.4
     # via
     #   langchain-core
     #   langsmith
+pdfminer-six==20260107
+    # via pdfplumber
+pdfplumber==0.11.10
+    # via -r requirements.txt
+pillow==13.0.0
+    # via pdfplumber
 prometheus-client==0.26.0
     # via -r requirements.txt
 psycopg==3.3.6
@@ -130,6 +136,8 @@ pyjwt==2.15.1
     #   pyjwt
 pypdf==7.3.0
     # via -r requirements.txt
+pypdfium2==5.14.0
+    # via pdfplumber
 python-dateutil==2.9.0.post0
     # via botocore
 python-dotenv==1.2.4

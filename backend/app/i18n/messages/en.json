@@ -8,7 +8,7 @@
   "thanks_reply": "You're welcome. I'm here whenever you want to ask something else about your health.",
   "document_unread": "I've received the document, but it is still being processed.",
   "document_failed": "I couldn't read this document.",
-  "document_ocr": "The document was uploaded, but its text could not be extracted because OCR is not configured.",
+  "document_ocr": "This looks like a scanned or photographed report, which CURA can't read yet. Please upload the PDF the lab sent you.",
   "document_no_match": "I couldn't find that information in the uploaded document.",
   "document_extraction_unavailable": "I couldn't extract structured data from that uploaded document, so I will not invent a personal health value from it.",
   "starter_latest": "What is my latest {name}?",

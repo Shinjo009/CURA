@@ -8,7 +8,7 @@
   "thanks_reply": "Aapka swagat hai. Sehat se juda koi aur sawaal ho to kabhi bhi poochhiye.",
   "document_unread": "Document mil gaya hai, lekin abhi process ho raha hai.",
   "document_failed": "Main yeh document nahi padh paaya.",
-  "document_ocr": "Document upload ho gaya, lekin OCR set na hone ki wajah se uska text nahi nikal paaya.",
+  "document_ocr": "Yeh scan ya photo wali report lag rahi hai, jise CURA abhi nahi padh sakta. Please lab se mili PDF upload karein.",
   "document_no_match": "Upload kiye gaye document mein yeh jaankari nahi mili.",
   "document_extraction_unavailable": "Upload kiye gaye document se structured data nahi nikal paaya, isliye main usse koi health value nahi banaunga.",
   "starter_latest": "Mera latest {name} kya hai?",
