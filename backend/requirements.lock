@@ -104,6 +104,8 @@ packaging==26.4
     # via
     #   langchain-core
     #   langsmith
+pillow==13.0.0
+    # via -r requirements.txt
 prometheus-client==0.26.0
     # via -r requirements.txt
 psycopg==3.3.6
@@ -129,6 +131,8 @@ pyjwt==2.15.1
     #   -r requirements.txt
     #   pyjwt
 pypdf==7.3.0
+    # via -r requirements.txt
+pypdfium2==5.14.0
     # via -r requirements.txt
 python-dateutil==2.9.0.post0
     # via botocore
