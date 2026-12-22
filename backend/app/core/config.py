@@ -332,6 +332,18 @@ class Settings(BaseSettings):
     document_max_ocr_pages: int = 20
     document_max_extracted_chars: int = 200_000
     document_ocr_timeout_seconds: int = 60
+
+    # MedGemma 2, run on Supershyft's own GPU server (vLLM). Health data sent to it never leaves our servers.
+    # Off unless MEDGEMMA_BASE_URL is set. The Hugging Face token stays on the GPU server; CURA never needs it.
+    medgemma_base_url: str = ""
+    # The key that the vLLM server itself checks (vllm serve --api-key). Not a Hugging Face token.
+    medgemma_api_key: str = ""
+    medgemma_model: str = "google/medgemma-2-E4B-it"
+    medgemma_timeout_seconds: float = 60.0
+    # Read uploaded reports: scanned pages (DOCUMENT_OCR_PROVIDER=medgemma) and test values.
+    medgemma_report_reading: bool = False
+    # Compare numbers in CURA's answers with stored results. "off" or "shadow" (logs only, members see no change).
+    medgemma_answer_check: str = "off"
     document_chunk_size: int = 900
     document_chunk_overlap: int = 100
     document_retrieve_limit: int = 5

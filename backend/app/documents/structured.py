@@ -121,6 +121,11 @@ def extract_structured_from_chunks(
 
 def extract_health_document(document_id: str, chunks: list[Any], *, use_llm: bool = False) -> ExtractedHealthDocument:
     deterministic = extract_structured_from_chunks(document_id, chunks)
+    from app.core.config import settings
+    from app.llm import medgemma
+
+    if settings.medgemma_report_reading and medgemma.configured():
+        return _add_medgemma_values(document_id, chunks, deterministic)
     if not use_llm:
         return deterministic
     try:
@@ -140,6 +145,32 @@ def extract_health_document(document_id: str, chunks: list[Any], *, use_llm: boo
             }
         )
     return llm_doc
+
+
+def _add_medgemma_values(document_id: str, chunks: list[Any], deterministic: ExtractedHealthDocument) -> ExtractedHealthDocument:
+    """The rule-based reader copies exact text, so it stays first. MedGemma adds only tests it missed."""
+    try:
+        from app.documents.llm_extract import extract_structured_with_llm
+
+        read = extract_structured_with_llm(document_id, chunks)
+    except Exception:
+        logger.warning("medgemma_extract_failed document_id=%s", document_id)
+        return deterministic
+    if read is None:
+        return deterministic
+    have = {item.normalized_name for item in deterministic.biomarkers}
+    added = [item for item in read.biomarkers if item.normalized_name not in have and item.value is not None]
+    if not added:
+        return deterministic
+    return deterministic.model_copy(
+        update={
+            "biomarkers": [*deterministic.biomarkers, *added],
+            "document_type": deterministic.document_type or read.document_type or "blood_report",
+            "report_date": deterministic.report_date or read.report_date,
+            "bio_ai_metrics": deterministic.bio_ai_metrics or read.bio_ai_metrics,
+            "extraction_method": "deterministic_plus_medgemma",
+        }
+    )
 
 
 def store_structured(row: Document, extracted: ExtractedHealthDocument) -> None:
