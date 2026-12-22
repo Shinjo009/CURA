@@ -336,16 +336,7 @@ class ReasoningService:
         self.prompts = prompts or PromptBuilder()
         self.renderer = renderer or DeterministicRenderer()
 
-    def run(self, **kwargs) -> ReasoningResult:
-        result = self._run(**kwargs)
-        if result.llm_called:
-            from app.pipeline.medgemma_answer_check import check_in_background
-
-            plan = kwargs.get("plan")
-            check_in_background(result.answer, kwargs["context"].markers, getattr(getattr(plan, "intent", None), "value", None))
-        return result
-
-    def _run(
+    def run(
         self,
         *,
         message: str,
