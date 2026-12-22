@@ -22,10 +22,12 @@ _NON_RESULT_LINE = re.compile(
     re.I,
 )
 _CALCULATED_GLUCOSE = re.compile(
-    r"\b((?:average\s+)?estimated\s+average\s+glucose|average\s+estimated\s+glucose|calculated\s+glucose|eag)\b",
+    r"\b((?:average\s+)?estimated\s+average\s+glucose|average\s+estimated\s+glucose|calculated\s+glucose|eag|"
+    r"average\s+blood\s+(?:glucose|sugar)|mean\s+(?:blood|plasma)\s+glucose|abg)\b",
     re.I,
 )
 _FASTING_LINE = re.compile(r"\bfasting\b", re.I)
+_POST_MEAL_LINE = re.compile(r"\b(post\s*-?\s*prandial|pp|after\s+(?:meal|food)|2\s*-?\s*h(?:r|our)s?)\b", re.I)
 # Longer units first so "mg/dl" wins over "mg/d…" and "miu/ml" over "miu/l".
 _UNITS = (
     "mg/dl", "mg/l", "g/dl", "g/l", "ng/ml", "ng/dl", "pg/ml", "µg/dl", "ug/dl", "µiu/ml", "uiu/ml",
@@ -193,6 +195,8 @@ def _classify_mention(text: str, mention: _Mention) -> _Mention:
     window = text[max(0, mention.start - 48) : mention.end + 32]
     if mention.key in {"glucose", "fasting_blood_glucose"} and _CALCULATED_GLUCOSE.search(window):
         return _Mention(mention.start, mention.end, "glucose", mention.surface, "calculated")
+    if mention.key == "glucose" and _POST_MEAL_LINE.search(line):
+        return _Mention(mention.start, mention.end, "postprandial_glucose", mention.surface, "measured")
     if mention.key == "glucose" and _FASTING_LINE.search(line):
         return _Mention(mention.start, mention.end, "fasting_blood_glucose", mention.surface, "measured")
     if mention.key == "creatinine" and re.search(r"\b(e-?gfr|gfr)\b", line, re.I):
@@ -242,6 +246,11 @@ def _result_number(after: str) -> re.Match[str] | None:
         if "\n" not in prefix and re.search(r"(?:au|dxc|im)\s*$", prefix, re.I):
             continue
         if _opens_range(after, match) and not match.group(2):
+            continue
+        # Part of a test name or a unit: the 25 in "25-Hydroxy Vitamin D", the 10 in "x 10^5/µL".
+        if re.match(r"\s*[-–]?\s*(?:oh|hydroxy)\b", after[match.end() :], re.I) and not match.group(2):
+            continue
+        if re.match(r"\s*\^", after[match.end() :]) or re.search(r"(?:[x×*]|\^)\s*$", after[: match.start()], re.I):
             continue
         if re.search(rf"{_NUM}\s*(?:-|–|—|to)\s*$", after[: match.start()]) and not match.group(2):
             continue

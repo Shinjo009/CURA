@@ -173,7 +173,16 @@ class DocumentService:
     def page(self, user_id: str, document_id: str, page: int) -> DocumentPageOut:
         """Page text normalized exactly as at extraction time, so excerpts and line numbers match."""
         row = self.get_owned(user_id, document_id)
-        pages = extract_pdf_pages(self.store.read(row.storage_key))
+        from app.documents.metadata import load_meta
+
+        if load_meta(row).get("rejected"):
+            raise NotFoundError("Page not found.")
+        try:
+            data = self.store.read(row.storage_key)
+        except (FileNotFoundError, OSError):
+            # A refused upload keeps no file.
+            raise NotFoundError("Page not found.") from None
+        pages = extract_pdf_pages(data)
         if page < 1 or page > len(pages):
             raise NotFoundError("Page not found.")
         text = normalize_extracted_text(pages[page - 1].text)

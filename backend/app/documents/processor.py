@@ -15,6 +15,7 @@ from app.documents.metadata import update_meta
 from app.documents.normalization import normalize_extracted_text
 from app.documents.ocr import OCRProvider, get_ocr_provider
 from app.documents.pageindex import build_pageindex
+from app.documents.report_gate import NOT_A_REPORT, report_kind
 from app.documents.service import SOURCE_USER_UPLOADED
 from app.documents.storage import get_document_store
 from app.documents.structured import store_structured
@@ -24,7 +25,7 @@ logger = logging.getLogger("cura.documents")
 
 SAFE_ERRORS = {
     "too_many_pages": "This document has too many pages to process.",
-    "ocr_unavailable": "The document was uploaded, but its text could not be extracted because OCR is not configured.",
+    "ocr_unavailable": "This looks like a scanned or photographed report, which CURA can't read yet. Please upload the PDF the lab sent you.",
     "ocr_failed": "I couldn't read this document.",
     "no_text": "I couldn't read this document.",
     "too_much_text": "This document is too large to process.",
@@ -75,6 +76,11 @@ class DocumentProcessor:
             if total == 0:
                 self._fail(row, "no_text" if self.ocr.available() else "ocr_unavailable")
                 return
+            extracted = extract_facts_from_pages(row.id, pages)
+            kind_of_report = report_kind(pages, extracted)
+            if kind_of_report is None:
+                self._reject(row)
+                return
             self.db.query(DocumentChunk).filter(DocumentChunk.document_id == row.id).delete()
             drafts = chunk_pages(pages, document_id=row.id, user_id=user_id)
             for draft in drafts:
@@ -91,7 +97,6 @@ class DocumentProcessor:
                 )
             kind = detect_document_kind(pages)
             subtype = detect_document_subtype(pages)
-            extracted = extract_facts_from_pages(row.id, pages)
             extracted = extracted.model_copy(update={"document_type": subtype.value})
             store_structured(row, extracted)
             row.extraction_status = "completed"
@@ -100,6 +105,7 @@ class DocumentProcessor:
             row.extracted_chars = total
             update_meta(
                 row,
+                report_kind=kind_of_report,
                 document_kind=kind.value,
                 document_subtype=subtype.value,
                 structured_facts_ready=True,
@@ -173,6 +179,28 @@ class DocumentProcessor:
             page.character_count = len(page.text.strip())
             page.method = "ocr"
         return pages
+
+    def _reject(self, row: Document) -> None:
+        """Not a blood test or Bio-AI report: keep no text, no values and no file."""
+        logger.info("document_rejected document_id=%s reason=not_a_health_report", row.id)
+        self.db.query(DocumentChunk).filter(DocumentChunk.document_id == row.id).delete()
+        try:
+            self.store.delete(row.storage_key)
+        except Exception:  # noqa: BLE001 - the row is still marked rejected
+            logger.warning("document_reject_delete_failed document_id=%s", row.id)
+        row.extraction_status = "failed"
+        row.extraction_error = NOT_A_REPORT
+        row.page_count = None
+        row.extracted_chars = None
+        update_meta(
+            row,
+            report_kind=None,
+            rejected=True,
+            structured_facts_ready=False,
+            processing_status=ProcessingStatus.failed.value,
+            pageindex_status=PageIndexStatus.failed.value,
+        )
+        self.db.commit()
 
     def _fail(self, row: Document, code: str) -> None:
         row.extraction_status = "failed"

@@ -35,7 +35,17 @@ PARAMETERS: tuple[LabParameter, ...] = (
     LabParameter(
         "postprandial_glucose",
         "Postprandial Glucose",
-        ("postprandial glucose", "pp glucose", "ppbs", "post prandial sugar"),
+        (
+            "post prandial blood glucose",
+            "post prandial blood sugar",
+            "postprandial blood sugar",
+            "post prandial glucose",
+            "postprandial glucose",
+            "post prandial sugar",
+            "pp blood sugar",
+            "pp glucose",
+            "ppbs",
+        ),
         "glucose",
     ),
     LabParameter(
@@ -81,6 +91,7 @@ PARAMETERS: tuple[LabParameter, ...] = (
         "insulin",
     ),
     LabParameter("magnesium", "Magnesium", ("serum magnesium", "magnesium", "mg level"), "mineral"),
+    LabParameter("calcium", "Calcium", ("total calcium serum", "serum calcium", "total calcium", "calcium"), "mineral"),
     LabParameter("mcv", "MCV", ("mean corpuscular volume", "mean corp volume", "mcv"), "cbc"),
     LabParameter(
         "mch",

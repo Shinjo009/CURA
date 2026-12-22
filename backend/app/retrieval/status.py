@@ -35,6 +35,7 @@ _NO_DATA_STATUSES = {
 _EXTRACTION_STATUSES = {
     "document_failed",
     "document_ocr_unavailable",
+    "document_not_a_report",
 }
 
 

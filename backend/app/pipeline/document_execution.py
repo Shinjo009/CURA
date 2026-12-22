@@ -62,7 +62,12 @@ def explain_uploaded_documents(db, *, subject_id: str, plan, message: str, docum
         )
     if failed:
         err = failed[0].extraction_error or ""
-        if "OCR" in err:
+        from app.core.copy import DOCUMENT_OCR
+        from app.documents.report_gate import NOT_A_REPORT
+
+        if err == NOT_A_REPORT:
+            answer, status = NOT_A_REPORT, "document_not_a_report"
+        elif err == DOCUMENT_OCR or "OCR" in err:  # "OCR" matches rows stored before the wording changed
             answer, status = document_ocr_unavailable(response_lang), "document_ocr_unavailable"
         else:
             answer, status = document_extraction_unavailable(response_lang), "document_failed"
