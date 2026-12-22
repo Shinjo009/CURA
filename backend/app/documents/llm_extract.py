@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from typing import Any
 
 from pydantic import ValidationError
@@ -77,30 +76,8 @@ def _pages_from_chunks(chunks: list[Any]) -> str:
     return "\n\n".join(parts)
 
 
-_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
-
-
-def _same_number(a: str, b: float) -> bool:
-    try:
-        return abs(float(a.replace(",", ".")) - float(b)) < 1e-9
-    except ValueError:
-        return False
-
-
-def _printed_in(text: str, biomarkers: list, document_id: str) -> list:
-    """Keep a value only when that number is printed in the report. A read-back model can misread or invent."""
-    printed = _NUMBER.findall(text.replace(",", ""))
-    kept = [item for item in biomarkers if item.value is None or any(_same_number(n, item.value) for n in printed)]
-    if len(kept) != len(biomarkers):
-        logger.warning("medgemma_extract dropped=%s document_id=%s", len(biomarkers) - len(kept), document_id)
-    return kept
-
-
 def extract_structured_with_llm(document_id: str, chunks: list[Any]) -> ExtractedHealthDocument | None:
-    from app.llm import medgemma
-
-    use_medgemma = settings.medgemma_report_reading and medgemma.configured()
-    if not (settings.enable_llm or use_medgemma):
+    if not settings.enable_llm:
         return None
     text = _pages_from_chunks(chunks)
     if not text.strip():
@@ -113,15 +90,10 @@ def extract_structured_with_llm(document_id: str, chunks: list[Any]) -> Extracte
         },
     ]
     try:
-        if use_medgemma:
-            raw = medgemma.chat(messages, json_mode=True, max_tokens=4000)
-        else:
-            raw = get_llm_client().complete(messages, json_mode=True)
-    except (LLMUnavailableError, medgemma.MedGemmaUnavailable):
+        raw = get_llm_client().complete(messages, json_mode=True)
+    except LLMUnavailableError:
         logger.warning("llm_pdf_extract_unavailable document_id=%s", document_id)
         return None
-    if raw.startswith("```"):
-        raw = raw.strip("`").removeprefix("json").strip()
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError:
@@ -171,15 +143,13 @@ def extract_structured_with_llm(document_id: str, chunks: list[Any]) -> Extracte
                     }
                 )
             )
-        if use_medgemma:
-            biomarkers = _printed_in(text, biomarkers, document_id)
         return ExtractedHealthDocument(
             document_id=document_id,
             document_type=payload.get("document_type"),
             report_date=payload.get("report_date"),
             biomarkers=biomarkers,
             bio_ai_metrics=risks,
-            extraction_method="medgemma" if use_medgemma else "llm",
+            extraction_method="llm",
             extracted_once=True,
         )
     except ValidationError:
